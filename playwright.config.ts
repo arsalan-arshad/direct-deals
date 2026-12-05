@@ -13,7 +13,9 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: 'pnpm dev',
+    // CI already runs `pnpm build`; production server avoids Next/React needing
+    // script-src 'unsafe-eval' under our CSP (dev-only eval warning).
+    command: process.env.CI ? 'pnpm start' : 'pnpm dev',
     url: 'http://localhost:3000/api/health',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
@@ -28,4 +30,5 @@ export default defineConfig({
     },
   },
 });
+
 

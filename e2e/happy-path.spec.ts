@@ -71,17 +71,25 @@ test.describe('happy path: public → brief → dashboard decision', () => {
     // Open the submitted brief (unique brand name).
     const briefLink = page.getByRole('link', { name: brandName }).first();
     await expect(briefLink).toBeVisible({ timeout: 15_000 });
-    // Contacts must stay hidden while status is New.
-    await expect(page.locator('main')).not.toContainText(uniqueEmail);
+    const briefHref = await briefLink.getAttribute('href');
+    expect(briefHref).toBeTruthy();
 
-    await briefLink.click();
-    await expect(page.getByRole('heading', { name: brandName })).toBeVisible();
-    await expect(page.locator('main')).not.toContainText(uniqueEmail);
+    // Contacts must stay hidden on the inbox while status is New.
+    await expect(page.getByRole('main').filter({ hasText: 'Briefs' })).not.toContainText(
+      uniqueEmail,
+    );
+
+    // Hard navigation: App Router soft nav can leave two <main> trees in the document.
+    await page.goto(briefHref!);
+    const detail = page.getByRole('main').filter({ has: page.getByRole('heading', { name: brandName }) });
+    await expect(detail).toBeVisible();
+    await expect(detail).not.toContainText(uniqueEmail);
 
     await page.getByRole('button', { name: 'Accept' }).click();
     await page.getByRole('button', { name: /Confirm accept/i }).click();
-    await expect(page.getByText(/Accepted/i).first()).toBeVisible({ timeout: 15_000 });
+    await expect(detail.getByText(/Accepted/i).first()).toBeVisible({ timeout: 15_000 });
     // After accept, brand email may appear for the creator.
-    await expect(page.locator('main')).toContainText(uniqueEmail);
+    await expect(detail).toContainText(uniqueEmail);
   });
 });
+

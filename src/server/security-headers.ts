@@ -11,6 +11,8 @@ const POSTHOG_CONNECT =
  * Content-Security-Policy for Direct Deals MVP.
  * Next.js App Router needs 'unsafe-inline' for styles; scripts stay 'self' + PostHog.
  * Creator photo URLs may be https: remote — img-src allows https:.
+ * Note: `next dev` may need script-src 'unsafe-eval' for React; CI E2E uses `pnpm start`
+ * (production) so we keep CSP strict without unsafe-eval.
  */
 export function contentSecurityPolicy(): string {
   const directives = [
