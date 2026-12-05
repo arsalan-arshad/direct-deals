@@ -1,0 +1,63 @@
+/**
+ * Whether a creator page may accept brand briefs (docs/API_ROUTES.md §3).
+ * Domain module: no Next.js imports.
+ */
+import { eq } from 'drizzle-orm';
+
+import { creators } from '@/src/db/schema';
+import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
+import { normaliseHandle, validateHandle } from '@/src/modules/creators/handles';
+
+export type BriefEligibility =
+  | { ok: true; creatorId: string; handle: string }
+  | { ok: false; code: 'creator_not_found' | 'briefs_disabled' };
+
+/**
+ * Reject demo pages and any creator with briefs disabled.
+ * Live/unlisted + briefs_enabled required (API_ROUTES step 2).
+ */
+export function evaluateBriefEligibility(input: {
+  visibility: string;
+  briefsEnabled: boolean;
+  creatorId: string;
+  handle: string;
+}): BriefEligibility {
+  const publicOk = input.visibility === 'live' || input.visibility === 'unlisted';
+  if (!publicOk || !input.briefsEnabled || input.visibility === 'demo_private') {
+    return { ok: false, code: 'briefs_disabled' };
+  }
+  return { ok: true, creatorId: input.creatorId, handle: input.handle };
+}
+
+/**
+ * Load creator by handle and evaluate brief eligibility.
+ */
+export async function getBriefEligibilityByHandle(
+  db: CreatorsDb,
+  handleRaw: string,
+): Promise<BriefEligibility> {
+  const validated = validateHandle(handleRaw);
+  if (!validated.ok) return { ok: false, code: 'creator_not_found' };
+  const handle = normaliseHandle(validated.handle);
+
+  const rows = await db
+    .select({
+      id: creators.id,
+      handle: creators.handle,
+      visibility: creators.visibility,
+      briefsEnabled: creators.briefsEnabled,
+    })
+    .from(creators)
+    .where(eq(creators.handle, handle))
+    .limit(1);
+
+  const creator = rows[0];
+  if (!creator) return { ok: false, code: 'creator_not_found' };
+
+  return evaluateBriefEligibility({
+    visibility: creator.visibility,
+    briefsEnabled: creator.briefsEnabled,
+    creatorId: creator.id,
+    handle: creator.handle,
+  });
+}

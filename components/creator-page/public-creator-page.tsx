@@ -9,6 +9,8 @@ type Props = {
   /** When true, show the unofficial mockup banner (Phase 3 demo). */
   isDemo?: boolean;
   demoLabel?: string;
+  /** Full banner sentence from docs/DEMO_PAGES.md (preferred over demoLabel alone). */
+  demoBannerText?: string;
 };
 
 function briefHref(handle: string, packageId?: string): string {
@@ -17,9 +19,18 @@ function briefHref(handle: string, packageId?: string): string {
   return `${base}?package=${encodeURIComponent(packageId)}`;
 }
 
-export function PublicCreatorPage({ page, isDemo = false, demoLabel }: Props) {
+export function PublicCreatorPage({
+  page,
+  isDemo = false,
+  demoLabel,
+  demoBannerText,
+}: Props) {
   const ctaDisabled = isDemo || !page.briefsEnabled;
   const ctaHref = briefHref(page.handle);
+  const bannerText =
+    demoBannerText?.trim() ||
+    demoLabel?.trim() ||
+    'Unofficial mockup';
 
   return (
     <div className="relative flex min-h-full flex-1 flex-col">
@@ -28,7 +39,7 @@ export function PublicCreatorPage({ page, isDemo = false, demoLabel }: Props) {
           role="status"
           className="border-b border-[var(--dd-demo-banner-border)] bg-[var(--dd-demo-banner-bg)] px-4 py-3 text-center text-sm font-medium text-[var(--dd-demo-banner-fg)]"
         >
-          {demoLabel?.trim() || 'Unofficial mockup'}
+          {bannerText}
         </div>
       ) : null}
 
@@ -270,9 +281,16 @@ export function PublicCreatorPage({ page, isDemo = false, demoLabel }: Props) {
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--dd-color-border)] bg-[var(--dd-color-surface)]/95 p-3 backdrop-blur sm:hidden">
         {ctaDisabled ? (
-          <Button type="button" size="lg" className="w-full" disabled>
-            {isDemo ? 'Send a brief (disabled)' : 'Send a brief'}
-          </Button>
+          <div>
+            <Button type="button" size="lg" className="w-full" disabled>
+              {isDemo ? 'Send a brief (disabled)' : 'Send a brief'}
+            </Button>
+            {isDemo ? (
+              <p className="mt-2 text-center text-xs text-[var(--dd-color-muted)]">
+                This is a private mockup. Briefs are not accepted.
+              </p>
+            ) : null}
+          </div>
         ) : (
           <Link href={ctaHref} className={cn(buttonVariants({ size: 'lg' }), 'w-full')}>
             Send a brief

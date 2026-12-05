@@ -12,6 +12,25 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Demo/mockup privacy headers (docs/DEMO_PAGES.md). Also set in proxy.ts;
+  // next.config reinforces Cache-Control which the framework may otherwise trim.
+  async headers() {
+    return [
+      {
+        source: '/demo/:path*',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow, noarchive',
+          },
+          {
+            key: 'Cache-Control',
+            value: 'private, no-store',
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

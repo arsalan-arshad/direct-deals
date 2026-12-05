@@ -139,6 +139,9 @@ export type PublicManagedByView = {
   websiteUrl: string | null;
 };
 
+/** Visibility values a rendered creator page view may carry (public or demo). */
+export type CreatorPageViewVisibility = PublicPageVisibility | 'demo_private';
+
 export type PublicCreatorPageView = {
   id: string;
   handle: string;
@@ -147,7 +150,7 @@ export type PublicCreatorPageView = {
   bio: string | null;
   bookMeFor: string[];
   locationLabel: string | null;
-  visibility: PublicPageVisibility;
+  visibility: CreatorPageViewVisibility;
   briefsEnabled: boolean;
   managedBy: PublicManagedByView | null;
   stats: PublicStatView[];
@@ -194,16 +197,14 @@ export type PublicCreatorPageSource = {
 };
 
 /**
- * Map DB-shaped source into a public page view.
- * Returns null when visibility is not publicly routable (caller should 404).
+ * Map DB-shaped source into a page view (no visibility gate).
+ * Used by public and demo loaders after they enforce their own rules.
  */
-export function buildPublicCreatorPageView(
+export function mapCreatorPageView(
   source: PublicCreatorPageSource,
+  visibility: CreatorPageViewVisibility,
   locale = 'en',
-): PublicCreatorPageView | null {
-  if (!isPubliclyRoutableVisibility(source.visibility)) return null;
-  const visibility: PublicPageVisibility = source.visibility;
-
+): PublicCreatorPageView {
   const orderedStats = sortPlatforms(source.stats);
   const stats: PublicStatView[] = orderedStats.map((s) => {
     const display = formatFollowerDisplay(s.followerCount, s.isVisible, locale);
@@ -263,4 +264,28 @@ export function buildPublicCreatorPageView(
     packages,
     noGoLabels: source.noGoLabels.filter((l) => l.trim().length > 0),
   };
+}
+
+/**
+ * Map DB-shaped source into a public page view.
+ * Returns null when visibility is not publicly routable (caller should 404).
+ */
+export function buildPublicCreatorPageView(
+  source: PublicCreatorPageSource,
+  locale = 'en',
+): PublicCreatorPageView | null {
+  if (!isPubliclyRoutableVisibility(source.visibility)) return null;
+  return mapCreatorPageView(source, source.visibility, locale);
+}
+
+/**
+ * Map DB-shaped source into a demo page view.
+ * Returns null when visibility is not `demo_private`.
+ */
+export function buildDemoCreatorPageView(
+  source: PublicCreatorPageSource,
+  locale = 'en',
+): PublicCreatorPageView | null {
+  if (source.visibility !== 'demo_private') return null;
+  return mapCreatorPageView(source, 'demo_private', locale);
 }

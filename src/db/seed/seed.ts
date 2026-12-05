@@ -291,6 +291,8 @@ async function seed() {
           briefsEnabled: false,
           consentStatus: 'not_requested',
           demoLabel: 'Unofficial mockup',
+          // Stable local/dev token so Phase 3 tests can use a known value.
+          demoTokenHash: sha256Hex('dev-only-jordan-demo-token-not-for-prod'),
         },
       });
 

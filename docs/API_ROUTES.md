@@ -20,7 +20,7 @@ Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to mid
 | GET | `/` | – | Landing page |
 | GET | `/@handle` | – | Public creator page (only `live` or `unlisted`; `unlisted` gets noindex) |
 | GET | `/@handle/brief` | – | Brand brief form (404 if briefs disabled) |
-| GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. Invalid token → 404. Always noindex. |
+| GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. `proxy.ts` timing-safe token check; invalid/missing → hard HTTP 404 + `X-Robots-Tag` / `Cache-Control: private, no-store`. Always noindex. |
 | GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
 | GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
 | GET | `/login`, `/verify` | – | Magic-link sign-in |
@@ -129,8 +129,8 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend signature | Bounces/complaints → `email_suppressions` |
-| POST | `/api/admin/demo/[creatorId]/rotate-token` | Platform admin | New demo token; old link stops working |
-| POST | `/api/admin/demo/[creatorId]/consent` | Platform admin | Record consent status + note |
+| POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` (Phase 6: platform-admin session) | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
+| POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` (Phase 6: platform-admin session) | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
 
 ## 8. Common error codes
 
