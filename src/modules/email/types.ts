@@ -30,3 +30,4 @@ export const EMAIL_TYPE_INTRO_ACCEPTED_BRAND = 'intro_accepted_brand' as const;
 export const EMAIL_TYPE_INTRO_ACCEPTED_CREATOR =
   'intro_accepted_creator' as const;
 export const EMAIL_TYPE_BRAND_DECLINED = 'brand_declined' as const;
+export const EMAIL_TYPE_STATS_REMINDER = 'stats_reminder' as const;

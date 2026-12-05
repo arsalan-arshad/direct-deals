@@ -13,6 +13,10 @@ import {
   listFilterCreators,
   type DashboardBriefListItem,
 } from '@/src/modules/briefs';
+import {
+  listEditableCreators,
+  type EditableCreator,
+} from '@/src/modules/creators';
 import { signOut } from '@/src/server/auth';
 import { requireDashboardSession } from '@/src/server/require-session';
 
@@ -62,19 +66,22 @@ export default async function DashboardPage({
   let showCreatorFilter = false;
   let creators: Array<{ id: string; displayName: string; handle: string }> =
     [];
+  let editableCreators: EditableCreator[] = [];
 
   if (roles && process.env.DATABASE_URL) {
     try {
       const db = getDb();
-      const [list, filterCreators] = await Promise.all([
+      const [list, filterCreators, editable] = await Promise.all([
         listDashboardBriefs({ db, roles, query }),
         listFilterCreators({ db, roles }),
+        listEditableCreators({ db, roles }),
       ]);
       if (list.ok) {
         items = list.items;
         showCreatorFilter = list.showCreatorFilter;
       }
       creators = filterCreators;
+      editableCreators = editable;
     } catch {
       items = [];
     }
@@ -115,6 +122,26 @@ export default async function DashboardPage({
         </section>
       ) : (
         <>
+          {editableCreators.length > 0 ? (
+            <section className="mt-8">
+              <h2 className="text-sm font-semibold tracking-wide text-[var(--dd-color-ink)] uppercase">
+                Your pages
+              </h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {editableCreators.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      href={`/dashboard/creators/${c.id}/edit`}
+                      className="inline-flex rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-3 py-2 text-sm text-[var(--dd-color-ink)] hover:border-[var(--dd-color-accent)]"
+                    >
+                      Edit @{c.handle}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+
           <Suspense fallback={null}>
             <BriefsFilters
               showCreatorFilter={showCreatorFilter}

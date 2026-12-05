@@ -111,6 +111,7 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | POST/PATCH/DELETE | `/api/creators/[id]/packages[…]` | Owner, agency | Packages CRUD incl. display mode |
 | PUT | `/api/creators/[id]/no-go` | Owner, agency | No-go categories |
 | PATCH | `/api/creators/[id]/visibility` | **Platform admin** | Change `draft/demo_private/live/unlisted`, briefs enabled (respects consent) |
+| POST | `/api/creators/[id]/stats-reminder` | **Platform admin** | Optional E9 send when visible stats are stale (at most weekly per recipient; no cron in MVP) |
 
 ## 6. Agency API
 

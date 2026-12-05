@@ -181,3 +181,10 @@ Template:
 - **Context:** Creators/agencies need an inbox to clear briefs; brand contacts must stay hidden until Accept; Gatekeeper never decides.
 - **Decision:** Dashboard list/detail under `/dashboard` + `/dashboard/briefs/[id]` (session via Phase 6). Domain services in `src/modules/briefs/` enforce visibility and `approval_mode` (`creator` / `agency` / `either`). `POST /api/dashboard/briefs/[id]/decision` race-safely updates only `status = new` rows, writes `audit_events`, then queues E6/E7 (accept) or E8 (decline) through the idempotent `outbound_emails` ledger. E4/E5 fire from screening when state becomes `screened` or `needs_review` (not while awaiting brand answers). Detail API/UI omit `contactName` / `contactEmail` until `accepted`. Empty `RESEND_API_KEY` → console mailer (no real outreach from agents).
 - **Consequences:** Pilots can Accept/Decline without seeing brand email early. Railway checkpoint 7 still needs Auth + optional Resend for live intro emails; email ledger prevents duplicate sends on retry.
+
+## ADR-025: Phase 8 page editor — URL photo + banner; E9 opt-in
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Pilots need to keep public pages accurate without engineer help; photo object storage choice is still open; scheduled email must not spam.
+- **Decision:** Ship S11 at `/dashboard/creators/[creatorId]/edit` (session-protected) with tabs Profile / Stats / Past brands / Packages / No-go / Settings. Domain services in `src/modules/creators/` enforce owner + `agency_can_edit` (+ platform admin). APIs match `docs/API_ROUTES.md` §5. Photo is a **URL / path field** until Arsalan picks storage. Stale banner uses `STATS_STALE_AFTER_DAYS` (default 30) for visible stats with a follower count. E9 template + `sendStatsReminder` with at-most-weekly claim per creator+recipient; trigger is `POST /api/creators/[id]/stats-reminder` (platform admin only) — **no cron** until email is solid on Railway.
+- **Consequences:** Pilots can edit pages after login. Railway checkpoint 8: default `STATS_STALE_AFTER_DAYS=30` is enough; optional scheduled E9 later. Handle changes remain out of creator self-serve after publish.

@@ -92,12 +92,12 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 8: Page editor and stats reminder
 
-- [ ] Editor tabs (S11): profile, stats, past brands, packages, no-go
-- [ ] Package display toggle: "starting from" value / "Request a quote"
-- [ ] "Not visible" checkbox per platform stat
-- [ ] Stats banner when > 30 days old
-- [ ] Optional weekly stats reminder email (E9)
-- [ ] Photo upload (storage choice: confirm with Arsalan; default to URL field)
+- [x] Editor tabs (S11): profile, stats, past brands, packages, no-go, settings
+- [x] Package display toggle: "starting from" value / "Request a quote"
+- [x] "Not visible" checkbox per platform stat
+- [x] Stats banner when > `STATS_STALE_AFTER_DAYS` (default 30)
+- [x] Optional weekly stats reminder email (E9) — admin trigger; no cron yet
+- [x] Photo = URL field (object storage deferred; confirm with Arsalan later)
 
 ## Phase 9: Agency mode
 

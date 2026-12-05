@@ -8,6 +8,7 @@ export {
   EMAIL_TYPE_INTRO_ACCEPTED_BRAND,
   EMAIL_TYPE_INTRO_ACCEPTED_CREATOR,
   EMAIL_TYPE_BRAND_DECLINED,
+  EMAIL_TYPE_STATS_REMINDER,
 } from './types';
 export { createMailer } from './create-mailer';
 export { createConsoleMailer } from './console-mailer';
@@ -32,6 +33,11 @@ export {
 } from './send-new-brief-notifications';
 export { sendIntroAcceptedEmails } from './send-intro-emails';
 export { sendBrandDeclined } from './send-brand-declined';
+export {
+  sendStatsReminder,
+  type SendStatsReminderInput,
+  type SendStatsReminderResult,
+} from './send-stats-reminder';
 export {
   agencySuffixFor,
   brandUnderReviewHtml,
@@ -70,3 +76,9 @@ export {
   brandDeclinedSubject,
   brandDeclinedText,
 } from './templates/brand-declined';
+export {
+  statsReminderHtml,
+  statsReminderSubject,
+  statsReminderText,
+  type StatsReminderParams,
+} from './templates/stats-reminder';
