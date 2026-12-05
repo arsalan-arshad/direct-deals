@@ -416,6 +416,17 @@ export function BriefForm({
             {consentLabel} <span aria-hidden="true">*</span>
           </span>
         </label>
+        <p className="mt-2 text-xs text-[var(--dd-color-muted)]">
+          See our{' '}
+          <a href="/privacy" className="underline-offset-2 hover:underline">
+            Privacy
+          </a>{' '}
+          and{' '}
+          <a href="/terms" className="underline-offset-2 hover:underline">
+            Terms
+          </a>
+          .
+        </p>
         {errors.consentShareContact ? (
           <p id="consentShareContact-error" className={errorClass}>
             {errors.consentShareContact}

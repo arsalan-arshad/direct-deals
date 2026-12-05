@@ -7,9 +7,15 @@ test('home page boots with Direct Deals brand', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Creator public page/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Gatekeeper screens it' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'You or your agency decide' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'See how it works' })).toHaveAttribute(
+  await expect(
+    page.getByRole('link', { name: 'See an example creator page' }),
+  ).toHaveAttribute('href', '/@alexsample');
+  await expect(
+    page.getByRole('link', { name: 'Creators: create your page' }),
+  ).toHaveAttribute('href', '/login');
+  await expect(page.getByRole('link', { name: 'Privacy' })).toHaveAttribute(
     'href',
-    '#how-it-works',
+    '/privacy',
   );
 });
 

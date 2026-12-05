@@ -108,6 +108,15 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] `POST /api/dashboard/briefs/[id]/rescreen` + Rescreen button for `needs_review`
 - [x] Demo `?t=` → httpOnly cookie + redirect to clean URL
 
+## Phase 6e: Pages, SEO, 404s
+
+- [x] `/privacy` and `/terms` (plain English); linked from home footer, login, brief consent, email footers
+- [x] Styled `not-found`; remove default root robots that duplicated index+noindex
+- [x] `/dashboard` and `/admin` unauthenticated → 307 `/login?next=…`
+- [x] Home CTAs: example `/@alexsample`, creators `/login`
+- [x] `@alexsample` example banner + noindex; sitemap = live approved only (never pending/demo/example)
+- [x] HSTS `max-age=31536000; includeSubDomains`
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges

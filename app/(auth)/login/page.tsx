@@ -79,6 +79,14 @@ export default async function LoginPage({ searchParams }: PageProps) {
           <Link href="/" className="underline-offset-2 hover:underline">
             Back to home
           </Link>
+          {' · '}
+          <Link href="/privacy" className="underline-offset-2 hover:underline">
+            Privacy
+          </Link>
+          {' · '}
+          <Link href="/terms" className="underline-offset-2 hover:underline">
+            Terms
+          </Link>
         </p>
       </div>
     </main>

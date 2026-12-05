@@ -11,6 +11,8 @@ type Props = {
   demoLabel?: string;
   /** Full banner sentence from docs/DEMO_PAGES.md (preferred over demoLabel alone). */
   demoBannerText?: string;
+  /** Fictional example creator (e.g. @alexsample) — visible banner + noindex. */
+  exampleBanner?: boolean;
 };
 
 function briefHref(handle: string, packageId?: string): string {
@@ -24,6 +26,7 @@ export function PublicCreatorPage({
   isDemo = false,
   demoLabel,
   demoBannerText,
+  exampleBanner = false,
 }: Props) {
   const ctaDisabled = isDemo || !page.briefsEnabled;
   const ctaHref = briefHref(page.handle);
@@ -40,6 +43,15 @@ export function PublicCreatorPage({
           className="border-b border-[var(--dd-demo-banner-border)] bg-[var(--dd-demo-banner-bg)] px-4 py-3 text-center text-sm font-medium text-[var(--dd-demo-banner-fg)]"
         >
           {bannerText}
+        </div>
+      ) : null}
+      {exampleBanner && !isDemo ? (
+        <div
+          role="status"
+          data-testid="example-page-banner"
+          className="border-b border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-4 py-3 text-center text-sm font-medium text-[var(--dd-color-ink)]"
+        >
+          Example page – fictional creator
         </div>
       ) : null}
 

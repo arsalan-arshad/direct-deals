@@ -17,6 +17,9 @@ describe('security headers', () => {
     expect(map['Referrer-Policy']).toBe('strict-origin-when-cross-origin');
     expect(map['X-Frame-Options']).toBe('DENY');
     expect(map['X-Content-Type-Options']).toBe('nosniff');
+    expect(map['Strict-Transport-Security']).toBe(
+      'max-age=31536000; includeSubDomains',
+    );
     expect(map['Content-Security-Policy']).toBe(contentSecurityPolicy());
   });
 });

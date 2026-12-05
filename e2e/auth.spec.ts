@@ -8,9 +8,16 @@ test.describe('auth pages', () => {
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
   });
 
-  test('dashboard redirects unauthenticated users to login', async ({ page }) => {
+  test('dashboard redirects unauthenticated users to login with next=', async ({
+    page,
+  }) => {
     await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
+  });
+
+  test('admin redirects unauthenticated users to login with next=', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login\?next=/);
   });
 
   test('verify page uses neutral copy (no email enumeration)', async ({ page }) => {
