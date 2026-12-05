@@ -4,7 +4,7 @@
 
 Working name: **Direct Deals** · Planned domain: **https://deals.arsalandev.studio** · Owner: **Arsalan**
 
-> **Status:** docs-only starter kit (4 Dec 2026). No app code yet. This folder gives Cursor and its AI agents the full product, data, screening and build context to start the 2-week MVP.
+> **Status:** Phase 0 scaffold live (5 Dec 2026). Next.js App Router boots with a branded home page and `/api/health`. Docs, schema drafts and seed plans remain the source of truth for product work.
 
 ## What it is (30 seconds)
 
@@ -63,8 +63,9 @@ direct-deals/
 ├── src/db/schema/             ← Drizzle schema draft matching DATA_MODEL.md
 ├── src/db/seed/               ← seed plan (generic + "Book Erin" demo)
 ├── src/modules/               ← empty module folders (domain logic, no branding)
-├── app/                       ← Next.js App Router (empty until scaffold)
-└── public/                    ← static files (empty)
+├── app/                       ← Next.js App Router (home + /api/health)
+├── components/ui/             ← shadcn/ui primitives
+└── public/                    ← static files
 ```
 
 ## Stack (same as NextPart and Gatekeeper)

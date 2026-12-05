@@ -1,0 +1,59 @@
+import { z } from 'zod';
+
+/**
+ * Zod validation for process.env (from .env.example).
+ * Call getEnv() at runtime edges; do not import this module from client components.
+ */
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  NEXT_PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
+
+  DATABASE_URL: z.string().min(1).optional(),
+
+  AUTH_SECRET: z.string().min(1).optional(),
+  AUTH_URL: z.string().url().optional(),
+  AUTH_INVITE_ONLY: z
+    .string()
+    .optional()
+    .transform((v) => v !== 'false'),
+  PLATFORM_ADMIN_EMAILS: z.string().optional().default(''),
+
+  RESEND_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM: z.string().optional().default('Direct Deals <noreply@deals.arsalandev.studio>'),
+  EMAIL_REPLY_TO: z.string().optional().default(''),
+  RESEND_WEBHOOK_SECRET: z.string().optional().default(''),
+
+  GEMINI_API_KEY: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default(''),
+  GROQ_API_KEY: z.string().optional().default(''),
+  GROQ_MODEL: z.string().optional().default(''),
+  LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+  GATEKEEPER_DAILY_LIMIT_PER_CREATOR: z.coerce.number().int().nonnegative().default(200),
+  SCREENING_PROMPT_VERSION: z.string().default('dd-screen-2026-12-04-v1'),
+  WEBSITE_CHECK_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
+
+  HASH_PEPPER: z.string().optional().default(''),
+  ADMIN_TOKEN: z.string().optional().default(''),
+
+  BRIEF_RATE_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(5),
+  BRIEF_RATE_LIMIT_PER_EMAIL_PER_CREATOR_PER_DAY: z.coerce.number().int().positive().default(3),
+
+  STATS_STALE_AFTER_DAYS: z.coerce.number().int().positive().default(30),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+let cached: Env | undefined;
+
+export function getEnv(): Env {
+  if (cached) return cached;
+  const parsed = envSchema.safeParse(process.env);
+  if (!parsed.success) {
+    const message = parsed.error.issues
+      .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
+      .join('; ');
+    throw new Error(`Invalid environment: ${message}`);
+  }
+  cached = parsed.data;
+  return cached;
+}

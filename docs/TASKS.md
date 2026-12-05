@@ -4,14 +4,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 0: Scaffold
 
-- [ ] Init Next.js (App Router, TypeScript strict), pnpm, Node 22 (`.nvmrc`)
-- [ ] Tailwind CSS + shadcn/ui; import tokens from `assets/tokens.css`
-- [ ] ESLint + Prettier
-- [ ] Env validation with Zod in `src/server/env.ts` (from `.env.example`)
-- [ ] `GET /api/health`
-- [ ] Vitest setup; Playwright setup
-- [ ] CI workflow: install, lint, typecheck, test, build
-- [ ] Fill in the commands section in `AGENTS.md`
+- [x] Init Next.js (App Router, TypeScript strict), pnpm, Node 22 (`.nvmrc`)
+- [x] Tailwind CSS + shadcn/ui; import tokens from `assets/tokens.css`
+- [x] ESLint + Prettier
+- [x] Env validation with Zod in `src/server/env.ts` (from `.env.example`)
+- [x] `GET /api/health`
+- [x] Vitest setup; Playwright setup
+- [x] CI workflow: install, lint, typecheck, test, build
+- [x] Fill in the commands section in `AGENTS.md`
 
 ## Phase 1: Database
 
