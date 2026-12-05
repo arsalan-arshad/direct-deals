@@ -1,6 +1,7 @@
 /**
  * Auth.js v5 (next-auth) — magic-link sign-in for creators / agency members.
- * Invite-only for pilots. Fail closed when AUTH_SECRET / DATABASE_URL missing.
+ * Open self sign-up by default; optional AUTH_INVITE_ONLY for closed pilots.
+ * Fail closed when AUTH_SECRET / DATABASE_URL missing.
  */
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import NextAuth from 'next-auth';
@@ -20,7 +21,7 @@ import {
   findProductUserByAuthUserId,
   parsePlatformAdminEmails,
 } from '@/src/modules/auth';
-import { createMailer } from '@/src/modules/email';
+import { createMailer, sendWelcomeEmail } from '@/src/modules/email';
 import {
   magicLinkHtml,
   magicLinkSubject,
@@ -34,9 +35,15 @@ export const MAGIC_LINK_MAX_AGE_SECONDS = 30 * 60;
 
 function inviteOptionsFromEnv() {
   const env = getEnv();
+  const adminEmails = [
+    env.PLATFORM_ADMIN_EMAILS,
+    env.ADMIN_EMAILS,
+  ]
+    .filter((v) => v && v.trim().length > 0)
+    .join(',');
   return {
-    inviteOnly: env.AUTH_INVITE_ONLY !== false,
-    platformAdminEmails: parsePlatformAdminEmails(env.PLATFORM_ADMIN_EMAILS),
+    inviteOnly: env.AUTH_INVITE_ONLY === true,
+    platformAdminEmails: parsePlatformAdminEmails(adminEmails),
   };
 }
 
@@ -130,11 +137,30 @@ const authConfig = {
   events: {
     async createUser({ user }) {
       if (!isAuthConfigured() || !user.id || !user.email) return;
-      await ensureProductUserLinked(
+      const linked = await ensureProductUserLinked(
         getDb(),
         { authUserId: user.id, email: user.email },
         inviteOptionsFromEnv(),
       );
+      if (linked.ok && linked.created) {
+        try {
+          const env = getEnv();
+          const mailer = createMailer({
+            resendApiKey: env.RESEND_API_KEY,
+            emailFrom: env.EMAIL_FROM,
+            emailReplyTo: env.EMAIL_REPLY_TO || undefined,
+          });
+          await sendWelcomeEmail({
+            db: getDb(),
+            mailer,
+            pepper: env.HASH_PEPPER,
+            email: user.email,
+            appOrigin: env.NEXT_PUBLIC_APP_URL,
+          });
+        } catch {
+          // Never block account creation on welcome email failure.
+        }
+      }
     },
     async signIn({ user }) {
       if (!isAuthConfigured() || !user.id || !user.email) return;

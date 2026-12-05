@@ -1,5 +1,6 @@
 /**
- * Invite-only sign-in gate for pilots (docs/TASKS.md Phase 6, SCREENS S8).
+ * Optional invite-only sign-in gate (AUTH_INVITE_ONLY).
+ * Open self sign-up is the default; set inviteOnly true for closed pilots.
  * Domain module: no Next.js imports.
  */
 import { eq } from 'drizzle-orm';
@@ -35,15 +36,18 @@ export async function canEmailSignIn(
     return true;
   }
 
+  // Always block disabled product users (open or invite-only).
+  const existing = await db
+    .select({ id: users.id, disabledAt: users.disabledAt })
+    .from(users)
+    .where(eq(users.email, normalised))
+    .limit(1);
+  const row = existing[0];
+  if (row?.disabledAt) return false;
+
   if (!options.inviteOnly) {
     return true;
   }
 
-  const rows = await db
-    .select({ id: users.id })
-    .from(users)
-    .where(eq(users.email, normalised))
-    .limit(1);
-
-  return rows.length > 0;
+  return Boolean(row);
 }

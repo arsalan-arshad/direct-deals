@@ -1,127 +1,93 @@
 # Direct Deals
 
-**Brands send deal requests straight to creators. Gatekeeper screens every brief. Agencies approve.**
+**Brands send deal briefs straight to creators. Gatekeeper screens every brief. Creators and agencies decide.**
 
-Working name: **Direct Deals** · Planned domain: **https://deals.arsalandev.studio** · Owner: **Arsalan**
+- **Live:** [https://deals.arsalandev.studio](https://deals.arsalandev.studio)
+- **Example page:** [https://deals.arsalandev.studio/@alexsample](https://deals.arsalandev.studio/@alexsample) (fictional)
+- **Repo:** [github.com/arsalan-arshad/direct-deals](https://github.com/arsalan-arshad/direct-deals) (MIT)
+- **Owner:** Arsalan
 
-> **Status:** Phase 1 database on the way (schema + migrations + local seed). Phase 0 scaffold remains live at https://deals.arsalandev.studio (`/api/health`). Product behaviour stays in `docs/`.
+## What it is
 
-## What it is (30 seconds)
+1. Creators (or agencies) sign in with a magic link, complete onboarding, and get a page at `/@handle` (starts as **pending review** until a platform admin approves).
+2. Brands (no login) open the public page and **Send a brief**.
+3. **Gatekeeper** screens the brief (deterministic checks + LLM). Humans still Accept or Decline.
+4. Accept shares contacts by email; Decline sends a polite auto-email.
 
-1. A creator has a public **brand page** at `deals.arsalandev.studio/@handle`: bio, what to book them for, manually entered follower numbers with a "last updated" date, past brands, packages, and a "no-go" list (for example alcohol, gambling, crypto).
-2. A **brand** (no login) opens the page and clicks **Send a brief**: brand name, website, contact, package, campaign dates, budget range, product link.
-3. **Gatekeeper**, Arsalan's open-source AI front door, screens the brief: is the brand real, does the budget fit the package, does it hit a no-go category? It may ask the brand 1–2 clarifying questions. It outputs a score (0–100) and a one-line summary.
-4. The creator and, if there is one, their **agency** see the brief in a dashboard and **Accept** or **Decline**. Accept shares contact details by email; Decline sends a polite automatic email.
+Separate launch now; later merges into **CreatorOps** as the brand-deals module. Domain logic lives in `src/modules/*` (no Next.js imports, no Direct Deals branding).
 
-It launches as its own small app, like **NextPart**, and later merges into **CreatorOps** as its brand-deals module. It is **agency-first**: the creator owns the page, but agencies (for example Atarimae, Tiddle, MVE, Outloud) can manage many creators and give final approval.
+## Roles
 
-## Start here (for AI agents)
+| Role | Login | Notes |
+|---|---|---|
+| **Brand** | No | Public pages, brief form, clarify/status token links |
+| **Creator** | Magic link | Own page editor, briefs inbox, Accept/Decline |
+| **Agency** | Magic link | Roster, shared inbox, optional final approval |
+| **Platform admin** | Magic link + allowlist | `/admin` moderation (404 for everyone else) |
 
-1. Read [AGENTS.md](AGENTS.md) fully. It has the stack, folder map, conventions and hard rules.
-2. Read [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md).
-3. Pick the next unchecked item in [docs/TASKS.md](docs/TASKS.md). Ready-made prompts per phase are in [prompts/](prompts/README.md).
-4. Before touching demo or seed data, read [docs/DEMO_PAGES.md](docs/DEMO_PAGES.md).
+Admins are emails in `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`). Optional `ADMIN_TOKEN` bearer for scripts.
 
-## Folder map
-
-```text
-direct-deals/
-├── README.md                  ← you are here
-├── AGENTS.md                  ← main instructions for AI agents
-├── .env.example               ← all env vars, no real values
-├── .gitignore
-├── .cursor/rules/             ← Cursor rules (*.mdc)
-│   ├── project-core.mdc       ← always on: product, stack, hard rules
-│   ├── nextjs-frontend.mdc
-│   ├── database.mdc
-│   ├── gatekeeper-ai.mdc
-│   ├── emails.mdc
-│   ├── security-privacy.mdc
-│   └── testing.mdc
-├── docs/
-│   ├── PRODUCT.md             ← problem, users, features, positioning
-│   ├── MVP_SCOPE.md           ← in / out of MVP, 2-week plan
-│   ├── USER_ROLES_AND_FLOWS.md← roles, permissions, mermaid flows
-│   ├── SCREENS.md             ← wireframe descriptions per screen
-│   ├── DATA_MODEL.md          ← tables, columns, enums, mermaid ER
-│   ├── GATEKEEPER_SCREENING.md← module boundary, draft prompts, rubric, JSON schema
-│   ├── API_ROUTES.md          ← routes, payloads, auth, errors
-│   ├── EMAILS.md              ← email list and templates
-│   ├── ROADMAP.md             ← later phases (after MVP)
-│   ├── DEMO_PAGES.md          ← demo/mockup feature + "Book Erin" rules
-│   ├── DECISIONS.md           ← ADR-style decision log
-│   └── TASKS.md               ← tick-off build checklist
-├── context/
-│   ├── creator-research.md    ← research notes behind the idea (Erin + patterns)
-│   ├── glossary.md
-│   └── about-arsalan.md
-├── assets/                    ← SVG sources + tokens (edit these)
-│   ├── README.md
-│   ├── logo-mark.svg, logo.svg, banner.svg, og-template.svg
-│   ├── github-social.svg, social-*.svg  ← LinkedIn + GitHub previews
-│   └── tokens.css             ← colour + typography tokens
-├── prompts/                   ← copy-paste Cursor prompts, one per build phase
-├── src/db/schema/             ← Drizzle schema draft matching DATA_MODEL.md
-├── src/db/seed/               ← seed plan (generic + "Book Erin" demo)
-├── src/modules/               ← empty module folders (domain logic, no branding)
-├── app/                       ← Next.js App Router (home + /api/health)
-│   └── favicon.ico, icon.svg, apple-icon.png, opengraph-image.png, twitter-image.png
-├── components/ui/             ← shadcn/ui primitives
-├── public/                    ← deployable static files
-│   ├── brand/                 ← logo + banner + social post copies
-│   ├── icons/                 ← 32 / 192 / 512 PNG icons
-│   ├── favicon.ico, icon.svg, apple-icon.png
-│   ├── og.png, twitter-image.png
-│   └── github-social.png      ← upload in GitHub Settings → Social preview
-└── scripts/generate-brand-assets.mjs  ← `pnpm assets:generate`
-```
-
-## Brand assets
-
-Placeholder brand mark (ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`). Final name and look land after pilots. Full notes: [assets/README.md](assets/README.md).
-
-<p align="center">
-  <img src="public/brand/logo.png" alt="Direct Deals logo" width="280" />
-</p>
-
-<p align="center">
-  <img src="public/og.png" alt="Direct Deals Open Graph / social share card" width="640" />
-</p>
-
-| Where | What lives there |
-|---|---|
-| `assets/` | **Source** SVGs (`logo-mark.svg`, `logo.svg`, `banner.svg`, `og-template.svg`, `github-social.svg`, `social-*.svg`) and `tokens.css`. Edit here. |
-| `public/brand/` | Deployable logo + banner copies (`logo.svg` / `.png`, `logo-mark.svg`, `banner.svg` / `.png` / `.webp`). |
-| `public/brand/social/` | LinkedIn / feed posts: `linkedin-1200x627`, `square-1080`, `square-gatekeeper-1080` (SVG + PNG). |
-| `public/` | Favicon, `icon.svg`, `apple-icon.png`, `og.png`, `twitter-image.png`, `github-social.png`, plus `public/icons/icon-{32,192,512}.png`. |
-| `app/` | App Router metadata icons: `favicon.ico`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`, `twitter-image.png` (wired in `app/layout.tsx`). |
-
-Regenerate rasters and copies from the SVGs:
-
-```bash
-pnpm assets:generate
-```
-
-**GitHub social preview:** GitHub does not pick up `og.png` from the repo automatically. After merge, open **Settings → General → Social preview**, upload [`public/github-social.png`](public/github-social.png) (1280×640). Site Open Graph stays on `public/og.png` / `app/opengraph-image.png` (1200×630) for the deployed app.
-
-## Stack (same as NextPart and Gatekeeper)
+## Stack
 
 | Layer | Choice |
 |---|---|
-| App | Next.js (App Router) + TypeScript |
+| App | Next.js App Router + TypeScript strict |
 | UI | Tailwind CSS + shadcn/ui |
-| Database | PostgreSQL on Railway |
-| ORM | Drizzle ORM + drizzle-kit |
-| Auth | Auth.js v5, email magic links (creators and agencies only; brands never log in) |
-| Email | Resend |
-| AI screening | Gatekeeper approach: Gemini Flash → Groq failover behind a swappable `llm.ts` |
-| Hosting | Railway |
-| Analytics | PostHog (optional; pageviews via `instrumentation-client.ts`) |
-| Tooling | pnpm, Node 22 LTS, Vitest, Playwright |
+| DB | PostgreSQL on Railway · Drizzle ORM |
+| Auth | Auth.js v5 magic links (creators/agencies) |
+| Email | Resend (console mailer when key empty) |
+| AI | Gemini Flash → Groq failover |
+| Tests | Vitest + Playwright |
+| Tooling | pnpm, Node 22 |
+
+## Local setup
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill DATABASE_URL; leave secrets empty in CI
+pnpm db:migrate
+pnpm db:seed                 # local/dev only — never run official-looking seeds in prod
+pnpm dev                     # http://localhost:3000
+```
+
+Useful: `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:e2e` · `pnpm build`
+
+## Env vars (Railway)
+
+See `.env.example` for the full list. Notable:
+
+| Var | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres |
+| `AUTH_SECRET` / `AUTH_URL` | Auth.js (fail closed if missing) |
+| `AUTH_INVITE_ONLY` | Default `false` (open self sign-up) |
+| `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` | Platform admins |
+| `ADMIN_TOKEN` | Optional bearer for admin/script APIs |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Real email; empty → console |
+| `RESEND_WEBHOOK_SECRET` | Bounce/complaint suppressions |
+| `GEMINI_*` / `GROQ_*` | Screening LLM |
+| `HASH_PEPPER` | Rate-limit / email hashes |
+| `BRIEF_RATE_LIMIT_PER_IP` | Prod: `5` per hour |
+| `BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY` | Default `20` |
+| `LLM_PROVIDER_PAID` | Set `true` only after confirming no-training |
+| `CRON_SECRET` | Bearer for `POST /api/cron/stats-reminders` |
+
+Migrations: `pnpm db:migrate` (also Railway `releaseCommand`). Docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md), [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
+
+## Admin
+
+`/admin` — overview, pages (approve/reject/suspend), users, briefs, demos, email log, audit. Non-admins get **404**.
+
+## Docs for agents
+
+1. [AGENTS.md](AGENTS.md) — stack, conventions, hard rules  
+2. [docs/TASKS.md](docs/TASKS.md) — checklist  
+3. [docs/API_ROUTES.md](docs/API_ROUTES.md) · [docs/DATA_MODEL.md](docs/DATA_MODEL.md) · [docs/EMAILS.md](docs/EMAILS.md) · [docs/DEMO_PAGES.md](docs/DEMO_PAGES.md)
 
 ## Non-negotiables
 
-- **Demo pages are private.** The "Book Erin" demo is a private, `noindex` link, labelled **"Unofficial mockup"**, with the brief form **disabled** until Erin consents.
-- **Public info only in seed data.** Unconfirmed numbers are shown as **"not visible"**. Never guess.
-- **No PII leakage.** Brand contact details are shared only after an Accept, and never appear in logs, analytics or AI prompts beyond what screening needs.
-- **No business-model content** in this repo. This kit is about building the product.
+- Demo pages stay private (`noindex`, token cookie, briefs disabled).
+- Seed only public/fictional info; unconfirmed stats → **Not visible**.
+- No PII in logs; brand contacts only after Accept.
+- Gatekeeper advises; humans decide.
+- Never invent secrets, send real outreach, or push straight to `main`.

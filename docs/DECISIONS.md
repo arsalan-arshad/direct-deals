@@ -231,3 +231,24 @@ Template:
 - **Decision:** Rebuild `/` per [SCREENS.md](SCREENS.md) S1: brand-first hero with full-bleed doorway mark (existing ink/accent/paper tokens), headline + support copy, CTAs, then a four-step How it works section. Wire **Syne** (display) + **Source Sans 3** (body) through `next/font` into `--dd-font-*` tokens (Inter was declared but never loaded). No demo links. Motion is CSS-only with `prefers-reduced-motion` respect.
 - **Consequences:** Visitors see the product path without logging in. Final brand fonts may change after pilots; keep token variables so a swap stays local.
 
+## ADR-032: Rate-limit IP trust + SSRF + no-go false-positive fixes
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Client-spoofable `X-Forwarded-For` first hop undermined IP limits; website fetch followed redirects unsafely; no-go substring match on free-text flagged "campaign dates".
+- **Decision:** Prefer `CF-Connecting-IP`, else **last** `X-Forwarded-For` hop. Atomic `rate_limit_buckets` upsert returning count. Brief limits: 5/IP/hour (prod docs), ~20/creator/day, login IP limit, outbound email/recipient/day. No-go uses word-boundary regex and by default excludes brief message. Website check: `redirect: 'manual'`, ≤3 hops, DNS + private-IP check every hop, pin resolved IP. Strip emails/phones before LLM; document payload; `LLM_PROVIDER_PAID` TODO. Demo `?t=` sets httpOnly cookie and redirects clean. Rescreen API for owners/agency/admin.
+- **Consequences:** Railway: set `BRIEF_RATE_LIMIT_PER_IP=5` (or keep `…_PER_HOUR`), optional `LLM_PROVIDER_PAID`, `CRON_SECRET` (Section 5). E2E: 6th brief from same IP → 429 even with spoofed leftmost XFF when CF/last-hop is stable.
+
+## ADR-031: Admin panel at `/admin` with session 404 gate
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Self sign-up creates `pending_review` pages that need human approval; ops also need users/briefs/demos/email/audit visibility without exposing admin existence.
+- **Decision:** `/admin/**` requires Auth.js session with `users.is_platform_admin` (from `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS`); unauthenticated → `/login?next=…`; non-admin → **404**. Domain services in `src/modules/admin/`. APIs accept the same session **or** optional `ADMIN_TOKEN` bearer for scripts; non-admins get 404 on new admin APIs. Approve/reject send page-approved / page-rejected emails (console mailer when Resend empty).
+- **Consequences:** No new required env vars beyond existing admin emails + optional `ADMIN_TOKEN`. Rescreen UI calls the dashboard rescreen route (Section 3).
+
+## ADR-030: Self sign-up + onboarding (replace invite-only default)
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Invite-only pilots blocked organic creator/agency growth and leaked whether an email was invited. Pages needed an admin gate before going public, plus lightweight ownership checks.
+- **Decision:** Default `AUTH_INVITE_ONLY=false` (any email may request a magic link). Login/verify always use neutral copy (no enumeration). After first sign-in, users without a creator page or agency membership go to `/onboarding` (Creator or Agency). Creator pages are created as `pending_review` (404 to visitors, owner banner + `DD-XXXX` ownership code for bio/link proof). Agency onboarding creates the agency (caller = admin) and may queue roster invites by existing handles. Keep agency email invites and local-only seeds. Admins via `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`).
+- **Consequences:** Railway must run migration `0001_self_signup_onboarding`, set `AUTH_INVITE_ONLY=false` (or omit), and keep admin emails set. Section 2 admin panel approves/rejects pending pages.
+

@@ -202,7 +202,8 @@ Same layout as S2, plus:
 └───────────────────────────────────────┘
 ```
 
-- Only emails linked to a creator or agency member (or invited) can sign in during pilots (invite-only flag).
+- Open self sign-up by default: any email may request a magic link. Verify screen always uses neutral copy (no email enumeration). Optional `AUTH_INVITE_ONLY=true` restores the pilot invite gate.
+- New users without a creator page or agency membership go to `/onboarding` (Creator or Agency).
 
 ## S9. Dashboard: briefs list `/dashboard`
 

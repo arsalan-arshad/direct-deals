@@ -21,6 +21,7 @@ export const packageDisplayModeSchema = z.enum([
 
 export const pageVisibilitySchema = z.enum([
   'draft',
+  'pending_review',
   'demo_private',
   'live',
   'unlisted',

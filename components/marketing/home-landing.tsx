@@ -104,9 +104,9 @@ export function HomeLanding() {
                 Screened by Gatekeeper. Approved by you and your agency.
               </p>
               <div className="dd-home-fade dd-home-fade-delay-3 mt-9 flex flex-wrap items-center gap-3">
-                <a href="#how-it-works" className={cn(buttonVariants({ size: 'lg' }))}>
-                  See how it works
-                </a>
+                <Link href="/@alexsample" className={cn(buttonVariants({ size: 'lg' }))}>
+                  See an example creator page
+                </Link>
                 <Link
                   href="/login"
                   className={cn(
@@ -114,7 +114,7 @@ export function HomeLanding() {
                     'border-[rgb(246_244_239_/_0.35)] bg-[rgb(246_244_239_/_0.08)] text-[var(--dd-color-paper)] hover:bg-[rgb(246_244_239_/_0.16)] sm:border-[var(--dd-color-border)] sm:bg-[var(--dd-color-surface)] sm:text-[var(--dd-color-ink)] sm:hover:bg-[var(--dd-color-paper)]',
                   )}
                 >
-                  Creator / agency sign in
+                  Creators: create your page
                 </Link>
               </div>
             </div>
@@ -171,6 +171,15 @@ export function HomeLanding() {
       <footer className="border-t border-[var(--dd-color-border)] px-5 py-6 text-center text-sm text-[var(--dd-color-muted)] sm:px-8">
         <p>
           Direct Deals · brands send briefs · Gatekeeper screens · creators and agencies decide
+        </p>
+        <p className="mt-2">
+          <Link href="/privacy" className="underline-offset-2 hover:underline">
+            Privacy
+          </Link>
+          {' · '}
+          <Link href="/terms" className="underline-offset-2 hover:underline">
+            Terms
+          </Link>
         </p>
       </footer>
     </div>

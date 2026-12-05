@@ -96,6 +96,23 @@ export default async function CreatorEditPage({
         <p className="mt-2 text-sm text-[var(--dd-color-ink-soft)]">
           @{result.data.handle}
         </p>
+        {result.data.visibility === 'pending_review' ? (
+          <p
+            className="mt-4 rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-4 py-3 text-sm text-[var(--dd-color-ink)]"
+            role="status"
+            data-testid="pending-review-banner"
+          >
+            Your page is under review. Visitors see a 404 until an admin approves it.
+            {result.data.ownershipVerificationCode ? (
+              <>
+                {' '}
+                Add <strong>{result.data.ownershipVerificationCode}</strong> to your
+                Instagram or TikTok bio (or keep your proof link updated) so we can
+                verify ownership.
+              </>
+            ) : null}
+          </p>
+        ) : null}
       </header>
 
       <PageEditor

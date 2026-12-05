@@ -6,6 +6,10 @@ import { and, eq } from 'drizzle-orm';
 import { emailSuppressions, outboundEmails } from '@/src/db/schema';
 import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 import { hashWithPepper } from '@/src/modules/briefs/hash';
+import {
+  consumeRateLimit,
+  outboundEmailRecipientDailyBucketKey,
+} from '@/src/modules/briefs/rate-limit';
 
 import {
   agencySuffixFor,
@@ -27,6 +31,8 @@ export type SendBrandUnderReviewInput = {
   agencyName: string | null;
   statusUrl: string;
   appOrigin: string;
+  /** Cap outbound emails per recipient per day (default 30). */
+  recipientDailyLimit?: number;
 };
 
 export type SendBrandUnderReviewResult =
@@ -37,6 +43,15 @@ export async function sendBrandUnderReview(
   input: SendBrandUnderReviewInput,
 ): Promise<SendBrandUnderReviewResult> {
   const recipientHash = hashWithPepper(input.contactEmail, input.pepper);
+
+  const dailyCap = await consumeRateLimit(input.db, {
+    bucketKey: outboundEmailRecipientDailyBucketKey(recipientHash),
+    limit: input.recipientDailyLimit ?? 30,
+    windowMs: 24 * 60 * 60 * 1000,
+  });
+  if (!dailyCap.ok) {
+    return { ok: true, skipped: true, reason: 'suppressed' };
+  }
 
   const suppressed = await input.db
     .select({ emailHash: emailSuppressions.emailHash })

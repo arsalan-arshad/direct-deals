@@ -394,10 +394,20 @@ export function BriefForm({
         />
       </div>
 
-      {/* Honeypot — hidden from users; bots often fill it. */}
-      <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+      {/* Honeypot: neutral name, hidden from a11y tree, not focusable. */}
+      <div
+        aria-hidden="true"
+        inert
+        className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0"
+      >
         <label htmlFor="company">Company</label>
-        <input id="company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+        <input
+          id="company"
+          name="company"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+        />
       </div>
 
       <div>
@@ -416,6 +426,17 @@ export function BriefForm({
             {consentLabel} <span aria-hidden="true">*</span>
           </span>
         </label>
+        <p className="mt-2 text-xs text-[var(--dd-color-muted)]">
+          See our{' '}
+          <Link href="/privacy" className="underline-offset-2 hover:underline">
+            Privacy
+          </Link>{' '}
+          and{' '}
+          <Link href="/terms" className="underline-offset-2 hover:underline">
+            Terms
+          </Link>
+          .
+        </p>
         {errors.consentShareContact ? (
           <p id="consentShareContact-error" className={errorClass}>
             {errors.consentShareContact}

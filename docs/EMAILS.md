@@ -16,8 +16,15 @@ Sender: `Direct Deals <noreply@deals.arsalandev.studio>` (verify the domain or s
 | E6 | `intro_accepted_brand` | Brand | Brief accepted | Creator/agency contact email |
 | E7 | `intro_accepted_creator` | Creator (+ agency contacts) | Brief accepted | Brand contact name + email |
 | E8 | `brand_declined` | Brand | Brief declined | – |
-| E9 | `stats_reminder` | Creator / agency editors | A visible stat > 30 days old (at most weekly) | – |
+| E9 | `stats_reminder` | Creator / agency editors | A visible stat > 30 days old (at most weekly; cron or admin) | – |
 | E10 | `agency_invite` / `creator_link_invite` | Invitee | Admin invites member / links creator | – |
+| E11 | `welcome` | New product user | First Auth.js user creation / product link | – |
+| E12 | `page_approved` | Creator owner | Admin approves `pending_review` page | – |
+| E13 | `page_rejected` | Creator owner | Admin rejects page (includes reason) | – |
+
+### Cron (E9 weekly)
+
+`POST /api/cron/stats-reminders` with `Authorization: Bearer $CRON_SECRET`. Scans live/unlisted creators and calls `sendStatsReminder` (ledger-idempotent, at most weekly per creator+recipient). Configure Railway cron to hit this weekly. Empty `CRON_SECRET` → `503`.
 
 ## 2. Rules
 

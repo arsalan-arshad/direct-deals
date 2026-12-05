@@ -6,7 +6,8 @@ test.describe('accessibility pass', () => {
     const skip = page.getByRole('link', { name: /Skip to main content/i });
     await expect(skip).toHaveCount(1);
     await expect(page.getByRole('heading', { name: 'Direct Deals' })).toBeVisible();
-    await page.getByRole('link', { name: /Creator \/ agency sign in/i }).click();
+    await page.getByRole('link', { name: /Creators: create your page/i }).click();
+    await expect(page).toHaveURL(/\/login/);
     await expect(page.getByLabel('Email')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
   });

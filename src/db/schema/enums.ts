@@ -12,9 +12,16 @@ export const approvalModeEnum = pgEnum('approval_mode', ['creator', 'agency', 'e
 
 export const pageVisibilityEnum = pgEnum('page_visibility', [
   'draft',
+  'pending_review',
   'demo_private',
   'live',
   'unlisted',
+]);
+
+/** How a creator claims ownership of social profiles (admin verifies manually). */
+export const ownershipVerificationMethodEnum = pgEnum('ownership_verification_method', [
+  'bio_code',
+  'profile_link',
 ]);
 
 export const consentStatusEnum = pgEnum('consent_status', [

@@ -28,10 +28,15 @@ export type DashboardApiSession = {
 
 /**
  * Require a signed-in session for `/dashboard/**`. Redirects to login when missing.
+ * Uses a real 307 to `/login?next=…`.
  */
-export async function requireDashboardSession(): Promise<DashboardSession> {
+export async function requireDashboardSession(
+  nextPath = '/dashboard',
+): Promise<DashboardSession> {
   if (!isAuthConfigured()) {
-    redirect('/login?error=Configuration');
+    redirect(
+      `/login?error=Configuration&next=${encodeURIComponent(nextPath)}`,
+    );
   }
 
   const session = await auth();
@@ -39,7 +44,7 @@ export async function requireDashboardSession(): Promise<DashboardSession> {
   const email = session?.user?.email;
 
   if (!authUserId || !email) {
-    redirect('/login');
+    redirect(`/login?next=${encodeURIComponent(nextPath)}`);
   }
 
   let roles: ResolvedRoles | null = null;

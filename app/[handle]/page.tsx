@@ -32,9 +32,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     page.bio?.trim() ||
     `Brand deals page for ${page.displayName}. Send a screened brief.`;
 
-  // unlisted → noindex (docs/API_ROUTES.md §2, TASKS Phase 2)
+  // unlisted / fictional example → noindex (docs/API_ROUTES.md §2)
+  const isExample = page.handle === 'alexsample';
   const robots =
-    page.visibility === 'unlisted'
+    page.visibility === 'unlisted' || isExample
       ? { index: false, follow: false }
       : { index: true, follow: true };
 
@@ -56,5 +57,10 @@ export default async function CreatorPublicPage({ params }: PageProps) {
   const page = await loadPage(handle);
   if (!page) notFound();
 
-  return <PublicCreatorPage page={page} />;
+  return (
+    <PublicCreatorPage
+      page={page}
+      exampleBanner={page.handle === 'alexsample'}
+    />
+  );
 }

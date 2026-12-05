@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
-import { matchNoGoCategories } from './no-go-match';
+import { keywordMatches, matchNoGoCategories } from './no-go-match';
 
 describe('no-go-match', () => {
   const alcohol = {
     slug: 'alcohol',
     label: 'Alcohol',
     keywords: ['beer', 'wine', 'spirits', 'brewery'],
+  };
+
+  const political = {
+    slug: 'political',
+    label: 'Political campaigns',
+    keywords: ['election', 'ballot', 'political party'],
   };
 
   it('passes when no keywords match', () => {
@@ -36,7 +42,26 @@ describe('no-go-match', () => {
     expect(result.categories).toContain('alcohol');
   });
 
-  it('is case-insensitive', () => {
+  it('does not match free-text message by default (campaign dates)', () => {
+    const result = matchNoGoCategories(
+      {
+        brandName: 'Acme Widgets',
+        brandWebsiteUrl: 'https://acme.example',
+        productUrl: null,
+        message: 'Our campaign dates are flexible in March.',
+      },
+      [
+        {
+          slug: 'political',
+          label: 'Political',
+          keywords: ['campaign', 'party', 'election'],
+        },
+      ],
+    );
+    expect(result).toEqual({ result: 'pass', categories: [] });
+  });
+
+  it('can include message when opted in', () => {
     const result = matchNoGoCategories(
       {
         brandName: 'Acme',
@@ -45,6 +70,25 @@ describe('no-go-match', () => {
         message: 'Promote our BEER festival',
       },
       [alcohol],
+      { includeMessage: true },
+    );
+    expect(result.result).toBe('fail');
+  });
+
+  it('uses word boundaries (non-alcoholic does not match alcohol)', () => {
+    expect(keywordMatches('non-alcoholic drinks', 'alcohol')).toBe(false);
+    expect(keywordMatches('craft beer shop', 'beer')).toBe(true);
+  });
+
+  it('matches multi-word political party on brand name', () => {
+    const result = matchNoGoCategories(
+      {
+        brandName: 'Local Political Party Store',
+        brandWebsiteUrl: 'https://example.com',
+        productUrl: null,
+        message: null,
+      },
+      [political],
     );
     expect(result.result).toBe('fail');
   });

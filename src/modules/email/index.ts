@@ -11,6 +11,9 @@ export {
   EMAIL_TYPE_STATS_REMINDER,
   EMAIL_TYPE_AGENCY_INVITE,
   EMAIL_TYPE_CREATOR_LINK_INVITE,
+  EMAIL_TYPE_WELCOME,
+  EMAIL_TYPE_PAGE_APPROVED,
+  EMAIL_TYPE_PAGE_REJECTED,
 } from './types';
 export { createMailer } from './create-mailer';
 export { createConsoleMailer } from './console-mailer';
@@ -46,6 +49,15 @@ export {
   type SendStatsReminderInput,
   type SendStatsReminderResult,
 } from './send-stats-reminder';
+export {
+  sendWelcomeEmail,
+  type SendWelcomeInput,
+  type SendWelcomeResult,
+} from './send-welcome';
+export {
+  runWeeklyStatsReminders,
+  type RunWeeklyStatsRemindersResult,
+} from './run-weekly-stats-reminders';
 export {
   agencySuffixFor,
   brandUnderReviewHtml,

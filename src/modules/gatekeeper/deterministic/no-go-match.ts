@@ -1,5 +1,7 @@
 /**
  * Keyword match against creator no-go categories (docs/GATEKEEPER_SCREENING.md §4).
+ * Word-boundary regex; by default matches brand name / website / product URL /
+ * product category fields — NOT free-text message (avoids "campaign dates" false positives).
  */
 
 export type NoGoCategory = {
@@ -13,19 +15,55 @@ export type NoGoMatchResult = {
   categories: string[];
 };
 
-function haystackFromBrief(input: {
-  brandName: string;
-  brandWebsiteUrl: string;
-  productUrl: string | null;
-  message: string | null;
-}): string {
-  return [input.brandName, input.brandWebsiteUrl, input.productUrl ?? '', input.message ?? '']
-    .join(' ')
-    .toLowerCase();
+export type NoGoMatchOptions = {
+  /** When true, also scan the free-text message (default false). */
+  includeMessage?: boolean;
+};
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 /**
- * Case-insensitive keyword match. Empty keyword lists are ignored.
+ * Build a word-boundary aware matcher. Hyphen/underscore treated as word chars
+ * so "non-alcoholic" does not match keyword "alcohol" mid-token incorrectly,
+ * while "beer festival" still matches "beer".
+ */
+export function keywordMatches(haystack: string, keyword: string): boolean {
+  const kw = keyword.trim().toLowerCase();
+  if (!kw) return false;
+  const pattern = new RegExp(
+    `(^|[^a-z0-9])${escapeRegExp(kw)}([^a-z0-9]|$)`,
+    'i',
+  );
+  return pattern.test(haystack);
+}
+
+function haystackFromBrief(
+  input: {
+    brandName: string;
+    brandWebsiteUrl: string;
+    productUrl: string | null;
+    /** Optional product category label when present on the brief. */
+    productCategory?: string | null;
+    message: string | null;
+  },
+  includeMessage: boolean,
+): string {
+  const parts = [
+    input.brandName,
+    input.brandWebsiteUrl,
+    input.productUrl ?? '',
+    input.productCategory ?? '',
+  ];
+  if (includeMessage) {
+    parts.push(input.message ?? '');
+  }
+  return parts.join(' ').toLowerCase();
+}
+
+/**
+ * Case-insensitive word-boundary keyword match. Empty keyword lists are ignored.
  * Matched categories returned by slug (stable).
  */
 export function matchNoGoCategories(
@@ -33,17 +71,20 @@ export function matchNoGoCategories(
     brandName: string;
     brandWebsiteUrl: string;
     productUrl: string | null;
+    productCategory?: string | null;
     message: string | null;
   },
   categories: NoGoCategory[],
+  options: NoGoMatchOptions = {},
 ): NoGoMatchResult {
-  const haystack = haystackFromBrief(brief);
+  const includeMessage = options.includeMessage === true;
+  const haystack = haystackFromBrief(brief, includeMessage);
   const matched: string[] = [];
 
   for (const cat of categories) {
     const keywords = cat.keywords.filter((k) => k.trim().length > 0);
     if (keywords.length === 0) continue;
-    const hit = keywords.some((kw) => haystack.includes(kw.trim().toLowerCase()));
+    const hit = keywords.some((kw) => keywordMatches(haystack, kw));
     if (hit) matched.push(cat.slug);
   }
 

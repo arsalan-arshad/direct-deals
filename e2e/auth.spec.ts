@@ -8,13 +8,23 @@ test.describe('auth pages', () => {
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
   });
 
-  test('dashboard redirects unauthenticated users to login', async ({ page }) => {
+  test('dashboard redirects unauthenticated users to login with next=', async ({
+    page,
+  }) => {
     await page.goto('/dashboard');
-    await expect(page).toHaveURL(/\/login/);
+    await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
   });
 
-  test('verify page is reachable', async ({ page }) => {
+  test('admin redirects unauthenticated users to login with next=', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/login\?next=/);
+  });
+
+  test('verify page uses neutral copy (no email enumeration)', async ({ page }) => {
     await page.goto('/verify');
     await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByTestId('verify-neutral-copy')).toContainText(
+      'If this email can sign in, we sent a link',
+    );
   });
 });

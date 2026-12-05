@@ -16,11 +16,14 @@ const envSchema = z.object({
 
   AUTH_SECRET: z.string().min(1).optional(),
   AUTH_URL: z.string().url().optional(),
+  // Open self sign-up by default. Set AUTH_INVITE_ONLY=true to restore pilot invite gate.
   AUTH_INVITE_ONLY: z
     .string()
     .optional()
-    .transform((v) => v !== 'false'),
+    .transform((v) => v === 'true'),
+  // Prefer PLATFORM_ADMIN_EMAILS; ADMIN_EMAILS is accepted as an alias (merged).
   PLATFORM_ADMIN_EMAILS: z.string().optional().default(''),
+  ADMIN_EMAILS: z.string().optional().default(''),
 
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().optional().default('Direct Deals <noreply@deals.arsalandev.studio>'),
@@ -40,10 +43,31 @@ const envSchema = z.object({
   ADMIN_TOKEN: z.string().optional().default(''),
 
   BRIEF_RATE_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(5),
+  /** Alias documented as BRIEF_RATE_LIMIT_PER_IP — same as per-hour IP limit. */
+  BRIEF_RATE_LIMIT_PER_IP: z.coerce.number().int().positive().optional(),
   BRIEF_RATE_LIMIT_PER_EMAIL_PER_CREATOR_PER_DAY: z.coerce.number().int().positive().default(3),
+  BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY: z.coerce.number().int().positive().default(20),
+  LOGIN_RATE_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(10),
+  OUTBOUND_EMAIL_LIMIT_PER_RECIPIENT_PER_DAY: z.coerce.number().int().positive().default(30),
+
+  /**
+   * When true, LLM calls use paid/provider tiers that should not train on prompts.
+   * TODO(Arsalan): confirm Gemini/Groq no-training terms before pilots; keep false until verified.
+   */
+  LLM_PROVIDER_PAID: z
+    .string()
+    .optional()
+    .transform((v) => v === 'true'),
+
+  CRON_SECRET: z.string().optional().default(''),
 
   STATS_STALE_AFTER_DAYS: z.coerce.number().int().positive().default(30),
 });
+
+/** Effective per-IP brief limit (alias BRIEF_RATE_LIMIT_PER_IP wins when set). */
+export function briefRateLimitPerIp(env: Env): number {
+  return env.BRIEF_RATE_LIMIT_PER_IP ?? env.BRIEF_RATE_LIMIT_PER_IP_PER_HOUR;
+}
 
 export type Env = z.infer<typeof envSchema>;
 

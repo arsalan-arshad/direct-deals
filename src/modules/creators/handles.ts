@@ -14,6 +14,7 @@ export const RESERVED_HANDLES = [
   'login',
   'logout',
   'verify',
+  'onboarding',
   'settings',
   'agency',
   'agencies',

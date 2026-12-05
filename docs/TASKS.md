@@ -79,6 +79,55 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
 - [x] Protect `/dashboard/**`
 
+## Phase 6b: Self sign-up + onboarding
+
+- [x] Open `/login`: any email may request a magic link (`AUTH_INVITE_ONLY=false` default)
+- [x] Neutral verify copy (no email enumeration): "If this email can sign in, we sent a link."
+- [x] `/onboarding`: choose Creator or Agency
+- [x] Creator: handle (unique + reserved), display name, bio, niche, links/stats, packages, no-go; ownership code `DD-XXXX`
+- [x] Agency: name, website, optional roster invites by handle (creator accepts)
+- [x] New pages `visibility = pending_review` (404 + noindex until admin approves); owner banner
+- [x] Keep agency email invites; seed scripts local/dev only
+- [x] Migration `0001_self_signup_onboarding` (`pending_review`, ownership fields, `users.disabled_at`)
+
+## Phase 6c: Admin panel
+
+- [x] `/admin` session role gate (platform admin / ADMIN_EMAILS); non-admins → 404
+- [x] Overview counts; Pages moderate (approve/reject/suspend/unpublish/verify); Users & agencies; Briefs; Demos create/rotate/consent/disable; Email log; Audit log
+- [x] Admin APIs: session-based; optional `ADMIN_TOKEN` bearer for scripts
+- [x] Page approved / rejected email templates (wired on moderate)
+
+## Phase 6d: Security / bug fixes
+
+- [x] `request-ip`: CF-Connecting-IP else last X-Forwarded-For hop (ignore spoofed leftmost)
+- [x] Atomic rate-limit counters; brief IP 5/hour; per-creator ~20/day; login IP limit; outbound email recipient/day cap
+- [x] Thanks/under-review email only after validation + rate limits
+- [x] No-go: word-boundary match; drop over-broad keywords; default skip free-text message
+- [x] Website SSRF: manual ≤3 redirects; re-resolve + block private IPs every hop; pin IP
+- [x] LLM privacy: strip emails/phones; document exact payload; `LLM_PROVIDER_PAID` flag + TODO
+- [x] `POST /api/dashboard/briefs/[id]/rescreen` + Rescreen button for `needs_review`
+- [x] Demo `?t=` → httpOnly cookie + redirect to clean URL
+
+## Phase 6e: Pages, SEO, 404s
+
+- [x] `/privacy` and `/terms` (plain English); linked from home footer, login, brief consent, email footers
+- [x] Styled `not-found`; remove default root robots that duplicated index+noindex
+- [x] `/dashboard` and `/admin` unauthenticated → 307 `/login?next=…`
+- [x] Home CTAs: example `/@alexsample`, creators `/login`
+- [x] `@alexsample` example banner + noindex; sitemap = live approved only (never pending/demo/example)
+- [x] HSTS `max-age=31536000; includeSubDomains`
+
+## Phase 6f: Emails / cron
+
+- [x] Weekly E9 via `POST /api/cron/stats-reminders` + `CRON_SECRET` (Railway cron)
+- [x] Welcome email after first sign-up; page approved / rejected (admin moderate)
+
+## Phase 6g: Cleanup
+
+- [x] README: product, live URL, stack, local setup, env vars, roles, admin
+- [x] Delete merged remote `cursor/*` branches only (leave unmerged)
+- [x] Brief honeypot: hidden, neutral `company` name, `aria-hidden` + `inert`
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges
@@ -96,7 +145,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Package display toggle: "starting from" value / "Request a quote"
 - [x] "Not visible" checkbox per platform stat
 - [x] Stats banner when > `STATS_STALE_AFTER_DAYS` (default 30)
-- [x] Optional weekly stats reminder email (E9) — admin trigger; no cron yet
+- [x] Optional weekly stats reminder email (E9) — admin trigger + `POST /api/cron/stats-reminders`
 - [x] Photo = URL field (object storage deferred; confirm with Arsalan later)
 
 ## Phase 9: Agency mode

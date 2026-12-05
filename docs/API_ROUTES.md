@@ -23,8 +23,9 @@ Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to mid
 | GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. `proxy.ts` timing-safe token check; invalid/missing → hard HTTP 404 + `X-Robots-Tag` / `Cache-Control: private, no-store`. Always noindex. |
 | GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
 | GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
-| GET | `/login`, `/verify` | – | Magic-link sign-in |
-| GET | `/dashboard…` | Session | Creator/agency dashboard |
+| GET | `/login`, `/verify` | – | Magic-link sign-in (open self sign-up; verify copy never reveals whether the email is known) |
+| GET | `/onboarding` | Session | New users choose Creator or Agency and create their page/agency |
+| GET | `/dashboard…` | Session | Creator/agency dashboard (redirects to `/onboarding` when setup incomplete) |
 
 ## 3. Public API (brand)
 
@@ -123,6 +124,17 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | POST | `/api/agencies/[id]/creators` | Admin | Invite/link creator to roster |
 | PATCH | `/api/agencies/[id]/creators/[creatorId]` | Admin, creator owner | `approval_mode`, `agency_can_edit`, `show_managed_by_badge`, end link |
 
+## 6b. Onboarding API (self sign-up)
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| POST | `/api/onboarding/creator` | Signed-in product user without a page | Create creator page with `visibility = pending_review`, ownership verification code (`DD-XXXX`). Response includes the code once. Page is **not** public (404) until a platform admin approves. |
+| POST | `/api/onboarding/agency` | Signed-in product user without an agency | Create agency (caller becomes admin) + optional roster invites by existing handles (`invited` until creator accepts). |
+
+Creator onboarding body (Zod): `handle`, `displayName`, optional `bio`, `niche`, `bookMeFor`, `stats` (empty follower count → "Not visible"), `packages`, `noGoRules`, `ownershipVerificationMethod` (`bio_code` \| `profile_link`), optional `ownershipProofUrl`.
+
+Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHandles[]`.
+
 ## 7. Platform / system
 
 | Method | Path | Auth | Description |
@@ -130,9 +142,16 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
+| GET | `/admin…` | Platform admin session | Admin UI (Overview, Pages, Users, Briefs, Demos, Emails, Audit). Non-admins → **HTTP 404**. |
+| POST | `/api/admin/pages/[creatorId]` | Admin session **or** `ADMIN_TOKEN` | Moderate page: `approve` / `reject`(+reason email) / `suspend` / `unpublish` / `set_visibility` / `verify_ownership`. Non-admins → 404. |
+| PATCH | `/api/admin/users/[userId]` | Admin session **or** `ADMIN_TOKEN` | `{ isPlatformAdmin?, disabled? }` |
+| DELETE | `/api/admin/briefs/[id]` | Admin session **or** `ADMIN_TOKEN` | Delete brief (+ cascade). |
+| POST | `/api/admin/demos` | Admin session **or** `ADMIN_TOKEN` | Create `demo_private` page; returns raw `token` + `demoUrl` once. |
+| POST | `/api/admin/demos/[creatorId]/disable` | Admin session **or** `ADMIN_TOKEN` | Disable demo (draft + clear token). |
 | POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
 | POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
-| GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |
+| GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Open sign-up by default (`AUTH_INVITE_ONLY=false`). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |
+| POST | `/api/cron/stats-reminders` | `Authorization: Bearer $CRON_SECRET` | Weekly E9 sweep for stale stats. Idempotent via email ledger. Empty secret → `503`. |
 
 ## 8. Common error codes
 

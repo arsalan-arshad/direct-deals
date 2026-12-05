@@ -70,10 +70,8 @@ export const metadata: Metadata = {
     description,
     images: ['/twitter-image.png'],
   },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  // Do not set a default robots here — private routes set noindex; marketing pages
+  // opt into indexing. Avoids duplicate index + noindex meta on the same document.
 };
 
 export const viewport: Viewport = {

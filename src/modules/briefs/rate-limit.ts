@@ -1,17 +1,22 @@
 /**
  * Fixed-window rate limits via `rate_limit_buckets` (DATA_MODEL §3.15).
+ * Atomic: INSERT … ON CONFLICT DO UPDATE … RETURNING count.
  * Domain module: no Next.js imports.
  */
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
-import { rateLimitBuckets } from '@/src/db/schema';
 import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 
-export type RateLimitResult = { ok: true } | { ok: false; code: 'rate_limited' };
+export type RateLimitResult =
+  | { ok: true; count: number }
+  | { ok: false; code: 'rate_limited'; count: number };
 
 /**
- * Increment a fixed window counter. Returns rate_limited when count would exceed `limit`.
- * Window resets when `now - windowStart >= windowMs`.
+ * Increment a fixed window counter atomically.
+ * Returns rate_limited when the returned count exceeds `limit`.
+ *
+ * Timestamps are bound as ISO strings — postgres-js `db.execute` rejects Date
+ * objects (ERR_INVALID_ARG_TYPE), which previously surfaced as HTTP 503.
  */
 export async function consumeRateLimit(
   db: CreatorsDb,
@@ -24,79 +29,51 @@ export async function consumeRateLimit(
 ): Promise<RateLimitResult> {
   const now = input.now ?? new Date();
   const { bucketKey, limit, windowMs } = input;
+  const windowMsInt = Math.max(1, Math.floor(windowMs));
+  const nowIso = now.toISOString();
 
-  const existing = await db
-    .select({
-      bucketKey: rateLimitBuckets.bucketKey,
-      windowStart: rateLimitBuckets.windowStart,
-      count: rateLimitBuckets.count,
-    })
-    .from(rateLimitBuckets)
-    .where(eq(rateLimitBuckets.bucketKey, bucketKey))
-    .limit(1);
+  const result = await db.execute(sql`
+    INSERT INTO rate_limit_buckets (bucket_key, window_start, count, updated_at)
+    VALUES (${bucketKey}, ${nowIso}::timestamptz, 1, ${nowIso}::timestamptz)
+    ON CONFLICT (bucket_key) DO UPDATE SET
+      count = CASE
+        WHEN (EXTRACT(EPOCH FROM (${nowIso}::timestamptz - rate_limit_buckets.window_start)) * 1000)
+          >= ${windowMsInt}
+          THEN 1
+        ELSE rate_limit_buckets.count + 1
+      END,
+      window_start = CASE
+        WHEN (EXTRACT(EPOCH FROM (${nowIso}::timestamptz - rate_limit_buckets.window_start)) * 1000)
+          >= ${windowMsInt}
+          THEN ${nowIso}::timestamptz
+        ELSE rate_limit_buckets.window_start
+      END,
+      updated_at = ${nowIso}::timestamptz
+    RETURNING count
+  `);
 
-  let row = existing[0];
+  const count = readReturningCount(result);
 
-  if (!row) {
-    await db
-      .insert(rateLimitBuckets)
-      .values({
-        bucketKey,
-        windowStart: now,
-        count: 1,
-        updatedAt: now,
-      })
-      .onConflictDoNothing();
+  if (!Number.isFinite(count) || count < 1 || count > limit) {
+    return { ok: false, code: 'rate_limited', count: Number.isFinite(count) ? count : 0 };
+  }
+  return { ok: true, count };
+}
 
-    const again = await db
-      .select({
-        bucketKey: rateLimitBuckets.bucketKey,
-        windowStart: rateLimitBuckets.windowStart,
-        count: rateLimitBuckets.count,
-      })
-      .from(rateLimitBuckets)
-      .where(eq(rateLimitBuckets.bucketKey, bucketKey))
-      .limit(1);
-
-    row = again[0];
-    if (!row) return { ok: false, code: 'rate_limited' };
-    // Our insert won (count stayed 1 in a fresh window).
-    const start =
-      row.windowStart instanceof Date ? row.windowStart : new Date(row.windowStart);
-    if (row.count === 1 && now.getTime() - start.getTime() < windowMs) {
-      return { ok: true };
+/** postgres-js / drizzle execute may return a row array or `{ rows }`. */
+export function readReturningCount(result: unknown): number {
+  if (Array.isArray(result)) {
+    const first = result[0] as { count?: unknown } | undefined;
+    return Number(first?.count ?? 0);
+  }
+  if (result && typeof result === 'object' && 'rows' in result) {
+    const rows = (result as { rows: unknown }).rows;
+    if (Array.isArray(rows)) {
+      const first = rows[0] as { count?: unknown } | undefined;
+      return Number(first?.count ?? 0);
     }
   }
-
-  const windowStart =
-    row.windowStart instanceof Date ? row.windowStart : new Date(row.windowStart);
-  const elapsed = now.getTime() - windowStart.getTime();
-
-  if (elapsed >= windowMs) {
-    await db
-      .update(rateLimitBuckets)
-      .set({
-        windowStart: now,
-        count: 1,
-        updatedAt: now,
-      })
-      .where(eq(rateLimitBuckets.bucketKey, bucketKey));
-    return { ok: true };
-  }
-
-  if (row.count >= limit) {
-    return { ok: false, code: 'rate_limited' };
-  }
-
-  await db
-    .update(rateLimitBuckets)
-    .set({
-      count: sql`${rateLimitBuckets.count} + 1`,
-      updatedAt: now,
-    })
-    .where(eq(rateLimitBuckets.bucketKey, bucketKey));
-
-  return { ok: true };
+  return 0;
 }
 
 export function briefIpBucketKey(ipHash: string): string {
@@ -105,4 +82,16 @@ export function briefIpBucketKey(ipHash: string): string {
 
 export function briefEmailCreatorBucketKey(emailHash: string, creatorId: string): string {
   return `brief_submit:email_creator:${emailHash}:${creatorId}`;
+}
+
+export function briefCreatorDailyBucketKey(creatorId: string): string {
+  return `brief_submit:creator_day:${creatorId}`;
+}
+
+export function loginIpBucketKey(ipHash: string): string {
+  return `login_magic:ip:${ipHash}`;
+}
+
+export function outboundEmailRecipientDailyBucketKey(recipientHash: string): string {
+  return `outbound_email:recipient_day:${recipientHash}`;
 }
