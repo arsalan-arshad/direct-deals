@@ -209,3 +209,14 @@ Direct Deals
 - Templates as typed functions returning `{ subject, html, text }`.
 - Snapshot-test rendered text for each template with fictional data.
 - Footer: product name + link to privacy page. Add unsubscribe only for non-transactional emails (stats reminders) if they become recurring.
+
+### HTML layout (all templates)
+
+Shared shell: `src/modules/email/templates/layout.ts` (`wrapTransactionalEmail`).
+
+- **Single column**, fluid width, **max 600px**, table + **inline CSS** only (Resend / Gmail / Apple Mail / Outlook-friendly).
+- Brand tokens from `assets/tokens.css` as hex: ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`, surface `#FFFFFF`, border `#E3E0D8`, muted `#6B7280`.
+- Accent bar + wordmark header (“Direct **Deals**”), white card on paper canvas, privacy footer (`{origin}/privacy`, origin from a CTA/status URL hint or `https://deals.arsalandev.studio`).
+- Primary actions use a bulletproof table **CTA button** plus a plain URL fallback for copy-paste / text-only clients.
+- System font stack (no webfonts — unreliable in email). Hidden **preheader** for inbox preview.
+- Escape every dynamic value; never put Gatekeeper internals or pre-Accept contacts in brand-facing HTML.

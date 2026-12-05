@@ -18,6 +18,12 @@ export { createResendMailer } from './resend-mailer';
 export { maskEmail } from './mask-email';
 export { escapeHtml } from './escape-html';
 export {
+  EMAIL_COLORS,
+  EMAIL_DEFAULT_SITE_ORIGIN,
+  emailPrivacyUrl,
+  wrapTransactionalEmail,
+} from './templates/layout';
+export {
   sendBrandUnderReview,
   type SendBrandUnderReviewInput,
   type SendBrandUnderReviewResult,

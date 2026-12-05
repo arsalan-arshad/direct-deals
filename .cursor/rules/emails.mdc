@@ -16,4 +16,5 @@ Templates and triggers: `docs/EMAILS.md`.
 - Decline email is polite and generic: no reasons, no scores, no no-go details.
 - Brands never receive Gatekeeper scores or internal notes.
 - Every email has a plain-text part. Escape dynamic values in HTML.
+- HTML uses `wrapTransactionalEmail` (table + inline CSS, max 600px, brand tokens, privacy footer). Keep layouts email-client-safe — no flex/grid, no webfonts, no CSS variables.
 - Never send real email to real people from dev, tests or agents. Real outreach requires Arsalan's approval.

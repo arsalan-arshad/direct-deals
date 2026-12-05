@@ -2,6 +2,12 @@
  * E7 — Creator / agency: accepted intro with brand contacts (docs/EMAILS.md).
  */
 import { escapeHtml } from '../escape-html';
+import {
+  emailDetailRows,
+  emailParagraph,
+  emailTextLink,
+  wrapTransactionalEmail,
+} from './layout';
 
 export type IntroAcceptedCreatorParams = {
   recipientName: string;
@@ -43,23 +49,38 @@ export function introAcceptedCreatorHtml(
   const recipientName = escapeHtml(params.recipientName);
   const brandName = escapeHtml(params.brandName);
   const contactName = escapeHtml(params.contactName);
-  const contactEmail = escapeHtml(params.contactEmail);
-  const brandWebsiteUrl = escapeHtml(params.brandWebsiteUrl);
-  const packageTitleOrNotSure = escapeHtml(params.packageTitleOrNotSure);
-  const campaignDatesOrFlexible = escapeHtml(params.campaignDatesOrFlexible);
-  const budgetRangeLabel = escapeHtml(params.budgetRangeLabel);
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1F2A44;">
-  <p>Hi ${recipientName},</p>
-  <p>You accepted a brief from ${brandName}. Here are their contact details so you can continue directly:</p>
-  <p>${contactName} · <a href="mailto:${contactEmail}">${contactEmail}</a><br />
-  Website: <a href="${brandWebsiteUrl}">${brandWebsiteUrl}</a></p>
-  <p>Brief summary<br />
-  Package: ${packageTitleOrNotSure}<br />
-  Dates: ${campaignDatesOrFlexible}<br />
-  Budget range: ${budgetRangeLabel}</p>
-  <p>Direct Deals</p>
-</body>
-</html>`;
+  return wrapTransactionalEmail({
+    preheader: `Contact details for ${params.brandName}`,
+    siteUrlHint: params.brandWebsiteUrl,
+    bodyHtml: [
+      emailParagraph(`Hi ${recipientName},`),
+      emailParagraph(
+        `You accepted a brief from ${brandName}. Here are their contact details so you can continue directly:`,
+      ),
+      emailParagraph(
+        `${contactName} · ${emailTextLink(`mailto:${params.contactEmail}`, params.contactEmail)}`,
+      ),
+      emailDetailRows([
+        {
+          label: 'Website',
+          valueHtml: emailTextLink(params.brandWebsiteUrl),
+        },
+      ]),
+      emailParagraph('<strong style="font-weight:600;">Brief summary</strong>'),
+      emailDetailRows([
+        {
+          label: 'Package',
+          valueHtml: escapeHtml(params.packageTitleOrNotSure),
+        },
+        {
+          label: 'Dates',
+          valueHtml: escapeHtml(params.campaignDatesOrFlexible),
+        },
+        {
+          label: 'Budget range',
+          valueHtml: escapeHtml(params.budgetRangeLabel),
+        },
+      ]),
+    ].join('\n'),
+  });
 }

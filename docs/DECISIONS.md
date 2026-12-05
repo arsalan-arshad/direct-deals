@@ -210,6 +210,13 @@ Template:
 - **Decision:** App-wide security headers via `next.config.ts` (`CSP` with PostHog allowlist, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`, nosniff, Permissions-Policy). `POST /api/webhooks/resend` verifies Svix signatures with `RESEND_WEBHOOK_SECRET` (`whsec_…` from Resend; empty → `503 webhook_not_configured`) and writes peppered hashes to `email_suppressions`. Console mailer masks recipients. Privacy findings in [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md); deploy checklist in [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md) (deploy only when Arsalan asks). CI adds Postgres service, migrate+seed, generates `AUTH_SECRET` with openssl per run, and runs Playwright (happy path + demo + a11y + headers).
 - **Consequences:** Railway checkpoint 10 still needs Arsalan to paste `RESEND_WEBHOOK_SECRET`, `ADMIN_TOKEN`, and point the Resend webhook URL at production. No secrets committed; no real email from agents/CI.
 
+## ADR-028: Shared transactional email HTML shell
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Template HTML was bare `<body>` paragraphs — inconsistent and weak on mobile / Outlook. EMAILS.md already required a simple single-column layout and a privacy footer.
+- **Decision:** All E1–E10 HTML goes through `wrapTransactionalEmail` in `src/modules/email/templates/layout.ts`: table layout, max-width 600px, brand hex colours from `assets/tokens.css`, accent bar + wordmark, CTA button + URL fallback, privacy footer. Plain-text bodies stay as documented copy. No real sends from agents; console mailer when `RESEND_API_KEY` is empty.
+- **Consequences:** One place to polish email look; Vitest covers escaping + shell structure. Marketing `/privacy` page can land later — footer already links `{origin}/privacy`.
+
 ## ADR-028: Package Select soft-nav pre-select on brief form
 - **Date:** 5 Dec 2026
 - **Status:** accepted

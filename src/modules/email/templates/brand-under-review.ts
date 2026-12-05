@@ -2,6 +2,8 @@
  * E2 — Brand: brief under review (docs/EMAILS.md).
  * Escape dynamic values for HTML. Domain module: no Next.js imports.
  */
+import { escapeHtml } from '../escape-html';
+import { emailParagraph, wrapTransactionalEmail } from './layout';
 
 export type BrandUnderReviewParams = {
   contactName: string;
@@ -10,14 +12,6 @@ export type BrandUnderReviewParams = {
   agencySuffix: string;
   statusUrl: string;
 };
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
 
 export function brandUnderReviewSubject(creatorDisplayName: string): string {
   return `Your brief to ${creatorDisplayName} is under review`;
@@ -44,19 +38,23 @@ export function brandUnderReviewHtml(params: BrandUnderReviewParams): string {
   const contactName = escapeHtml(params.contactName);
   const creatorDisplayName = escapeHtml(params.creatorDisplayName);
   const agencySuffix = escapeHtml(params.agencySuffix);
-  const statusUrl = escapeHtml(params.statusUrl);
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1F2A44;">
-  <p>Hi ${contactName},</p>
-  <p>Thanks for sending a brief to ${creatorDisplayName}. Your brief is under review.</p>
-  <p>If we need a little more detail, we'll email you 1–2 short questions.</p>
-  <p>You can check the status of your brief here:<br />
-  <a href="${statusUrl}">${statusUrl}</a></p>
-  <p>We only share your contact details with ${creatorDisplayName}${agencySuffix} if the brief is accepted.</p>
-  <p>Direct Deals</p>
-</body>
-</html>`;
+  return wrapTransactionalEmail({
+    preheader: `Your brief to ${params.creatorDisplayName} is under review`,
+    siteUrlHint: params.statusUrl,
+    bodyHtml: [
+      emailParagraph(`Hi ${contactName},`),
+      emailParagraph(
+        `Thanks for sending a brief to ${creatorDisplayName}. Your brief is under review.`,
+      ),
+      emailParagraph(
+        "If we need a little more detail, we'll email you 1–2 short questions.",
+      ),
+      emailParagraph(
+        `We only share your contact details with ${creatorDisplayName}${agencySuffix} if the brief is accepted.`,
+      ),
+    ].join('\n'),
+    cta: { href: params.statusUrl, label: 'Check brief status' },
+  });
 }
 
 export function agencySuffixFor(agencyName: string | null | undefined): string {
