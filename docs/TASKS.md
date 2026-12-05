@@ -111,13 +111,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 10: Hardening and deploy prep
 
-- [ ] E2E: public page → brief → screening → dashboard → accept/decline
-- [ ] E2E: demo page private + noindex + disabled form
-- [ ] Accessibility pass (labels, contrast, keyboard)
-- [ ] Privacy review: logs, emails, AI prompts (no unnecessary PII)
-- [ ] Resend webhook for bounces/complaints
-- [ ] Security headers (CSP, frame-ancestors, referrer-policy)
-- [ ] Railway config + deploy notes (deploy only when Arsalan asks)
+- [x] E2E: public page → brief → screening → dashboard → accept/decline
+- [x] E2E: demo page private + noindex + disabled form
+- [x] Accessibility pass (labels, contrast, keyboard)
+- [x] Privacy review: logs, emails, AI prompts (no unnecessary PII) — [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md)
+- [x] Resend webhook for bounces/complaints (`POST /api/webhooks/resend`)
+- [x] Security headers (CSP, frame-ancestors, referrer-policy)
+- [x] Railway config + deploy notes (deploy only when Arsalan asks) — [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md)
+
 
 ## After MVP
 

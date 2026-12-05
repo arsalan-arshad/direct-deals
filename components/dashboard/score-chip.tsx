@@ -21,6 +21,7 @@ export function ScoreChip({
   summary?: string | null;
 }) {
   const numberLabel = score == null ? '—' : String(score);
+  const bandLabel = scoreBandLabel(band);
   return (
     <div className="flex flex-wrap items-baseline gap-2">
       <span
@@ -28,11 +29,12 @@ export function ScoreChip({
           'inline-flex items-center gap-1.5 rounded-[var(--dd-radius-sm)] border px-2 py-0.5 text-sm font-medium',
           bandClass[band],
         )}
+        title={`Gatekeeper score ${numberLabel} (${bandLabel})`}
       >
         <span aria-hidden="true">●</span>
         <span>
           {numberLabel}
-          <span className="sr-only"> ({scoreBandLabel(band)})</span>
+          <span className="ml-1 font-normal">· {bandLabel}</span>
         </span>
       </span>
       {summary ? (

@@ -22,8 +22,8 @@ Sender: `Direct Deals <noreply@deals.arsalandev.studio>` (verify the domain or s
 ## 2. Rules
 
 - **Idempotent:** claim `(brief_id, email_type, recipient_hash)` in `outbound_emails` before sending.
-- **Suppressions:** never send to addresses in `email_suppressions` (except auth magic links, which follow Auth.js behaviour).
-- **No PII in logs.** Log email type, brief id, provider message id only.
+- **Suppressions:** never send to addresses in `email_suppressions` (except auth magic links, which follow Auth.js behaviour). Populate via `POST /api/webhooks/resend` (Resend bounce/complaint events); store **peppered email hashes** only. Requires `RESEND_WEBHOOK_SECRET` from the Resend webhook details page (`whsec_…`) — do not invent.
+- **No PII in logs.** Log email type, brief id, provider message id, and masked recipient (`maskEmail`) only.
 - **Brand-safe wording:** brands never see Gatekeeper scores, checks, no-go matches or internal notes.
 - **Demo pages:** no email is ever sent about a demo page's mock briefs (demo pages cannot receive briefs).
 - **Dev/agents:** never send real email to real people. Use console logging or Resend test addresses. Any real outreach is Arsalan's decision.
