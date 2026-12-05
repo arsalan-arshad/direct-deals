@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals — Gatekeeper square</title>
+  <desc id="desc">Square post highlighting Gatekeeper screening (1080×1080).</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#EDE8DF"/>
+    </linearGradient>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8743B" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#E8743B" stop-opacity="0.14"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#wash)"/>
+  <rect x="0" y="0" width="1080" height="10" fill="#E8743B"/>
+  <text x="540" y="180" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="26" font-weight="600" fill="#E8743B" letter-spacing="0.14em">EVERY BRIEF IS SCREENED</text>
+  <rect x="390" y="240" width="300" height="300" rx="72" fill="#1F2A44"/>
+  <path d="M478 308h96c33.137 0 60 26.863 60 60v120c0 33.137-26.863 60-60 60h-96V308z" fill="#F6F4EF"/>
+  <path d="M520 428h140m-40-40 40 40-40 40" fill="none" stroke="#E8743B" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="540" y="640" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="64" font-weight="700" fill="#1F2A44" letter-spacing="-0.03em">Direct <tspan fill="#E8743B" font-weight="600">Deals</tspan></text>
+  <text x="540" y="720" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="32" font-weight="500" fill="#3B4766">Gatekeeper checks brand fit,</text>
+  <text x="540" y="770" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="32" font-weight="500" fill="#3B4766">budget, and no-go categories</text>
+  <text x="540" y="820" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="32" font-weight="500" fill="#3B4766">before humans decide.</text>
+  <text x="540" y="960" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="26" font-weight="500" fill="#6B7280">deals.arsalandev.studio</text>
+</svg>

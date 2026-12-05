@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Rasterize brand SVGs into favicon / app icons / OG + Twitter cards.
+ * Rasterize brand SVGs into favicon / app icons / OG + Twitter / LinkedIn / GitHub social cards.
  * Sources live in assets/; deployable copies go to public/ and app/.
  *
  * Run: pnpm assets:generate
@@ -22,10 +22,15 @@ const toIco = require('to-ico');
 const assets = path.join(root, 'assets');
 const pub = path.join(root, 'public');
 const appDir = path.join(root, 'app');
+const socialDir = path.join(pub, 'brand', 'social');
+
+const INK = { r: 31, g: 42, b: 68 };
+const PAPER = { r: 246, g: 244, b: 239 };
 
 async function ensureDirs() {
   await mkdir(path.join(pub, 'brand'), { recursive: true });
   await mkdir(path.join(pub, 'icons'), { recursive: true });
+  await mkdir(socialDir, { recursive: true });
 }
 
 async function svgBuffer(name) {
@@ -51,6 +56,10 @@ async function main() {
   const logo = await svgBuffer('logo.svg');
   const banner = await svgBuffer('banner.svg');
   const og = await svgBuffer('og-template.svg');
+  const githubSocial = await svgBuffer('github-social.svg');
+  const linkedInLandscape = await svgBuffer('social-linkedin-1200x627.svg');
+  const squareAnnounce = await svgBuffer('social-square-1080.svg');
+  const squareGatekeeper = await svgBuffer('social-square-gatekeeper-1080.svg');
 
   await copyFile(path.join(assets, 'logo-mark.svg'), path.join(pub, 'brand', 'logo-mark.svg'));
   await copyFile(path.join(assets, 'logo.svg'), path.join(pub, 'brand', 'logo.svg'));
@@ -60,24 +69,24 @@ async function main() {
   console.log('wrote public/brand/*.svg + icon.svg');
 
   await pngFromSvg(mark, 180, 180, path.join(appDir, 'apple-icon.png'), {
-    flatten: { r: 31, g: 42, b: 68 },
+    flatten: INK,
   });
   await copyFile(path.join(appDir, 'apple-icon.png'), path.join(pub, 'apple-icon.png'));
   await pngFromSvg(mark, 192, 192, path.join(pub, 'icons', 'icon-192.png'), {
-    flatten: { r: 31, g: 42, b: 68 },
+    flatten: INK,
   });
   await pngFromSvg(mark, 512, 512, path.join(pub, 'icons', 'icon-512.png'), {
-    flatten: { r: 31, g: 42, b: 68 },
+    flatten: INK,
   });
   await pngFromSvg(mark, 32, 32, path.join(pub, 'icons', 'icon-32.png'), {
-    flatten: { r: 31, g: 42, b: 68 },
+    flatten: INK,
   });
 
   const icoPngs = await Promise.all(
     [16, 32, 48].map((size) =>
       sharp(mark, { density: 384 })
-        .resize(size, size, { fit: 'contain', background: { r: 31, g: 42, b: 68, alpha: 1 } })
-        .flatten({ background: { r: 31, g: 42, b: 68 } })
+        .resize(size, size, { fit: 'contain', background: { ...INK, alpha: 1 } })
+        .flatten({ background: INK })
         .png()
         .toBuffer(),
     ),
@@ -91,23 +100,55 @@ async function main() {
     background: { r: 0, g: 0, b: 0, alpha: 0 },
   });
   await pngFromSvg(banner, 1600, 480, path.join(pub, 'brand', 'banner.png'), {
-    flatten: { r: 246, g: 244, b: 239 },
+    flatten: PAPER,
   });
   await sharp(banner, { density: 192 })
-    .resize(1600, 480, { fit: 'contain', background: { r: 246, g: 244, b: 239, alpha: 1 } })
-    .flatten({ background: { r: 246, g: 244, b: 239 } })
+    .resize(1600, 480, { fit: 'contain', background: { ...PAPER, alpha: 1 } })
+    .flatten({ background: PAPER })
     .webp({ quality: 90 })
     .toFile(path.join(pub, 'brand', 'banner.webp'));
   console.log('wrote public/brand/banner.webp');
 
+  // Site Open Graph / Twitter (1200×630) — keep public/og.png and App Router copies in sync
   await pngFromSvg(og, 1200, 630, path.join(pub, 'og.png'), {
-    flatten: { r: 31, g: 42, b: 68 },
+    flatten: INK,
     density: 192,
   });
   await copyFile(path.join(pub, 'og.png'), path.join(pub, 'twitter-image.png'));
   await copyFile(path.join(pub, 'og.png'), path.join(appDir, 'opengraph-image.png'));
   await copyFile(path.join(pub, 'og.png'), path.join(appDir, 'twitter-image.png'));
   console.log('wrote og + twitter images');
+
+  // GitHub repo social preview (1280×640) — upload manually in GitHub Settings → Social preview
+  await pngFromSvg(githubSocial, 1280, 640, path.join(pub, 'github-social.png'), {
+    flatten: INK,
+    density: 192,
+  });
+  await copyFile(path.join(assets, 'github-social.svg'), path.join(pub, 'brand', 'github-social.svg'));
+
+  // LinkedIn / feed announcement variants
+  await pngFromSvg(linkedInLandscape, 1200, 627, path.join(socialDir, 'linkedin-1200x627.png'), {
+    flatten: INK,
+    density: 192,
+  });
+  await pngFromSvg(squareAnnounce, 1080, 1080, path.join(socialDir, 'square-1080.png'), {
+    flatten: INK,
+    density: 192,
+  });
+  await pngFromSvg(squareGatekeeper, 1080, 1080, path.join(socialDir, 'square-gatekeeper-1080.png'), {
+    flatten: PAPER,
+    density: 192,
+  });
+  await copyFile(
+    path.join(assets, 'social-linkedin-1200x627.svg'),
+    path.join(socialDir, 'linkedin-1200x627.svg'),
+  );
+  await copyFile(path.join(assets, 'social-square-1080.svg'), path.join(socialDir, 'square-1080.svg'));
+  await copyFile(
+    path.join(assets, 'social-square-gatekeeper-1080.svg'),
+    path.join(socialDir, 'square-gatekeeper-1080.svg'),
+  );
+  console.log('wrote GitHub + LinkedIn social images');
   console.log('done');
 }
 

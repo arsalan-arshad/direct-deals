@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals — square social</title>
+  <desc id="desc">Square announcement image for LinkedIn and other feeds (1080×1080).</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2A44"/>
+      <stop offset="100%" stop-color="#2C3A5C"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0.2" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8743B" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#E8743B" stop-opacity="0.32"/>
+    </linearGradient>
+  </defs>
+  <rect width="1080" height="1080" fill="url(#bg)"/>
+  <rect width="1080" height="1080" fill="url(#accentGlow)"/>
+  <rect x="0" y="0" width="1080" height="10" fill="#E8743B"/>
+  <g opacity="0.1" transform="translate(620 620)">
+    <rect width="520" height="520" rx="120" fill="#F6F4EF"/>
+  </g>
+  <text x="540" y="220" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="28" font-weight="600" fill="#E8743B" letter-spacing="0.16em">ANNOUNCING</text>
+  <rect x="390" y="280" width="300" height="300" rx="72" fill="#F6F4EF"/>
+  <path d="M478 348h96c33.137 0 60 26.863 60 60v120c0 33.137-26.863 60-60 60h-96V348z" fill="#1F2A44"/>
+  <path d="M520 468h140m-40-40 40 40-40 40" fill="none" stroke="#E8743B" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="540" y="680" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="72" font-weight="700" fill="#F6F4EF" letter-spacing="-0.03em">Direct <tspan fill="#E8743B" font-weight="600">Deals</tspan></text>
+  <text x="540" y="760" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="30" font-weight="500" fill="#C5CCDB">Brands → creators, screened.</text>
+  <text x="540" y="810" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="30" font-weight="500" fill="#C5CCDB">Agencies approve.</text>
+  <text x="540" y="960" text-anchor="middle" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="26" font-weight="500" fill="#8B95AB">deals.arsalandev.studio</text>
+</svg>

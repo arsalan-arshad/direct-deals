@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="627" viewBox="0 0 1200 627" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals — LinkedIn landscape</title>
+  <desc id="desc">Announcement post image for LinkedIn (1200×627).</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2A44"/>
+      <stop offset="100%" stop-color="#2C3A5C"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0.65" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8743B" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#E8743B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="627" fill="url(#bg)"/>
+  <rect width="1200" height="627" fill="url(#accentGlow)"/>
+  <rect x="0" y="0" width="1200" height="8" fill="#E8743B"/>
+  <g opacity="0.12" transform="translate(820 70)">
+    <rect width="320" height="320" rx="72" fill="#F6F4EF"/>
+    <path d="M98 62h124c39 0 71 32 71 71v142c0 39-32 71-71 71H98V62z" fill="#1F2A44"/>
+    <path d="M142 222h142m-42-42 42 42-42 42" fill="none" stroke="#E8743B" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="80" y="140" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="22" font-weight="600" fill="#E8743B" letter-spacing="0.14em">ANNOUNCING</text>
+  <rect x="80" y="180" width="132" height="132" rx="32" fill="#F6F4EF"/>
+  <path d="M122 210h40c14.36 0 26 11.64 26 26v48c0 14.36-11.64 26-26 26h-40V210z" fill="#1F2A44"/>
+  <path d="M140 248h52m-16-16 16 16-16 16" fill="none" stroke="#E8743B" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="240" y="248" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="58" font-weight="700" fill="#F6F4EF" letter-spacing="-0.03em">Direct <tspan fill="#E8743B" font-weight="600">Deals</tspan></text>
+  <text x="240" y="298" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="26" font-weight="500" fill="#C5CCDB">Brands send deal briefs straight to creators.</text>
+  <g font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="22" font-weight="500" fill="#F6F4EF">
+    <rect x="80" y="380" width="280" height="52" rx="12" fill="#2C3A5C"/>
+    <text x="104" y="413">1. Send a brief</text>
+    <rect x="380" y="380" width="320" height="52" rx="12" fill="#2C3A5C"/>
+    <text x="404" y="413">2. Gatekeeper screens</text>
+    <rect x="720" y="380" width="280" height="52" rx="12" fill="#2C3A5C"/>
+    <text x="744" y="413">3. Agency approves</text>
+  </g>
+  <text x="80" y="560" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="22" font-weight="500" fill="#8B95AB">deals.arsalandev.studio</text>
+</svg>
