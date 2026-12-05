@@ -1,0 +1,34 @@
+---
+description: Core Direct Deals conventions, stack, scope and non-negotiables. Applies to all work.
+alwaysApply: true
+---
+
+# Direct Deals: core
+
+Read `AGENTS.md` first, then the `docs/` files for your task. Do not invent product behaviour.
+
+**Direct Deals** (working name, `deals.arsalandev.studio`): brands send deal briefs directly to creators via a public brand page `/@handle`. **Gatekeeper** screens each brief. The creator or their **agency** accepts or declines. Separate launch now; merges into **CreatorOps** later.
+
+## Stack (do not swap without asking Arsalan)
+
+Next.js App Router + TypeScript strict · Tailwind CSS + shadcn/ui · PostgreSQL on Railway · **Drizzle ORM** · Auth.js v5 magic links (creators/agencies only) · Resend · Gatekeeper-style LLM wrapper (Gemini → Groq) · Zod · Vitest · Playwright · pnpm · Node 22.
+
+## Always
+
+- Validate inputs and LLM outputs with Zod.
+- Check authorisation server-side in `src/modules/*`.
+- Keep `src/modules/*` free of Next.js imports and Direct Deals branding (merge into CreatorOps later).
+- Update docs in the same change when behaviour changes; log notable choices in `docs/DECISIONS.md`.
+- Conventional Commits.
+
+## Never
+
+- Never make demo/mockup pages public, indexable, or able to receive briefs without recorded creator consent. Demo pages: private token link, `noindex, nofollow`, "Unofficial mockup" banner, brief form disabled.
+- Never seed guessed data. Public info only; unconfirmed numbers show "Not visible".
+- Never leak PII (emails, names, IPs, brief text) into logs, analytics or AI prompts beyond what screening needs.
+- Never show brand contact details to creators/agencies before Accept.
+- Never let Gatekeeper change a brief's status. Humans decide.
+- Never scrape Instagram/TikTok/YouTube or use unofficial APIs.
+- Never send real emails to real people, deploy, or change DNS unless Arsalan asks.
+- Never add monetization, pricing or business-model features or docs.
+- Never commit secrets.

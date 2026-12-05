@@ -1,0 +1,106 @@
+# Decision log (ADR-style)
+
+Decisions made while shaping Direct Deals in the group chat "Instagram Profiles, Claude Inquiry" (early December 2026). Dates are approximate within 2–4 Dec 2026; the chat's latest turns are dated **4 Dec 2026**. Add new decisions at the bottom with the next number.
+
+Template:
+
+```text
+## ADR-NNN: Title
+- Date:
+- Status: accepted | proposed | superseded by ADR-XXX
+- Context:
+- Decision:
+- Consequences:
+```
+
+---
+
+## ADR-001: Build a "direct brand deals" page for creators
+- **Date:** ~2–4 Dec 2026
+- **Status:** accepted
+- **Context:** Research on several creator profiles showed stale media kits, unclear packages, mixed inboxes and broken or parked creator websites. Brands don't know who to contact or what is accurate.
+- **Decision:** Build a product where each creator has a public brand page and brands send a brief directly. Working name **"Direct Deals"**.
+- **Consequences:** MVP = public page + brief form + screening + dashboard.
+
+## ADR-002: Launch separately from CreatorOps, merge later
+- **Date:** ~4 Dec 2026
+- **Status:** accepted
+- **Context:** CreatorOps is planned for agencies and is not built yet. NextPart launched separately on 29 Nov 2026 at `nextpart.arsalandev.studio` and will merge into CreatorOps later.
+- **Decision:** Build Direct Deals as a separate small app now; later merge it into CreatorOps as the brand-deals module.
+- **Consequences:** Domain logic in `src/modules/*` without branding or Next.js imports. Same stack as NextPart.
+
+## ADR-003: Domain `deals.arsalandev.studio`
+- **Date:** ~4 Dec 2026
+- **Status:** proposed
+- **Context:** NextPart uses `nextpart.arsalandev.studio`; Gatekeeper uses `gatekeeper.arsalandev.studio`.
+- **Decision:** Plan Direct Deals on `deals.arsalandev.studio`. Public creator pages at `/@handle`.
+- **Consequences:** DNS and Railway domain setup happen only when Arsalan asks.
+
+## ADR-004: Agency-first
+- **Date:** ~2–4 Dec 2026
+- **Status:** accepted
+- **Context:** Most researched creators are managed by an agency (Atarimae, Tiddle, MVE, Outloud).
+- **Decision:** The creator owns the public page, but agencies can manage multiple creators and give approval. Show a **"Managed by {Agency}"** badge. Do not design around the agency.
+- **Consequences:** Agency entity, members, roster link with `approval_mode`, agency inbox.
+
+## ADR-005: Reuse Gatekeeper for screening
+- **Date:** ~2–4 Dec 2026
+- **Status:** accepted
+- **Context:** Gatekeeper (open source, AGPL-3.0) already judges inbound requests against plain-English rules.
+- **Decision:** Use Gatekeeper's approach to screen brand briefs: brand legitimacy, budget fit with package, no-go conflicts, 1–2 clarifying questions, score + one-line summary. Internal module boundary `src/modules/gatekeeper/`.
+- **Consequences:** Port prompt/validation patterns; ask before copying AGPL code into a differently licensed product.
+
+## ADR-006: Stack = NextPart stack; Drizzle ORM
+- **Date:** 4 Dec 2026
+- **Status:** accepted
+- **Context:** NextPart and Gatekeeper use Next.js, Auth.js, Postgres on Railway, Resend and Drizzle.
+- **Decision:** Next.js App Router + TypeScript, Auth.js magic links, Postgres on Railway, Resend, **Drizzle ORM**.
+- **Why Drizzle over Prisma:** it matches Gatekeeper and NextPart (shared patterns, easier later merge into CreatorOps); SQL-like and lightweight; simple migrations with drizzle-kit; no separate generated client engine.
+- **Consequences:** Schema draft in `src/db/schema/`.
+
+## ADR-007: Manual stats with "last updated" in MVP
+- **Date:** ~4 Dec 2026
+- **Status:** accepted
+- **Context:** Live Instagram/TikTok stats need official APIs; Instagram requires professional accounts and Meta app review.
+- **Decision:** Creators/agencies enter stats manually; show "Last updated"; remind when older than 30 days.
+- **Consequences:** Live stats go to the roadmap.
+
+## ADR-008: MVP excludes contracts, payments, deliverables, reports, marketplace
+- **Date:** ~4 Dec 2026
+- **Status:** accepted
+- **Decision:** Keep MVP to page, form, screening, dashboard, editor, agency mode.
+- **Consequences:** Later items in [ROADMAP.md](ROADMAP.md).
+
+## ADR-009: "Book Erin" demo must be private, noindex, labelled, form disabled
+- **Date:** ~4 Dec 2026
+- **Status:** accepted
+- **Context:** A teammate bot flagged that a "Book Erin" page must not be public without Erin Holland's permission.
+- **Decision:** Demo/mockup pages are a general feature: private token link, `noindex, nofollow`, visible **"Unofficial mockup"** label, brief form disabled. Publish only after consent.
+- **Consequences:** `page_visibility = demo_private`, DB check constraint, [DEMO_PAGES.md](DEMO_PAGES.md).
+
+## ADR-010: Differentiate on Gatekeeper screening and agency approval
+- **Date:** ~4 Dec 2026
+- **Status:** accepted
+- **Context:** Passionfroot, Beacons and Collabstr already offer creator storefronts, packages and brief forms.
+- **Decision:** Position Direct Deals on AI screening of briefs and the agency approval flow, plus the path into CreatorOps.
+- **Consequences:** Product doc positioning section.
+
+## ADR-011: NextPart launch is separate from Direct Deals
+- **Date:** 4 Dec 2026
+- **Status:** accepted
+- **Context:** When Arsalan said "launch done", it was first read as the brand deal page. It was NextPart (live 29 Nov 2026).
+- **Decision:** Direct Deals is not built yet. This starter kit prepares the build.
+- **Consequences:** No app code in this kit.
+
+## ADR-012: No business-model content in the starter kit
+- **Date:** 4 Dec 2026
+- **Status:** accepted
+- **Context:** Arsalan asked for the Cursor project folder and said to leave earning aside for now.
+- **Decision:** This kit contains no monetization, pricing or business-model documentation. The package display toggle ("starting from" / "Request a quote") is documented only as a UI option.
+- **Consequences:** Agents must not add such content.
+
+## ADR-013: Public-info-only seed data
+- **Date:** 4 Dec 2026
+- **Status:** accepted
+- **Decision:** Seed only public information; show unconfirmed numbers as "not visible"; never guess.
+- **Consequences:** Erin seed leaves follower counts as "Not visible" because sources conflict (814K vs ~926K).

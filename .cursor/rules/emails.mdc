@@ -1,0 +1,19 @@
+---
+description: Rules for transactional emails with Resend, templates and idempotency.
+globs: src/modules/email/**/*,app/api/webhooks/**/*
+alwaysApply: false
+---
+
+# Direct Deals: emails
+
+Templates and triggers: `docs/EMAILS.md`.
+
+- Provider: Resend behind a `Mailer` interface. Dev without `RESEND_API_KEY` logs to console (do not log recipient addresses in plain text; mask them).
+- Idempotent sends via `outbound_emails` ledger: claim `(brief_id, email_type, recipient_hash)` with `INSERT … ON CONFLICT DO NOTHING RETURNING` before sending.
+- Respect `email_suppressions` (bounces/complaints from Resend webhook).
+- Creator/agency "new brief" emails **exclude** brand contact name and email.
+- Contact details are shared only in the Accept intro emails (E6/E7).
+- Decline email is polite and generic: no reasons, no scores, no no-go details.
+- Brands never receive Gatekeeper scores or internal notes.
+- Every email has a plain-text part. Escape dynamic values in HTML.
+- Never send real email to real people from dev, tests or agents. Real outreach requires Arsalan's approval.

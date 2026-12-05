@@ -1,0 +1,19 @@
+---
+description: Frontend conventions for Next.js App Router, Tailwind, shadcn/ui and public/demo pages.
+globs: app/**/*.{ts,tsx},components/**/*.{ts,tsx},src/lib/**/*.{ts,tsx},middleware.ts
+alwaysApply: false
+---
+
+# Direct Deals: frontend
+
+- App Router. **Server Components by default**; `"use client"` only for real interactivity (form state, dialogs, tabs, drag ordering).
+- UI: Tailwind + shadcn/ui (`components/ui/`). Use tokens from `assets/tokens.css`.
+- **Mobile-first 390px.** Public creator page has a sticky "Send a brief" button on mobile.
+- Public creator page `/@handle`: internal route `app/[handle]`, rewritten from `/@handle` in `middleware.ts`. See `docs/API_ROUTES.md` §1.
+- Screen layouts and copy: follow `docs/SCREENS.md`.
+- Stats without a confirmed/visible value render **"Not visible"**, never 0.
+- Hide empty sections (no "0 past brands").
+- Demo pages (`app/demo/[slug]`): render the "Unofficial mockup" banner; disable the CTA; add `noindex, nofollow, noarchive` via `metadata.robots` **and** the `X-Robots-Tag` header.
+- Accessibility: label every input, visible focus, sufficient contrast, status never conveyed by colour alone (show score number + text).
+- Brands never see Gatekeeper score, checks or internal notes anywhere in the UI.
+- Escape/sanitise any user-generated text (briefs, clarifications). No `dangerouslySetInnerHTML` with user content.

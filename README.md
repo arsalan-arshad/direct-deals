@@ -1,0 +1,89 @@
+# Direct Deals
+
+**Brands send deal requests straight to creators. Gatekeeper screens every brief. Agencies approve.**
+
+Working name: **Direct Deals** · Planned domain: **https://deals.arsalandev.studio** · Owner: **Arsalan**
+
+> **Status:** docs-only starter kit (4 Dec 2026). No app code yet. This folder gives Cursor and its AI agents the full product, data, screening and build context to start the 2-week MVP.
+
+## What it is (30 seconds)
+
+1. A creator has a public **brand page** at `deals.arsalandev.studio/@handle`: bio, what to book them for, manually entered follower numbers with a "last updated" date, past brands, packages, and a "no-go" list (for example alcohol, gambling, crypto).
+2. A **brand** (no login) opens the page and clicks **Send a brief**: brand name, website, contact, package, campaign dates, budget range, product link.
+3. **Gatekeeper**, Arsalan's open-source AI front door, screens the brief: is the brand real, does the budget fit the package, does it hit a no-go category? It may ask the brand 1–2 clarifying questions. It outputs a score (0–100) and a one-line summary.
+4. The creator and, if there is one, their **agency** see the brief in a dashboard and **Accept** or **Decline**. Accept shares contact details by email; Decline sends a polite automatic email.
+
+It launches as its own small app, like **NextPart**, and later merges into **CreatorOps** as its brand-deals module. It is **agency-first**: the creator owns the page, but agencies (for example Atarimae, Tiddle, MVE, Outloud) can manage many creators and give final approval.
+
+## Start here (for AI agents)
+
+1. Read [AGENTS.md](AGENTS.md) fully. It has the stack, folder map, conventions and hard rules.
+2. Read [docs/PRODUCT.md](docs/PRODUCT.md) and [docs/MVP_SCOPE.md](docs/MVP_SCOPE.md).
+3. Pick the next unchecked item in [docs/TASKS.md](docs/TASKS.md). Ready-made prompts per phase are in [prompts/](prompts/README.md).
+4. Before touching demo or seed data, read [docs/DEMO_PAGES.md](docs/DEMO_PAGES.md).
+
+## Folder map
+
+```text
+direct-deals/
+├── README.md                  ← you are here
+├── AGENTS.md                  ← main instructions for AI agents
+├── .env.example               ← all env vars, no real values
+├── .gitignore
+├── .cursor/rules/             ← Cursor rules (*.mdc)
+│   ├── project-core.mdc       ← always on: product, stack, hard rules
+│   ├── nextjs-frontend.mdc
+│   ├── database.mdc
+│   ├── gatekeeper-ai.mdc
+│   ├── emails.mdc
+│   ├── security-privacy.mdc
+│   └── testing.mdc
+├── docs/
+│   ├── PRODUCT.md             ← problem, users, features, positioning
+│   ├── MVP_SCOPE.md           ← in / out of MVP, 2-week plan
+│   ├── USER_ROLES_AND_FLOWS.md← roles, permissions, mermaid flows
+│   ├── SCREENS.md             ← wireframe descriptions per screen
+│   ├── DATA_MODEL.md          ← tables, columns, enums, mermaid ER
+│   ├── GATEKEEPER_SCREENING.md← module boundary, draft prompts, rubric, JSON schema
+│   ├── API_ROUTES.md          ← routes, payloads, auth, errors
+│   ├── EMAILS.md              ← email list and templates
+│   ├── ROADMAP.md             ← later phases (after MVP)
+│   ├── DEMO_PAGES.md          ← demo/mockup feature + "Book Erin" rules
+│   ├── DECISIONS.md           ← ADR-style decision log
+│   └── TASKS.md               ← tick-off build checklist
+├── context/
+│   ├── creator-research.md    ← research notes behind the idea (Erin + patterns)
+│   ├── glossary.md
+│   └── about-arsalan.md
+├── assets/
+│   ├── README.md
+│   ├── logo-placeholder.svg
+│   └── tokens.css             ← colour + typography tokens
+├── prompts/                   ← copy-paste Cursor prompts, one per build phase
+├── src/db/schema/             ← Drizzle schema draft matching DATA_MODEL.md
+├── src/db/seed/               ← seed plan (generic + "Book Erin" demo)
+├── src/modules/               ← empty module folders (domain logic, no branding)
+├── app/                       ← Next.js App Router (empty until scaffold)
+└── public/                    ← static files (empty)
+```
+
+## Stack (same as NextPart and Gatekeeper)
+
+| Layer | Choice |
+|---|---|
+| App | Next.js (App Router) + TypeScript |
+| UI | Tailwind CSS + shadcn/ui |
+| Database | PostgreSQL on Railway |
+| ORM | Drizzle ORM + drizzle-kit |
+| Auth | Auth.js v5, email magic links (creators and agencies only; brands never log in) |
+| Email | Resend |
+| AI screening | Gatekeeper approach: Gemini Flash → Groq failover behind a swappable `llm.ts` |
+| Hosting | Railway |
+| Tooling | pnpm, Node 22 LTS, Vitest, Playwright |
+
+## Non-negotiables
+
+- **Demo pages are private.** The "Book Erin" demo is a private, `noindex` link, labelled **"Unofficial mockup"**, with the brief form **disabled** until Erin consents.
+- **Public info only in seed data.** Unconfirmed numbers are shown as **"not visible"**. Never guess.
+- **No PII leakage.** Brand contact details are shared only after an Accept, and never appear in logs, analytics or AI prompts beyond what screening needs.
+- **No business-model content** in this repo. This kit is about building the product.

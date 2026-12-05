@@ -1,0 +1,18 @@
+---
+description: Database rules for Postgres + Drizzle schema, migrations, seeds and tokens.
+globs: src/db/**/*,drizzle.config.ts,drizzle/**/*
+alwaysApply: false
+---
+
+# Direct Deals: database
+
+- **Drizzle ORM + drizzle-kit.** Schema in `src/db/schema/` (draft exists). Source of truth: `docs/DATA_MODEL.md`. Change both together.
+- Every schema change gets a generated SQL migration. Never `drizzle-kit push` against production.
+- `snake_case` columns, UUID primary keys, `timestamptz` in UTC.
+- Auth.js adapter tables (`user`, `account`, `session`, `verificationToken`) stay separate from product `users`; link via `users.auth_user_id`.
+- Brief `status` (`new|accepted|declined`) is separate from `screening_state`.
+- Public tokens (status, clarify, demo) are stored **hashed** (SHA-256). Never store raw tokens.
+- Keep the check constraint: `visibility = 'demo_private'` ⇒ `briefs_enabled = false`.
+- One active agency per creator (partial unique index).
+- `audit_events.metadata` holds IDs and enums only. No PII, no message text.
+- Seeds: fictional creators/brands on `example` domains for dev; the "Book Erin" demo uses only the public facts listed in `docs/DEMO_PAGES.md` §5. Unconfirmed stats → `follower_count = NULL`, `is_visible = false`.

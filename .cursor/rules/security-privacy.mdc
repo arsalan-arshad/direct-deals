@@ -1,0 +1,36 @@
+---
+description: Security, privacy, PII handling, demo/consent rules and public-info-only seeding.
+globs: src/**/*.{ts,tsx},app/**/*.{ts,tsx},middleware.ts
+alwaysApply: false
+---
+
+# Direct Deals: security and privacy
+
+## Demo / mockup pages
+
+- `visibility = 'demo_private'` → accessible only via `/demo/[slug]?t=token` (hashed token, timing-safe compare). Invalid → 404.
+- Send `X-Robots-Tag: noindex, nofollow, noarchive` and `Cache-Control: private, no-store`; add robots meta; exclude from sitemap; `robots.txt` disallow `/demo/`.
+- Always show the "Unofficial mockup" banner.
+- Briefs disabled in UI and rejected server-side (`403 briefs_disabled`).
+- Going live requires `consent_status = 'granted'`, recorded by a platform admin.
+
+## Personal data
+
+- Do not log emails, names, phone numbers, raw IPs or brief text. Use IDs and hashed values (`HASH_PEPPER`).
+- Share brand ↔ creator/agency contact details only via Accept intro emails, and only if the brand ticked the consent checkbox.
+- Brand-facing pages/emails never include Gatekeeper scores, checks, no-go matches or internal notes.
+- Support deleting a brief's brand data on request.
+
+## Seeds
+
+- Public information only. Unconfirmed → "Not visible". Never guess.
+- No real people's photos without permission.
+- Dev/test data: fictional people and `example` domains.
+
+## Web security
+
+- Zod validation on every input; rate limit public writes (Postgres buckets); honeypot on brief form.
+- Tokens: 32 random bytes, base64url, stored as SHA-256 hash, with expiry where relevant (clarify: 7 days).
+- SSRF-safe outbound fetches for brand websites.
+- Security headers: CSP, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`.
+- Secrets only in env; never commit `.env*`.

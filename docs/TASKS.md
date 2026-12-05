@@ -1,0 +1,123 @@
+# Build tasks (checklist)
+
+Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each phase has a matching prompt in [`prompts/`](../prompts/README.md). Follow the definition of done in [MVP_SCOPE.md](MVP_SCOPE.md) §4.
+
+## Phase 0: Scaffold
+
+- [ ] Init Next.js (App Router, TypeScript strict), pnpm, Node 22 (`.nvmrc`)
+- [ ] Tailwind CSS + shadcn/ui; import tokens from `assets/tokens.css`
+- [ ] ESLint + Prettier
+- [ ] Env validation with Zod in `src/server/env.ts` (from `.env.example`)
+- [ ] `GET /api/health`
+- [ ] Vitest setup; Playwright setup
+- [ ] CI workflow: install, lint, typecheck, test, build
+- [ ] Fill in the commands section in `AGENTS.md`
+
+## Phase 1: Database
+
+- [ ] Drizzle + drizzle-kit config
+- [ ] Implement schema from `src/db/schema/` draft (enums, tables, indexes)
+- [ ] Auth.js adapter tables
+- [ ] Check constraint: demo pages cannot have briefs enabled
+- [ ] Partial unique index: one active agency per creator
+- [ ] Generate and apply migrations locally
+- [ ] Seed script: generic fictional creators + no-go category list + "Book Erin" demo (see `src/db/seed/README.md`)
+- [ ] Tests: handle validation, reserved handles
+
+## Phase 2: Public creator page
+
+- [ ] Middleware rewrite `/@handle` → internal route
+- [ ] Page sections: header, bio, book-me-for, stats + "Last updated", past brands, packages, no-go list, "Managed by" badge, Send a brief CTA
+- [ ] "Not visible" state for stats
+- [ ] Hide empty sections
+- [ ] 404 for unknown/draft/demo handles on public route
+- [ ] `unlisted` pages get noindex
+- [ ] Mobile sticky CTA
+
+## Phase 3: Demo/mockup pages
+
+- [ ] `/demo/[slug]?t=token` route with timing-safe token check
+- [ ] noindex meta + `X-Robots-Tag` header + `Cache-Control: private, no-store`
+- [ ] `robots.txt` disallow `/demo/`; exclude from sitemap
+- [ ] "Unofficial mockup" banner
+- [ ] Disabled Send a brief (UI) and server-side rejection
+- [ ] Admin: rotate demo token; record consent
+- [ ] "Book Erin" demo renders from seed with public info only
+- [ ] Tests: invalid token → 404; demo cannot receive briefs
+
+## Phase 4: Brand brief form
+
+- [ ] Form UI (S4) with Zod validation
+- [ ] Package pre-select from public page
+- [ ] Configurable budget range labels
+- [ ] Consent checkbox
+- [ ] `POST /api/briefs`: honeypot, rate limit, demo/briefs-disabled check
+- [ ] Status token generation (hashed storage)
+- [ ] Confirmation screen (S5) + brand status page (S7)
+- [ ] Email E2 "under review"
+
+## Phase 5: Gatekeeper screening
+
+- [ ] Module skeleton `src/modules/gatekeeper/` (no Next.js imports)
+- [ ] Deterministic checks: website reachable/parked (SSRF-safe), email domain match, free-mail, no-go keywords, budget fit
+- [ ] LLM provider wrapper (Gemini → Groq failover, JSON mode, 8s timeout)
+- [ ] System prompt v1 + user template + correction message
+- [ ] Zod output schema + band/parts consistency checks
+- [ ] Post-checks: no-go cap, spam rules, clamp
+- [ ] Store `screening_runs`; update `latest_score`, `latest_summary`, `screening_state`
+- [ ] Clarifying questions: store ≤ 2, email E3, `/clarify/[token]` page, one re-screen
+- [ ] Fallback to `needs_review`
+- [ ] Eval fixtures (≥ 15 fictional cases) + eval script
+- [ ] Tests for deterministic checks, schema validation, post-checks
+
+## Phase 6: Auth
+
+- [ ] Auth.js v5 + Drizzle adapter + Resend magic link (E1)
+- [ ] Invite-only sign-in for pilots
+- [ ] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
+- [ ] Protect `/dashboard/**`
+
+## Phase 7: Dashboard and decisions
+
+- [ ] Briefs list (S9): filters status/creator, score chip, screening-state badges
+- [ ] Brief detail (S10): brief, Gatekeeper panel, clarifications, internal note
+- [ ] Contact details hidden until accepted
+- [ ] Accept / Decline with confirmation; approval_mode enforcement
+- [ ] Emails E4/E5 new brief, E6/E7 intro on accept, E8 polite decline
+- [ ] Idempotent email ledger
+- [ ] Audit events for decisions
+- [ ] Tests: permissions, decision idempotency, email idempotency
+
+## Phase 8: Page editor and stats reminder
+
+- [ ] Editor tabs (S11): profile, stats, past brands, packages, no-go
+- [ ] Package display toggle: "starting from" value / "Request a quote"
+- [ ] "Not visible" checkbox per platform stat
+- [ ] Stats banner when > 30 days old
+- [ ] Optional weekly stats reminder email (E9)
+- [ ] Photo upload (storage choice: confirm with Arsalan; default to URL field)
+
+## Phase 9: Agency mode
+
+- [ ] Agency + members + roles
+- [ ] Roster: invite/link creators, creator accepts
+- [ ] Agency overview (S12)
+- [ ] Agency inbox across roster
+- [ ] Approval setting per creator (creator / agency / either)
+- [ ] "Managed by {Agency}" badge
+- [ ] Tests: agency permissions
+
+## Phase 10: Hardening and deploy prep
+
+- [ ] E2E: public page → brief → screening → dashboard → accept/decline
+- [ ] E2E: demo page private + noindex + disabled form
+- [ ] Accessibility pass (labels, contrast, keyboard)
+- [ ] Privacy review: logs, emails, AI prompts (no unnecessary PII)
+- [ ] Resend webhook for bounces/complaints
+- [ ] Security headers (CSP, frame-ancestors, referrer-policy)
+- [ ] Railway config + deploy notes (deploy only when Arsalan asks)
+
+## After MVP
+
+- [ ] Finish private "Book Erin" demo content review
+- [ ] Prepare pilot onboarding for 2–3 creators or one agency (sharing links only with Arsalan's approval)

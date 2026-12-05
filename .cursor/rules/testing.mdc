@@ -1,0 +1,14 @@
+---
+description: Testing conventions for Vitest and Playwright.
+globs: "**/*.{test,spec}.{ts,tsx}",e2e/**/*,**/__fixtures__/**/*
+alwaysApply: false
+---
+
+# Direct Deals: testing
+
+- Unit/integration: **Vitest**. E2E: **Playwright**.
+- Must-test logic: handle validation and reserved handles, demo token access + noindex headers + briefs disabled, brief submit validation/rate limit, deterministic screening checks, screening output schema and post-checks, decision permissions (`approval_mode`), email idempotency, stats staleness (30 days).
+- No real network: fake `fetch` for website checks, fake `Llm` provider with fixture outputs, fake `Mailer`, fake clock.
+- Fixtures use fictional people/brands and `example` domains only.
+- E2E happy path: public page → brief form → screening (fake) → dashboard → accept → intro emails queued.
+- E2E demo path: demo link valid → banner + disabled form; invalid → 404; headers contain noindex.

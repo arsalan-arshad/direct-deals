@@ -1,0 +1,148 @@
+# API routes
+
+All API endpoints are **Next.js Route Handlers** under `app/api/`. Pages are listed too where they matter for routing.
+
+Conventions:
+- JSON in/out. Validate bodies and query params with Zod.
+- Errors: `{ "error": { "code": "snake_case", "message": "…" } }` with proper HTTP status.
+- Auth: Auth.js session cookie for creator/agency endpoints. Brands use **token links** (raw token in URL, hashed in DB).
+- Public write endpoints: honeypot field + rate limit (Postgres `rate_limit_buckets`).
+- Never return brand contact details to dashboard users before Accept. Never return screening details to brands.
+
+## 1. Routing for `/@handle`
+
+Instagram-style `/@handle` URLs: add `middleware.ts` that rewrites `/@handle` → `/handle` (internal route folder `app/[handle]`) and `/@handle/brief` → `/handle/brief`. Reject handles without `@` at the root unless they are reserved app routes. Reserved handles: see [DATA_MODEL.md](DATA_MODEL.md) §3.4.
+
+## 2. Public pages
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/` | – | Landing page |
+| GET | `/@handle` | – | Public creator page (only `live` or `unlisted`; `unlisted` gets noindex) |
+| GET | `/@handle/brief` | – | Brand brief form (404 if briefs disabled) |
+| GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. Invalid token → 404. Always noindex. |
+| GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
+| GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
+| GET | `/login`, `/verify` | – | Magic-link sign-in |
+| GET | `/dashboard…` | Session | Creator/agency dashboard |
+
+## 3. Public API (brand)
+
+### `POST /api/briefs`
+
+Submit a brief.
+
+Request:
+
+```json
+{
+  "creatorHandle": "example-creator",
+  "brandName": "Harbour Swim Co",
+  "brandWebsiteUrl": "https://harbourswim.example",
+  "contactName": "Sam",
+  "contactEmail": "sam@harbourswim.example",
+  "packageId": "uuid-or-null",
+  "campaignStart": "2027-01-10",
+  "campaignEnd": "2027-01-31",
+  "campaignFlexible": false,
+  "budgetRange": "band_label_or_prefer_not_to_say",
+  "productUrl": "https://harbourswim.example/new-collection",
+  "message": "We are launching…",
+  "consentShareContact": true,
+  "company": ""
+}
+```
+
+`company` is the honeypot (must be empty).
+
+Responses:
+- `201` `{ "briefId": "…", "statusToken": "…", "message": "Your brief is under review" }`
+- `400 validation_error`
+- `403 briefs_disabled` (demo page or creator disabled briefs)
+- `404 creator_not_found`
+- `429 rate_limited`
+
+Server steps:
+1. Validate, honeypot, rate limit (for example 5 per IP hash per hour, 3 per email per creator per day).
+2. Load creator; reject if `visibility NOT IN ('live','unlisted')` or `briefs_enabled = false`.
+3. Insert brief + status token hash.
+4. Queue "under review" email (idempotent).
+5. Trigger screening (inline with timeout, or `after()` in Next.js so the response is fast).
+
+### `POST /api/briefs/clarify`
+
+Request: `{ "token": "…", "answers": [{ "position": 1, "answer": "…" }, { "position": 2, "answer": "…" }] }`
+
+- `200` ok → triggers one re-screen.
+- `404 invalid_token` · `410 token_expired` · `409 already_answered`
+
+### `GET /api/briefs/status?token=…`
+
+Returns brand-safe status only: `{ "creatorDisplayName": "…", "submittedAt": "…", "status": "under_review | accepted | declined" }`
+
+## 4. Dashboard API (creator / agency)
+
+All require a session. Authorisation is checked in the service layer (`src/modules/briefs`, `src/modules/creators`, `src/modules/agencies`).
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/api/dashboard/briefs?status=&creatorId=&sort=` | Creator, agency member | List briefs the user may see. |
+| GET | `/api/dashboard/briefs/[id]` | Creator, agency member | Brief detail incl. latest screening run, clarifications, internal note. Contact details only if `status = accepted`. |
+| POST | `/api/dashboard/briefs/[id]/decision` | Approver (see approval_mode) | `{ "decision": "accepted" \| "declined", "declineReasonCategory"?: "…" }` |
+| PATCH | `/api/dashboard/briefs/[id]/note` | Creator, agency member | `{ "internalNote": "…" }` |
+| POST | `/api/dashboard/briefs/[id]/rescreen` | Creator, agency member | Manual re-screen if screening failed (`needs_review`). Rate-limited. |
+
+### Decision endpoint behaviour
+
+1. Check user may decide (see [DATA_MODEL.md](DATA_MODEL.md) §4).
+2. Transaction: set `status`, `decided_by_user_id`, `decided_by_role`, `decided_at`; write audit event.
+3. If accepted → queue intro emails to brand and to creator/agency contact(s).
+4. If declined → queue polite decline email to brand.
+5. Idempotent: deciding an already-decided brief returns `409 already_decided`.
+
+## 5. Page editor API
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/api/creators/[id]` | Owner, agency (if can edit) | Editor data |
+| PATCH | `/api/creators/[id]/profile` | Owner, agency | Bio, photo, book-me-for, location |
+| PUT | `/api/creators/[id]/stats` | Owner, agency | Replace/update platform stats; sets `stat_updated_at` |
+| PUT | `/api/creators/[id]/past-brands` | Owner, agency | Ordered list |
+| POST/PATCH/DELETE | `/api/creators/[id]/packages[…]` | Owner, agency | Packages CRUD incl. display mode |
+| PUT | `/api/creators/[id]/no-go` | Owner, agency | No-go categories |
+| PATCH | `/api/creators/[id]/visibility` | **Platform admin** | Change `draft/demo_private/live/unlisted`, briefs enabled (respects consent) |
+
+## 6. Agency API
+
+| Method | Path | Who | Description |
+|---|---|---|---|
+| GET | `/api/agencies/[id]` | Member | Agency + roster + team |
+| POST | `/api/agencies/[id]/members` | Admin | Invite member by email |
+| DELETE | `/api/agencies/[id]/members/[userId]` | Admin | Remove member |
+| POST | `/api/agencies/[id]/creators` | Admin | Invite/link creator to roster |
+| PATCH | `/api/agencies/[id]/creators/[creatorId]` | Admin, creator owner | `approval_mode`, `agency_can_edit`, `show_managed_by_badge`, end link |
+
+## 7. Platform / system
+
+| Method | Path | Auth | Description |
+|---|---|---|---|
+| GET | `/api/health` | – | `{ "ok": true }` + DB ping |
+| GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
+| POST | `/api/webhooks/resend` | Resend signature | Bounces/complaints → `email_suppressions` |
+| POST | `/api/admin/demo/[creatorId]/rotate-token` | Platform admin | New demo token; old link stops working |
+| POST | `/api/admin/demo/[creatorId]/consent` | Platform admin | Record consent status + note |
+
+## 8. Common error codes
+
+| Code | HTTP | Meaning |
+|---|---|---|
+| `validation_error` | 400 | Zod failed |
+| `unauthenticated` | 401 | No session |
+| `forbidden` | 403 | Not allowed for this resource |
+| `briefs_disabled` | 403 | Page does not accept briefs (demo or turned off) |
+| `not_found` | 404 | Resource missing, or hidden demo |
+| `already_decided` | 409 | Brief already accepted/declined |
+| `already_answered` | 409 | Clarification already submitted |
+| `token_expired` | 410 | Token expired |
+| `rate_limited` | 429 | Too many requests |
+| `screening_unavailable` | 503 | Both LLM providers failed (only for manual rescreen) |
