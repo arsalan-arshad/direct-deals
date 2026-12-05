@@ -39,7 +39,13 @@ export async function POST(request: Request) {
     return jsonError(503, 'screening_unavailable', 'Database is not configured.');
   }
 
-  const eligibility = await getBriefEligibilityByHandle(getDb(), parsed.data.creatorHandle);
+  let eligibility;
+  try {
+    eligibility = await getBriefEligibilityByHandle(getDb(), parsed.data.creatorHandle);
+  } catch {
+    return jsonError(503, 'screening_unavailable', 'Brief eligibility check unavailable.');
+  }
+
   if (!eligibility.ok) {
     if (eligibility.code === 'creator_not_found') {
       return jsonError(404, 'not_found', 'Creator not found.');

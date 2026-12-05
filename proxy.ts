@@ -4,6 +4,9 @@
  * Rejects bare /handle unless reserved. Public visibility checked here so draft/demo/unknown
  * get a hard HTTP 404 before the Cache Components shell streams (docs/API_ROUTES.md §1–2).
  * Demo routes: timing-safe token gate + X-Robots-Tag + Cache-Control (docs/DEMO_PAGES.md).
+ *
+ * DB failures fail closed as 404 (never 500) so missing migrate / transient Postgres
+ * cannot leak stack traces or mark demo URLs as indexable soft-errors.
  */
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
@@ -11,7 +14,8 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/src/db/client';
 import { decidePublicRouting } from '@/src/modules/creators/public-routing';
 import { isPublicCreatorHandle } from '@/src/modules/creators/public-visibility';
-import { demoResponseHeaders, isValidDemoAccess } from '@/src/modules/demo';
+import { isValidDemoAccess } from '@/src/modules/demo/access';
+import { demoResponseHeaders } from '@/src/modules/demo/headers';
 
 function notFoundResponse(extraHeaders?: Record<string, string>): NextResponse {
   const response = new NextResponse('Not Found', {
@@ -61,8 +65,13 @@ export async function proxy(request: NextRequest) {
       return notFoundResponse(demoHeaders);
     }
 
-    const allowed = await isValidDemoAccess(getDb(), slug, rawToken);
-    if (!allowed) {
+    try {
+      const allowed = await isValidDemoAccess(getDb(), slug, rawToken);
+      if (!allowed) {
+        return notFoundResponse(demoHeaders);
+      }
+    } catch {
+      // Fail closed: treat DB/migrate errors as not found (no PII logged).
       return notFoundResponse(demoHeaders);
     }
 
@@ -84,8 +93,12 @@ export async function proxy(request: NextRequest) {
       return notFoundResponse();
     }
 
-    const isPublic = await isPublicCreatorHandle(getDb(), handle);
-    if (!isPublic) {
+    try {
+      const isPublic = await isPublicCreatorHandle(getDb(), handle);
+      if (!isPublic) {
+        return notFoundResponse();
+      }
+    } catch {
       return notFoundResponse();
     }
 
