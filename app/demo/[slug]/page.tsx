@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { cookies } from 'next/headers';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 
@@ -6,6 +7,7 @@ import { PublicCreatorPage } from '@/components/creator-page/public-creator-page
 import { getDb } from '@/src/db/client';
 import {
   DEMO_ROBOTS_DIRECTIVE,
+  DEMO_TOKEN_COOKIE,
   getDemoPageBySlugAndToken,
 } from '@/src/modules/demo';
 
@@ -23,6 +25,14 @@ function rawTokenFromSearch(t: string | string[] | undefined): string | null {
   return null;
 }
 
+async function resolveDemoToken(
+  searchToken: string | null,
+): Promise<string | null> {
+  if (searchToken && searchToken.trim().length > 0) return searchToken;
+  const jar = await cookies();
+  return jar.get(DEMO_TOKEN_COOKIE)?.value ?? null;
+}
+
 async function loadDemo(slug: string, rawToken: string | null) {
   await connection();
   if (!process.env.DATABASE_URL) {
@@ -37,7 +47,8 @@ export async function generateMetadata({
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const sp = await searchParams;
-  const demo = await loadDemo(slug, rawTokenFromSearch(sp.t));
+  const token = await resolveDemoToken(rawTokenFromSearch(sp.t));
+  const demo = await loadDemo(slug, token);
   if (!demo) notFound();
 
   return {
@@ -55,7 +66,8 @@ export async function generateMetadata({
 export default async function DemoCreatorPage({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const sp = await searchParams;
-  const demo = await loadDemo(slug, rawTokenFromSearch(sp.t));
+  const token = await resolveDemoToken(rawTokenFromSearch(sp.t));
+  const demo = await loadDemo(slug, token);
   if (!demo) notFound();
 
   return (

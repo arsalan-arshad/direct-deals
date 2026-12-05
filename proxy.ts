@@ -15,6 +15,10 @@ import { getDb } from '@/src/db/client';
 import { decidePublicRouting } from '@/src/modules/creators/public-routing';
 import { isPublicCreatorHandle } from '@/src/modules/creators/public-visibility';
 import { isValidDemoAccess } from '@/src/modules/demo/access';
+import {
+  parseDemoTokenCookie,
+  serializeDemoTokenCookie,
+} from '@/src/modules/demo/cookie';
 import { demoResponseHeaders } from '@/src/modules/demo/headers';
 
 function notFoundResponse(extraHeaders?: Record<string, string>): NextResponse {
@@ -60,13 +64,35 @@ export async function proxy(request: NextRequest) {
       return notFoundResponse(demoHeaders);
     }
 
-    const rawToken = request.nextUrl.searchParams.get('t');
+    const queryToken = request.nextUrl.searchParams.get('t');
+    const cookieToken = parseDemoTokenCookie(request.headers.get('cookie'));
     if (!process.env.DATABASE_URL) {
       return notFoundResponse(demoHeaders);
     }
 
     try {
-      const allowed = await isValidDemoAccess(getDb(), slug, rawToken);
+      // Prefer one-time ?t= — set httpOnly cookie and redirect to a clean URL
+      // so the token does not linger in logs/history.
+      if (queryToken && queryToken.trim().length > 0) {
+        const allowed = await isValidDemoAccess(getDb(), slug, queryToken);
+        if (!allowed) {
+          return notFoundResponse(demoHeaders);
+        }
+        const clean = request.nextUrl.clone();
+        clean.searchParams.delete('t');
+        const response = withDemoHeaders(NextResponse.redirect(clean, 303));
+        response.headers.append(
+          'Set-Cookie',
+          serializeDemoTokenCookie({
+            slug,
+            rawToken: queryToken,
+            secure: request.nextUrl.protocol === 'https:',
+          }),
+        );
+        return response;
+      }
+
+      const allowed = await isValidDemoAccess(getDb(), slug, cookieToken);
       if (!allowed) {
         return notFoundResponse(demoHeaders);
       }

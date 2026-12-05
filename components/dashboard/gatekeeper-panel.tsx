@@ -1,3 +1,4 @@
+import { RescreenButton } from '@/components/dashboard/rescreen-button';
 import { ScoreChip } from '@/components/dashboard/score-chip';
 import type { DashboardBriefDetail } from '@/src/modules/briefs/detail';
 
@@ -45,6 +46,10 @@ export function GatekeeperPanel({ brief }: { brief: DashboardBriefDetail }) {
         <p className="mt-3 text-sm text-[var(--dd-color-ink-soft)]">
           {brief.screeningBadge.label}
         </p>
+      ) : null}
+
+      {brief.screeningState === 'needs_review' ? (
+        <RescreenButton briefId={brief.id} />
       ) : null}
 
       {checks ? (

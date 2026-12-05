@@ -1,6 +1,10 @@
 /**
  * SSRF-safe brand website reachability + parked-page heuristics
  * (docs/GATEKEEPER_SCREENING.md §4).
+ *
+ * Does not auto-follow redirects. Manually follows ≤3 hops, re-resolves DNS
+ * and blocks private/loopback/link-local/metadata IPs every hop, pins the
+ * resolved IP for the fetch when possible.
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -8,6 +12,7 @@ import { isIP } from 'node:net';
 import type { CheckResult } from '../types';
 
 const MAX_BODY_BYTES = 1_048_576; // 1 MB
+const MAX_REDIRECTS = 3;
 const USER_AGENT = 'DirectDealsBot/1.0 (+https://deals.arsalandev.studio)';
 
 const PARKED_SIGNALS = [
@@ -25,6 +30,14 @@ const PARKED_SIGNALS = [
   'renew this domain',
 ];
 
+/** Cloud metadata / link-local hostnames. */
+const BLOCKED_HOSTNAMES = new Set([
+  'metadata.google.internal',
+  'metadata',
+  'kubernetes.default',
+  'kubernetes.default.svc',
+]);
+
 export type WebsiteCheckResult = {
   reachable: CheckResult;
   parked: CheckResult;
@@ -37,7 +50,7 @@ function isPrivateIpv4(ip: string): boolean {
   if (a === 10) return true;
   if (a === 127) return true;
   if (a === 0) return true;
-  if (a === 169 && b === 254) return true;
+  if (a === 169 && b === 254) return true; // link-local / AWS metadata 169.254.169.254
   if (a === 172 && b >= 16 && b <= 31) return true;
   if (a === 192 && b === 168) return true;
   if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
@@ -64,13 +77,18 @@ export function isBlockedIp(ip: string): boolean {
   return true;
 }
 
-async function assertPublicHostname(hostname: string): Promise<void> {
+export async function resolvePublicIp(hostname: string): Promise<string> {
+  const host = hostname.toLowerCase().replace(/\.$/, '');
+  if (BLOCKED_HOSTNAMES.has(host)) {
+    throw new Error('blocked_hostname');
+  }
+
   const literal = isIP(hostname);
   if (literal === 4 || literal === 6) {
     if (isBlockedIp(hostname)) {
       throw new Error('blocked_ip');
     }
-    return;
+    return hostname;
   }
 
   const records = await lookup(hostname, { all: true, verbatim: true });
@@ -80,6 +98,9 @@ async function assertPublicHostname(hostname: string): Promise<void> {
       throw new Error('blocked_ip');
     }
   }
+  // Prefer IPv4 for fetch pinning simplicity.
+  const v4 = records.find((r) => r.family === 4);
+  return (v4 ?? records[0]!).address;
 }
 
 function detectParked(htmlSnippet: string, title: string): CheckResult {
@@ -127,9 +148,16 @@ async function readLimitedBody(
   return merged.toString('utf8');
 }
 
+function rewriteUrlToPinnedIp(url: URL, ip: string): { href: string; hostHeader: string } {
+  const pinned = new URL(url.toString());
+  const hostHeader = url.host; // includes port when present
+  pinned.hostname = ip;
+  return { href: pinned.toString(), hostHeader };
+}
+
 /**
- * Fetch brand website with SSRF guards. Never follows to private IPs after redirect
- * beyond what undici/fetch resolves; we pre-check the initial host.
+ * Fetch brand website with SSRF guards. Manual redirect following (≤3),
+ * re-check + pin IP every hop. Never uses fetch auto-redirect.
  */
 export async function checkWebsite(
   url: string,
@@ -138,63 +166,93 @@ export async function checkWebsite(
     fetchImpl?: typeof fetch;
   },
 ): Promise<WebsiteCheckResult> {
-  let parsed: URL;
+  let current: URL;
   try {
-    parsed = new URL(url);
+    current = new URL(url);
   } catch {
     return { reachable: 'fail', parked: 'unknown' };
   }
 
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return { reachable: 'fail', parked: 'unknown' };
-  }
-
-  try {
-    await assertPublicHostname(parsed.hostname);
-  } catch {
-    // DNS failure / blocked → fail reachable; parked unknown
+  if (current.protocol !== 'http:' && current.protocol !== 'https:') {
     return { reachable: 'fail', parked: 'unknown' };
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs);
+  const deadline = Date.now() + options.timeoutMs;
 
-  try {
-    const response = await fetchImpl(parsed.toString(), {
-      method: 'GET',
-      redirect: 'follow',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-      },
-    });
+  for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      return { reachable: 'warn', parked: 'unknown' };
+    }
 
-    if (response.status >= 500) {
+    let pinnedIp: string;
+    try {
+      pinnedIp = await resolvePublicIp(current.hostname);
+    } catch {
       return { reachable: 'fail', parked: 'unknown' };
     }
-    if (response.status >= 400) {
-      // 401/403 often mean the site exists but blocks bots → warn
-      if (response.status === 401 || response.status === 403 || response.status === 429) {
+
+    const { href, hostHeader } = rewriteUrlToPinnedIp(current, pinnedIp);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), remaining);
+
+    try {
+      const response = await fetchImpl(href, {
+        method: 'GET',
+        redirect: 'manual',
+        signal: controller.signal,
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          Host: hostHeader,
+        },
+      });
+
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get('location');
+        if (!location || hop === MAX_REDIRECTS) {
+          return { reachable: 'fail', parked: 'unknown' };
+        }
+        let next: URL;
+        try {
+          next = new URL(location, current);
+        } catch {
+          return { reachable: 'fail', parked: 'unknown' };
+        }
+        if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+          return { reachable: 'fail', parked: 'unknown' };
+        }
+        current = next;
+        continue;
+      }
+
+      if (response.status >= 500) {
+        return { reachable: 'fail', parked: 'unknown' };
+      }
+      if (response.status >= 400) {
+        if (response.status === 401 || response.status === 403 || response.status === 429) {
+          return { reachable: 'warn', parked: 'unknown' };
+        }
+        return { reachable: 'fail', parked: 'unknown' };
+      }
+
+      const body = await readLimitedBody(response, MAX_BODY_BYTES);
+      const title = extractTitle(body);
+      return {
+        reachable: 'pass',
+        parked: detectParked(body.slice(0, 50_000), title),
+      };
+    } catch (err) {
+      const name = err instanceof Error ? err.name : '';
+      if (name === 'AbortError' || name === 'TimeoutError') {
         return { reachable: 'warn', parked: 'unknown' };
       }
       return { reachable: 'fail', parked: 'unknown' };
+    } finally {
+      clearTimeout(timer);
     }
-
-    const body = await readLimitedBody(response, MAX_BODY_BYTES);
-    const title = extractTitle(body);
-    return {
-      reachable: 'pass',
-      parked: detectParked(body.slice(0, 50_000), title),
-    };
-  } catch (err) {
-    const name = err instanceof Error ? err.name : '';
-    if (name === 'AbortError' || name === 'TimeoutError') {
-      return { reachable: 'warn', parked: 'unknown' };
-    }
-    return { reachable: 'fail', parked: 'unknown' };
-  } finally {
-    clearTimeout(timer);
   }
+
+  return { reachable: 'fail', parked: 'unknown' };
 }

@@ -12,6 +12,12 @@ export {
   demoTokenMatches,
 } from './tokens';
 export {
+  DEMO_TOKEN_COOKIE,
+  demoCookiePath,
+  parseDemoTokenCookie,
+  serializeDemoTokenCookie,
+} from './cookie';
+export {
   rotateDemoToken,
   recordCreatorConsent,
   recordConsentInputSchema,

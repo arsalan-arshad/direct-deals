@@ -97,6 +97,17 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Admin APIs: session-based; optional `ADMIN_TOKEN` bearer for scripts
 - [x] Page approved / rejected email templates (wired on moderate)
 
+## Phase 6d: Security / bug fixes
+
+- [x] `request-ip`: CF-Connecting-IP else last X-Forwarded-For hop (ignore spoofed leftmost)
+- [x] Atomic rate-limit counters; brief IP 5/hour; per-creator ~20/day; login IP limit; outbound email recipient/day cap
+- [x] Thanks/under-review email only after validation + rate limits
+- [x] No-go: word-boundary match; drop over-broad keywords; default skip free-text message
+- [x] Website SSRF: manual ≤3 redirects; re-resolve + block private IPs every hop; pin IP
+- [x] LLM privacy: strip emails/phones; document exact payload; `LLM_PROVIDER_PAID` flag + TODO
+- [x] `POST /api/dashboard/briefs/[id]/rescreen` + Rescreen button for `needs_review`
+- [x] Demo `?t=` → httpOnly cookie + redirect to clean URL
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges

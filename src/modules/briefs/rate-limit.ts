@@ -1,17 +1,21 @@
 /**
  * Fixed-window rate limits via `rate_limit_buckets` (DATA_MODEL §3.15).
+ * Atomic: INSERT … ON CONFLICT DO UPDATE … RETURNING count.
  * Domain module: no Next.js imports.
  */
-import { eq, sql } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 
-import { rateLimitBuckets } from '@/src/db/schema';
 import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 
-export type RateLimitResult = { ok: true } | { ok: false; code: 'rate_limited' };
+export type RateLimitResult =
+  | { ok: true; count: number }
+  | { ok: false; code: 'rate_limited'; count: number };
+
+type CountRow = { count: number };
 
 /**
- * Increment a fixed window counter. Returns rate_limited when count would exceed `limit`.
- * Window resets when `now - windowStart >= windowMs`.
+ * Increment a fixed window counter atomically.
+ * Returns rate_limited when the returned count exceeds `limit`.
  */
 export async function consumeRateLimit(
   db: CreatorsDb,
@@ -24,79 +28,35 @@ export async function consumeRateLimit(
 ): Promise<RateLimitResult> {
   const now = input.now ?? new Date();
   const { bucketKey, limit, windowMs } = input;
+  const windowMsInt = Math.max(1, Math.floor(windowMs));
 
-  const existing = await db
-    .select({
-      bucketKey: rateLimitBuckets.bucketKey,
-      windowStart: rateLimitBuckets.windowStart,
-      count: rateLimitBuckets.count,
-    })
-    .from(rateLimitBuckets)
-    .where(eq(rateLimitBuckets.bucketKey, bucketKey))
-    .limit(1);
+  const result = await db.execute(sql`
+    INSERT INTO rate_limit_buckets (bucket_key, window_start, count, updated_at)
+    VALUES (${bucketKey}, ${now}, 1, ${now})
+    ON CONFLICT (bucket_key) DO UPDATE SET
+      count = CASE
+        WHEN (EXTRACT(EPOCH FROM (${now}::timestamptz - rate_limit_buckets.window_start)) * 1000)
+          >= ${windowMsInt}
+          THEN 1
+        ELSE rate_limit_buckets.count + 1
+      END,
+      window_start = CASE
+        WHEN (EXTRACT(EPOCH FROM (${now}::timestamptz - rate_limit_buckets.window_start)) * 1000)
+          >= ${windowMsInt}
+          THEN ${now}::timestamptz
+        ELSE rate_limit_buckets.window_start
+      END,
+      updated_at = ${now}::timestamptz
+    RETURNING count
+  `);
 
-  let row = existing[0];
+  const rows = result as unknown as CountRow[];
+  const count = Number(rows[0]?.count ?? 0);
 
-  if (!row) {
-    await db
-      .insert(rateLimitBuckets)
-      .values({
-        bucketKey,
-        windowStart: now,
-        count: 1,
-        updatedAt: now,
-      })
-      .onConflictDoNothing();
-
-    const again = await db
-      .select({
-        bucketKey: rateLimitBuckets.bucketKey,
-        windowStart: rateLimitBuckets.windowStart,
-        count: rateLimitBuckets.count,
-      })
-      .from(rateLimitBuckets)
-      .where(eq(rateLimitBuckets.bucketKey, bucketKey))
-      .limit(1);
-
-    row = again[0];
-    if (!row) return { ok: false, code: 'rate_limited' };
-    // Our insert won (count stayed 1 in a fresh window).
-    const start =
-      row.windowStart instanceof Date ? row.windowStart : new Date(row.windowStart);
-    if (row.count === 1 && now.getTime() - start.getTime() < windowMs) {
-      return { ok: true };
-    }
+  if (!Number.isFinite(count) || count < 1 || count > limit) {
+    return { ok: false, code: 'rate_limited', count: Number.isFinite(count) ? count : 0 };
   }
-
-  const windowStart =
-    row.windowStart instanceof Date ? row.windowStart : new Date(row.windowStart);
-  const elapsed = now.getTime() - windowStart.getTime();
-
-  if (elapsed >= windowMs) {
-    await db
-      .update(rateLimitBuckets)
-      .set({
-        windowStart: now,
-        count: 1,
-        updatedAt: now,
-      })
-      .where(eq(rateLimitBuckets.bucketKey, bucketKey));
-    return { ok: true };
-  }
-
-  if (row.count >= limit) {
-    return { ok: false, code: 'rate_limited' };
-  }
-
-  await db
-    .update(rateLimitBuckets)
-    .set({
-      count: sql`${rateLimitBuckets.count} + 1`,
-      updatedAt: now,
-    })
-    .where(eq(rateLimitBuckets.bucketKey, bucketKey));
-
-  return { ok: true };
+  return { ok: true, count };
 }
 
 export function briefIpBucketKey(ipHash: string): string {
@@ -105,4 +65,16 @@ export function briefIpBucketKey(ipHash: string): string {
 
 export function briefEmailCreatorBucketKey(emailHash: string, creatorId: string): string {
   return `brief_submit:email_creator:${emailHash}:${creatorId}`;
+}
+
+export function briefCreatorDailyBucketKey(creatorId: string): string {
+  return `brief_submit:creator_day:${creatorId}`;
+}
+
+export function loginIpBucketKey(ipHash: string): string {
+  return `login_magic:ip:${ipHash}`;
+}
+
+export function outboundEmailRecipientDailyBucketKey(recipientHash: string): string {
+  return `outbound_email:recipient_day:${recipientHash}`;
 }

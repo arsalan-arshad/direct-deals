@@ -56,7 +56,7 @@ const NO_GO_SEED = [
   {
     slug: 'crypto',
     label: 'Crypto',
-    keywords: ['crypto', 'token', 'nft', 'exchange'],
+    keywords: ['crypto', 'cryptocurrency', 'nft', 'bitcoin'],
   },
   {
     slug: 'tobacco',
@@ -76,7 +76,7 @@ const NO_GO_SEED = [
   {
     slug: 'political',
     label: 'Political campaigns',
-    keywords: ['campaign', 'party', 'election'],
+    keywords: ['election', 'ballot', 'political party', 'political campaign'],
   },
 ] as const;
 

@@ -1,7 +1,13 @@
 /**
  * Build the screening user message JSON (docs/GATEKEEPER_SCREENING.md §6.2).
+ *
+ * Exact Gemini/Groq payload shape: this object is JSON.stringified and sent as
+ * the user message. System prompt is separate (`prompts/load.ts`).
+ * Contact email/name are never included — domain only. Brief message has
+ * emails/phones stripped before send.
  */
 import { deterministicChecksForPrompt } from './deterministic/run-checks';
+import { stripEmailsAndPhones } from './strip-pii';
 import type { DeterministicChecks, ScreeningInput } from './types';
 
 export function buildScreeningUserPayload(
@@ -37,13 +43,13 @@ export function buildScreeningUserPayload(
       campaign_flexible: input.brief.campaignFlexible,
       budget_range_label: input.brief.budgetRangeLabel,
       product_url: input.brief.productUrl,
-      message: input.brief.message,
+      message: stripEmailsAndPhones(input.brief.message),
     },
     creator,
     deterministic_checks: deterministicChecksForPrompt(checks),
     clarifications: input.clarifications.map((c) => ({
-      question: c.question,
-      answer: c.answer,
+      question: stripEmailsAndPhones(c.question) ?? c.question,
+      answer: stripEmailsAndPhones(c.answer),
     })),
     allow_clarifying_questions: input.allowClarifyingQuestions,
     prompt_version: promptVersion,

@@ -2,6 +2,7 @@ import { after, NextResponse } from 'next/server';
 
 import { getDb } from '@/src/db/client';
 import {
+  briefCreatorDailyBucketKey,
   briefEmailCreatorBucketKey,
   briefIpBucketKey,
   briefSubmitSchema,
@@ -13,7 +14,7 @@ import {
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
 import { createMailer, sendBrandUnderReview } from '@/src/modules/email';
 import { jsonError } from '@/src/server/api-error';
-import { getEnv } from '@/src/server/env';
+import { briefRateLimitPerIp, getEnv } from '@/src/server/env';
 import { getRequestIp } from '@/src/server/request-ip';
 
 /**
@@ -72,10 +73,11 @@ export async function POST(request: Request) {
     : hashWithPepper('unknown', env.HASH_PEPPER);
   const emailHash = hashWithPepper(parsed.data.contactEmail, env.HASH_PEPPER);
 
+  // Rate limits before any insert or "thanks" email (validation already passed).
   try {
     const ipLimit = await consumeRateLimit(db, {
       bucketKey: briefIpBucketKey(ipHash),
-      limit: env.BRIEF_RATE_LIMIT_PER_IP_PER_HOUR,
+      limit: briefRateLimitPerIp(env),
       windowMs: 60 * 60 * 1000,
     });
     if (!ipLimit.ok) {
@@ -89,6 +91,15 @@ export async function POST(request: Request) {
         windowMs: 24 * 60 * 60 * 1000,
       });
       if (!emailLimit.ok) {
+        return jsonError(429, 'rate_limited', 'Too many requests. Try again later.');
+      }
+
+      const creatorDayLimit = await consumeRateLimit(db, {
+        bucketKey: briefCreatorDailyBucketKey(page.id),
+        limit: env.BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY,
+        windowMs: 24 * 60 * 60 * 1000,
+      });
+      if (!creatorDayLimit.ok) {
         return jsonError(429, 'rate_limited', 'Too many requests. Try again later.');
       }
     }
