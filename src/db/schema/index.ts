@@ -1,4 +1,4 @@
-/** DRAFT barrel for the Direct Deals Drizzle schema. */
+/** Barrel for the Direct Deals Drizzle schema. */
 export * from './enums';
 export * from './auth';
 export * from './users-agencies-creators';

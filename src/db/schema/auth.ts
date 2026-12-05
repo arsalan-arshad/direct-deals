@@ -1,7 +1,7 @@
 /**
- * DRAFT: Auth.js (NextAuth v5) Drizzle adapter tables.
+ * Auth.js (NextAuth v5) Drizzle adapter tables.
  * Names match adapter defaults (`user`, not `users`) so they do not collide with product `users`.
- * Same pattern as Gatekeeper.
+ * Same pattern as Gatekeeper. Product `users.auth_user_id` links here after first sign-in.
  */
 import { randomUUID } from 'node:crypto';
 

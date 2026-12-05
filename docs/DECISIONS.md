@@ -132,3 +132,10 @@ Template:
 - **Context:** Site OG is 1200×630 (`public/og.png`). LinkedIn posts and GitHub’s repo Social preview need distinct post-ready sizes; GitHub does not auto-use repo `og.png`.
 - **Decision:** Add SVG sources and rasters for LinkedIn landscape (1200×627), square announcement + Gatekeeper square (1080×1080), and GitHub social preview (1280×640 as `public/github-social.png`). Extend `pnpm assets:generate`. Document manual upload under GitHub **Settings → General → Social preview**. Keep site OG / Twitter / App Router opengraph files on the existing 1200×630 pipeline so they stay consistent.
 - **Consequences:** Announcement graphics live under `public/brand/social/`. Arsalan (or a maintainer) uploads `public/github-social.png` once after merge; regenerate + re-upload when the mark or copy changes.
+
+## ADR-018: Phase 1 database — drizzle-kit migrate on Railway release
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Schema drafts existed; Phase 1 needs real migrations, seed for local/dev, and a safe way to migrate Railway Postgres without laptop-only steps or inventing secrets.
+- **Decision:** Wire `drizzle-kit` (`db:generate` / `db:migrate` / `db:studio`) + `tsx` seed. Commit SQL under `src/db/migrations/`. Set Railway `releaseCommand = "pnpm db:migrate"` so each `web` deploy applies migrations via the private `DATABASE_URL`. Never run production seed that makes Book Erin look official; keep demos `demo_private` / briefs disabled. Document one-shot `railway run --service web pnpm db:migrate` and CLI auth in [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md).
+- **Consequences:** Local Postgres proves migrate+seed; Railway migrate is gated on CLI/`RAILWAY_TOKEN` or the next successful deploy after merge.

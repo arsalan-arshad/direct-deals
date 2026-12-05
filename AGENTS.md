@@ -75,12 +75,14 @@ pnpm format                  # Prettier
 pnpm test                    # Vitest
 pnpm test:e2e                # Playwright (starts pnpm dev)
 
-# Database scripts are placeholders until Phase 1 wires drizzle-kit:
 pnpm db:generate             # drizzle-kit generate migration from schema
-pnpm db:migrate              # apply migrations
+pnpm db:migrate              # apply migrations (also Railway web releaseCommand)
 pnpm db:studio               # drizzle studio
-pnpm db:seed                 # seed generic + demo data (see src/db/seed/README.md)
+pnpm db:seed                 # local/dev only: fictional + no-go + Book Erin demo
 ```
+
+Railway migrate docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md). Never seed production with official-looking demo data.
+
 
 ---
 

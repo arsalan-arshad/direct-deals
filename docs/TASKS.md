@@ -15,14 +15,15 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 1: Database
 
-- [ ] Drizzle + drizzle-kit config
-- [ ] Implement schema from `src/db/schema/` draft (enums, tables, indexes)
-- [ ] Auth.js adapter tables
-- [ ] Check constraint: demo pages cannot have briefs enabled
-- [ ] Partial unique index: one active agency per creator
-- [ ] Generate and apply migrations locally
-- [ ] Seed script: generic fictional creators + no-go category list + "Book Erin" demo (see `src/db/seed/README.md`)
-- [ ] Tests: handle validation, reserved handles
+- [x] Drizzle + drizzle-kit config
+- [x] Implement schema from `src/db/schema/` draft (enums, tables, indexes)
+- [x] Auth.js adapter tables
+- [x] Check constraint: demo pages cannot have briefs enabled
+- [x] Partial unique index: one active agency per creator
+- [x] Generate and apply migrations locally
+- [x] Seed script: generic fictional creators + no-go category list + "Book Erin" demo (see `src/db/seed/README.md`)
+- [x] Tests: handle validation, reserved handles
+- [x] Document Railway migrate (`docs/RAILWAY_MIGRATE.md`); `releaseCommand` runs `pnpm db:migrate` (no production seed)
 
 ## Phase 2: Public creator page
 

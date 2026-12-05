@@ -1,6 +1,8 @@
 # Seed plan
 
-Create `seed.ts` in Phase 1. Follow [`docs/DEMO_PAGES.md`](../../../docs/DEMO_PAGES.md) and [`context/creator-research.md`](../../../context/creator-research.md).
+Implemented by [`seed.ts`](./seed.ts). Run locally with `pnpm db:seed` (requires migrated `DATABASE_URL`). Follow [`docs/DEMO_PAGES.md`](../../../docs/DEMO_PAGES.md) and [`context/creator-research.md`](../../../context/creator-research.md).
+
+**Do not** run this against Railway production — it seeds a private Book Erin demo and fictional briefs that must not look official on the live site.
 
 ## 1. Shared no-go categories (starter list)
 

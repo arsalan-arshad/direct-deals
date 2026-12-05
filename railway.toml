@@ -3,6 +3,8 @@ builder = "RAILPACK"
 buildCommand = "pnpm install --frozen-lockfile && pnpm build"
 
 [deploy]
+# Apply SQL migrations before serving traffic. Never seed production here.
+releaseCommand = "pnpm db:migrate"
 startCommand = "pnpm start"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 30

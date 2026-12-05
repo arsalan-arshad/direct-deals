@@ -1,6 +1,6 @@
 /**
- * DRAFT: Direct Deals enums (Drizzle ORM).
- * Matches docs/DATA_MODEL.md §2. Not wired into an app yet.
+ * Direct Deals enums (Drizzle ORM).
+ * Matches docs/DATA_MODEL.md §2.
  */
 import { pgEnum } from 'drizzle-orm/pg-core';
 

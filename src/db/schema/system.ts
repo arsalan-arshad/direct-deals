@@ -1,5 +1,5 @@
 /**
- * DRAFT: outbound email ledger, suppressions, rate limits, audit events.
+ * Outbound email ledger, suppressions, rate limits, audit events.
  * Matches docs/DATA_MODEL.md §3.13–3.16.
  */
 import { sql } from 'drizzle-orm';
