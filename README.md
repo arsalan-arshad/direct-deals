@@ -80,6 +80,7 @@ direct-deals/
 | Email | Resend |
 | AI screening | Gatekeeper approach: Gemini Flash → Groq failover behind a swappable `llm.ts` |
 | Hosting | Railway |
+| Analytics | PostHog (optional; pageviews via `instrumentation-client.ts`) |
 | Tooling | pnpm, Node 22 LTS, Vitest, Playwright |
 
 ## Non-negotiables
