@@ -1,6 +1,6 @@
 ---
 description: Frontend conventions for Next.js App Router, Tailwind, shadcn/ui and public/demo pages.
-globs: app/**/*.{ts,tsx},components/**/*.{ts,tsx},src/lib/**/*.{ts,tsx},middleware.ts
+globs: app/**/*.{ts,tsx},components/**/*.{ts,tsx},src/lib/**/*.{ts,tsx},proxy.ts
 alwaysApply: false
 ---
 
@@ -9,7 +9,7 @@ alwaysApply: false
 - App Router. **Server Components by default**; `"use client"` only for real interactivity (form state, dialogs, tabs, drag ordering).
 - UI: Tailwind + shadcn/ui (`components/ui/`). Use tokens from `assets/tokens.css`.
 - **Mobile-first 390px.** Public creator page has a sticky "Send a brief" button on mobile.
-- Public creator page `/@handle`: internal route `app/[handle]`, rewritten from `/@handle` in `middleware.ts`. See `docs/API_ROUTES.md` §1.
+- Public creator page `/@handle`: internal route `app/[handle]`, rewritten from `/@handle` in `proxy.ts` (visibility-gated HTTP 404). See `docs/API_ROUTES.md` §1.
 - Screen layouts and copy: follow `docs/SCREENS.md`.
 - Stats without a confirmed/visible value render **"Not visible"**, never 0.
 - Hide empty sections (no "0 past brands").

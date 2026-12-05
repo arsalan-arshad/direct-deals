@@ -27,13 +27,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 2: Public creator page
 
-- [ ] Middleware rewrite `/@handle` → internal route
-- [ ] Page sections: header, bio, book-me-for, stats + "Last updated", past brands, packages, no-go list, "Managed by" badge, Send a brief CTA
-- [ ] "Not visible" state for stats
-- [ ] Hide empty sections
-- [ ] 404 for unknown/draft/demo handles on public route
-- [ ] `unlisted` pages get noindex
-- [ ] Mobile sticky CTA
+- [x] Proxy rewrite `/@handle` → internal route (Next.js 16 `proxy.ts`; visibility-gated 404)
+- [x] Page sections: header, bio, book-me-for, stats + "Last updated", past brands, packages, no-go list, "Managed by" badge, Send a brief CTA
+- [x] "Not visible" state for stats
+- [x] Hide empty sections
+- [x] 404 for unknown/draft/demo handles on public route
+- [x] `unlisted` pages get noindex
+- [x] Mobile sticky CTA
+- [x] Brief CTA links to `/@handle/brief` stub (full form in Phase 4)
 
 ## Phase 3: Demo/mockup pages
 

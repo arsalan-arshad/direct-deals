@@ -1,6 +1,6 @@
 ---
 description: Security, privacy, PII handling, demo/consent rules and public-info-only seeding.
-globs: src/**/*.{ts,tsx},app/**/*.{ts,tsx},middleware.ts
+globs: src/**/*.{ts,tsx},app/**/*.{ts,tsx},proxy.ts
 alwaysApply: false
 ---
 
