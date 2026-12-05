@@ -3,6 +3,12 @@
  * No brand contact name or email.
  */
 import { escapeHtml } from '../escape-html';
+import {
+  emailDetailRows,
+  emailParagraph,
+  emailTextLink,
+  wrapTransactionalEmail,
+} from './layout';
 
 export type NewBriefParams = {
   recipientName: string;
@@ -52,39 +58,49 @@ Direct Deals
 
 export function newBriefHtml(params: NewBriefParams): string {
   const recipientName = escapeHtml(params.recipientName);
-  const brandName = escapeHtml(params.brandName);
-  const brandWebsiteUrl = escapeHtml(params.brandWebsiteUrl);
   const creatorDisplayName = escapeHtml(params.creatorDisplayName);
-  const packageTitleOrNotSure = escapeHtml(params.packageTitleOrNotSure);
-  const campaignDatesOrFlexible = escapeHtml(params.campaignDatesOrFlexible);
-  const budgetRangeLabel = escapeHtml(params.budgetRangeLabel);
   const scoreOrUnavailable = escapeHtml(params.scoreOrUnavailable);
   const summary = escapeHtml(params.summary);
-  const flagsLine = escapeHtml(params.flagsLine.trim());
-  const dashboardBriefUrl = escapeHtml(params.dashboardBriefUrl);
+  const flagsLine = params.flagsLine.trim();
   const flagsBlock = flagsLine
-    ? `<p>${flagsLine}</p>`
+    ? emailParagraph(escapeHtml(flagsLine))
     : '';
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1F2A44;">
-  <p>Hi ${recipientName},</p>
-  <p>A new brief has arrived for ${creatorDisplayName}.</p>
-  <p>
-    Brand: ${brandName}<br />
-    Website: <a href="${brandWebsiteUrl}">${brandWebsiteUrl}</a><br />
-    Package: ${packageTitleOrNotSure}<br />
-    Dates: ${campaignDatesOrFlexible}<br />
-    Budget range: ${budgetRangeLabel}
-  </p>
-  <p>Gatekeeper: ${scoreOrUnavailable} · ${summary}</p>
-  ${flagsBlock}
-  <p>Open the brief:<br />
-  <a href="${dashboardBriefUrl}">${dashboardBriefUrl}</a></p>
-  <p>Contact details are shared with both sides only after you accept.</p>
-  <p>Direct Deals</p>
-</body>
-</html>`;
+  return wrapTransactionalEmail({
+    preheader: `New brief from ${params.brandName} for ${params.creatorDisplayName}`,
+    siteUrlHint: params.dashboardBriefUrl,
+    bodyHtml: [
+      emailParagraph(`Hi ${recipientName},`),
+      emailParagraph(`A new brief has arrived for ${creatorDisplayName}.`),
+      emailDetailRows([
+        { label: 'Brand', valueHtml: escapeHtml(params.brandName) },
+        {
+          label: 'Website',
+          valueHtml: emailTextLink(params.brandWebsiteUrl),
+        },
+        {
+          label: 'Package',
+          valueHtml: escapeHtml(params.packageTitleOrNotSure),
+        },
+        {
+          label: 'Dates',
+          valueHtml: escapeHtml(params.campaignDatesOrFlexible),
+        },
+        {
+          label: 'Budget range',
+          valueHtml: escapeHtml(params.budgetRangeLabel),
+        },
+        {
+          label: 'Gatekeeper',
+          valueHtml: `${scoreOrUnavailable} · ${summary}`,
+        },
+      ]),
+      flagsBlock,
+      emailParagraph(
+        'Contact details are shared with both sides only after you accept.',
+      ),
+    ].join('\n'),
+    cta: { href: params.dashboardBriefUrl, label: 'Open brief' },
+  });
 }
 
 export function formatFlagsLine(

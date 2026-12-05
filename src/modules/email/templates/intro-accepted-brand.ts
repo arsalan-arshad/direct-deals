@@ -3,6 +3,12 @@
  */
 import { escapeHtml } from '../escape-html';
 import { agencySuffixFor } from './brand-under-review';
+import {
+  emailDetailRows,
+  emailParagraph,
+  emailTextLink,
+  wrapTransactionalEmail,
+} from './layout';
 
 export type IntroAcceptedBrandParams = {
   contactName: string;
@@ -47,22 +53,28 @@ export function introAcceptedBrandHtml(
   const creatorOrAgencyContactName = escapeHtml(
     params.creatorOrAgencyContactName,
   );
-  const creatorOrAgencyContactEmail = escapeHtml(
-    params.creatorOrAgencyContactEmail,
-  );
-  const packageTitleOrNotSure = escapeHtml(params.packageTitleOrNotSure);
-  const campaignDatesOrFlexible = escapeHtml(params.campaignDatesOrFlexible);
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1F2A44;">
-  <p>Hi ${contactName},</p>
-  <p>Good news: ${creatorDisplayName}${agencySuffix} accepted your brief.</p>
-  <p>You can continue the conversation directly with:<br />
-  ${creatorOrAgencyContactName} · <a href="mailto:${creatorOrAgencyContactEmail}">${creatorOrAgencyContactEmail}</a></p>
-  <p>Brief summary<br />
-  Package: ${packageTitleOrNotSure}<br />
-  Dates: ${campaignDatesOrFlexible}</p>
-  <p>Direct Deals</p>
-</body>
-</html>`;
+  return wrapTransactionalEmail({
+    preheader: `${params.creatorDisplayName} accepted your brief`,
+    bodyHtml: [
+      emailParagraph(`Hi ${contactName},`),
+      emailParagraph(
+        `Good news: ${creatorDisplayName}${agencySuffix} accepted your brief.`,
+      ),
+      emailParagraph('You can continue the conversation directly with:'),
+      emailParagraph(
+        `${creatorOrAgencyContactName} · ${emailTextLink(`mailto:${params.creatorOrAgencyContactEmail}`, params.creatorOrAgencyContactEmail)}`,
+      ),
+      emailParagraph('<strong style="font-weight:600;">Brief summary</strong>'),
+      emailDetailRows([
+        {
+          label: 'Package',
+          valueHtml: escapeHtml(params.packageTitleOrNotSure),
+        },
+        {
+          label: 'Dates',
+          valueHtml: escapeHtml(params.campaignDatesOrFlexible),
+        },
+      ]),
+    ].join('\n'),
+  });
 }

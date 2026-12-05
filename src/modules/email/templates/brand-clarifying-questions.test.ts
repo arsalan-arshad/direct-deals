@@ -19,6 +19,10 @@ describe('brand clarifying questions template', () => {
     expect(text).toContain('Which package?');
     expect(text).toContain('https://example.com/clarify/tok');
     expect(text.toLowerCase()).not.toContain('score');
-    expect(brandClarifyingQuestionsHtml(params)).toContain('<ol>');
+    const html = brandClarifyingQuestionsHtml(params);
+    expect(html).toContain('<ol ');
+    expect(html).toContain('Which package?');
+    expect(html).toContain('Answer questions');
+    expect(html).toContain('https://example.com/clarify/tok');
   });
 });

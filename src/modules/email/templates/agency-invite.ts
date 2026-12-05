@@ -3,6 +3,7 @@
  * Domain module: no Next.js imports.
  */
 import { escapeHtml } from '../escape-html';
+import { emailParagraph, wrapTransactionalEmail } from './layout';
 
 export type AgencyInviteParams = {
   inviterName: string;
@@ -32,14 +33,15 @@ Direct Deals
 export function agencyInviteHtml(params: AgencyInviteParams): string {
   const inviterName = escapeHtml(params.inviterName);
   const agencyName = escapeHtml(params.agencyName);
-  const inviteUrl = escapeHtml(params.inviteUrl);
-  return `<!DOCTYPE html>
-<html lang="en">
-<body style="font-family: system-ui, sans-serif; line-height: 1.5; color: #1F2A44;">
-  <p>Hi,</p>
-  <p>${inviterName} invited you to join ${agencyName} on Direct Deals.</p>
-  <p>Accept the invite:<br /><a href="${inviteUrl}">${inviteUrl}</a></p>
-  <p>Direct Deals</p>
-</body>
-</html>`;
+  return wrapTransactionalEmail({
+    preheader: `${params.inviterName} invited you to ${params.agencyName}`,
+    siteUrlHint: params.inviteUrl,
+    bodyHtml: [
+      emailParagraph('Hi,'),
+      emailParagraph(
+        `${inviterName} invited you to join ${agencyName} on Direct Deals.`,
+      ),
+    ].join('\n'),
+    cta: { href: params.inviteUrl, label: 'Accept invite' },
+  });
 }
