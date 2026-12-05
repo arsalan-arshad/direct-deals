@@ -18,10 +18,6 @@ export type LoginFormState = {
 
 const emailSchema = z.string().trim().email().max(320);
 
-/** Neutral copy — never reveal whether an email is registered (no enumeration). */
-export const MAGIC_LINK_NEUTRAL_MESSAGE =
-  'If this email can sign in, we sent a link.';
-
 export async function requestMagicLink(
   _prev: LoginFormState,
   formData: FormData,
