@@ -55,17 +55,48 @@ direct-deals/
 │   ├── creator-research.md    ← research notes behind the idea (Erin + patterns)
 │   ├── glossary.md
 │   └── about-arsalan.md
-├── assets/
+├── assets/                    ← SVG sources + tokens (edit these)
 │   ├── README.md
-│   ├── logo-placeholder.svg
+│   ├── logo-mark.svg, logo.svg, banner.svg, og-template.svg
 │   └── tokens.css             ← colour + typography tokens
 ├── prompts/                   ← copy-paste Cursor prompts, one per build phase
 ├── src/db/schema/             ← Drizzle schema draft matching DATA_MODEL.md
 ├── src/db/seed/               ← seed plan (generic + "Book Erin" demo)
 ├── src/modules/               ← empty module folders (domain logic, no branding)
 ├── app/                       ← Next.js App Router (home + /api/health)
+│   └── favicon.ico, icon.svg, apple-icon.png, opengraph-image.png, twitter-image.png
 ├── components/ui/             ← shadcn/ui primitives
-└── public/                    ← static files
+├── public/                    ← deployable static files
+│   ├── brand/                 ← logo + banner copies for the app
+│   ├── icons/                 ← 32 / 192 / 512 PNG icons
+│   ├── favicon.ico, icon.svg, apple-icon.png
+│   └── og.png, twitter-image.png
+└── scripts/generate-brand-assets.mjs  ← `pnpm assets:generate`
+```
+
+## Brand assets
+
+Placeholder brand mark (ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`). Final name and look land after pilots. Full notes: [assets/README.md](assets/README.md).
+
+<p align="center">
+  <img src="public/brand/logo.png" alt="Direct Deals logo" width="280" />
+</p>
+
+<p align="center">
+  <img src="public/og.png" alt="Direct Deals Open Graph / social share card" width="640" />
+</p>
+
+| Where | What lives there |
+|---|---|
+| `assets/` | **Source** SVGs (`logo-mark.svg`, `logo.svg`, `banner.svg`, `og-template.svg`) and `tokens.css`. Edit here. |
+| `public/brand/` | Deployable logo + banner copies (`logo.svg` / `.png`, `logo-mark.svg`, `banner.svg` / `.png` / `.webp`). |
+| `public/` | Favicon, `icon.svg`, `apple-icon.png`, `og.png`, `twitter-image.png`, plus `public/icons/icon-{32,192,512}.png`. |
+| `app/` | App Router metadata icons: `favicon.ico`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`, `twitter-image.png` (wired in `app/layout.tsx`). |
+
+Regenerate rasters and copies from the SVGs:
+
+```bash
+pnpm assets:generate
 ```
 
 ## Stack (same as NextPart and Gatekeeper)
