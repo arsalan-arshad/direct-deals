@@ -122,6 +122,12 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Weekly E9 via `POST /api/cron/stats-reminders` + `CRON_SECRET` (Railway cron)
 - [x] Welcome email after first sign-up; page approved / rejected (admin moderate)
 
+## Phase 6g: Cleanup
+
+- [x] README: product, live URL, stack, local setup, env vars, roles, admin
+- [x] Delete merged remote `cursor/*` branches only (leave unmerged)
+- [x] Brief honeypot: hidden, neutral `company` name, `aria-hidden` + `inert`
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges
@@ -139,7 +145,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Package display toggle: "starting from" value / "Request a quote"
 - [x] "Not visible" checkbox per platform stat
 - [x] Stats banner when > `STATS_STALE_AFTER_DAYS` (default 30)
-- [x] Optional weekly stats reminder email (E9) — admin trigger; no cron yet
+- [x] Optional weekly stats reminder email (E9) — admin trigger + `POST /api/cron/stats-reminders`
 - [x] Photo = URL field (object storage deferred; confirm with Arsalan later)
 
 ## Phase 9: Agency mode
