@@ -4,7 +4,7 @@
 
 Working name: **Direct Deals** · Planned domain: **https://deals.arsalandev.studio** · Owner: **Arsalan**
 
-> **Status:** Phase 0 scaffold live (5 Dec 2026). Next.js App Router boots with a branded home page and `/api/health`. Docs, schema drafts and seed plans remain the source of truth for product work.
+> **Status:** Phase 1 database on the way (schema + migrations + local seed). Phase 0 scaffold remains live at https://deals.arsalandev.studio (`/api/health`). Product behaviour stays in `docs/`.
 
 ## What it is (30 seconds)
 

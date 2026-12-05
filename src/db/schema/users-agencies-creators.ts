@@ -1,5 +1,5 @@
 /**
- * DRAFT: product users, agencies, creators and roster links.
+ * Product users, agencies, creators and roster links.
  * Matches docs/DATA_MODEL.md §3.1–3.5.
  */
 import { sql } from 'drizzle-orm';

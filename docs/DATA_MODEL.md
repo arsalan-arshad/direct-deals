@@ -1,6 +1,6 @@
 # Data model
 
-PostgreSQL on Railway, accessed with **Drizzle ORM**. A Drizzle draft matching this document is in [`src/db/schema/`](../src/db/README.md). If they ever disagree, fix both in the same change.
+PostgreSQL on Railway, accessed with **Drizzle ORM**. The Drizzle schema matching this document is in [`src/db/schema/`](../src/db/README.md); migrations live in `src/db/migrations/`. If they ever disagree, fix both in the same change.
 
 Conventions:
 - UUID primary keys (`gen_random_uuid()`), `timestamptz` in UTC, `snake_case` names.

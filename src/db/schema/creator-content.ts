@@ -1,5 +1,5 @@
 /**
- * DRAFT: creator page content: stats, past brands, packages, no-go categories.
+ * Creator page content: stats, past brands, packages, no-go categories.
  * Matches docs/DATA_MODEL.md §3.6–3.9.
  */
 import { sql } from 'drizzle-orm';

@@ -1,5 +1,5 @@
 /**
- * DRAFT: briefs, screening runs, clarifications.
+ * Briefs, screening runs, clarifications.
  * Matches docs/DATA_MODEL.md §3.10–3.12.
  */
 import {
