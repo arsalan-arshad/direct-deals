@@ -3,11 +3,17 @@ export {
   EMAIL_TYPE_AUTH_MAGIC_LINK,
   EMAIL_TYPE_BRAND_UNDER_REVIEW,
   EMAIL_TYPE_BRAND_CLARIFYING_QUESTIONS,
+  EMAIL_TYPE_CREATOR_NEW_BRIEF,
+  EMAIL_TYPE_AGENCY_NEW_BRIEF,
+  EMAIL_TYPE_INTRO_ACCEPTED_BRAND,
+  EMAIL_TYPE_INTRO_ACCEPTED_CREATOR,
+  EMAIL_TYPE_BRAND_DECLINED,
 } from './types';
 export { createMailer } from './create-mailer';
 export { createConsoleMailer } from './console-mailer';
 export { createResendMailer } from './resend-mailer';
 export { maskEmail } from './mask-email';
+export { escapeHtml } from './escape-html';
 export {
   sendBrandUnderReview,
   type SendBrandUnderReviewInput,
@@ -19,6 +25,13 @@ export {
   type SendBrandClarifyingQuestionsInput,
   type SendBrandClarifyingQuestionsResult,
 } from './send-brand-clarifying-questions';
+export {
+  sendNewBriefNotifications,
+  type SendNewBriefNotificationsInput,
+  type SendNewBriefNotificationsResult,
+} from './send-new-brief-notifications';
+export { sendIntroAcceptedEmails } from './send-intro-emails';
+export { sendBrandDeclined } from './send-brand-declined';
 export {
   agencySuffixFor,
   brandUnderReviewHtml,
@@ -36,3 +49,24 @@ export {
   magicLinkText,
   type MagicLinkParams,
 } from './templates/magic-link';
+export {
+  formatFlagsLine,
+  newBriefHtml,
+  newBriefSubject,
+  newBriefText,
+} from './templates/new-brief';
+export {
+  introAcceptedBrandHtml,
+  introAcceptedBrandSubject,
+  introAcceptedBrandText,
+} from './templates/intro-accepted-brand';
+export {
+  introAcceptedCreatorHtml,
+  introAcceptedCreatorSubject,
+  introAcceptedCreatorText,
+} from './templates/intro-accepted-creator';
+export {
+  brandDeclinedHtml,
+  brandDeclinedSubject,
+  brandDeclinedText,
+} from './templates/brand-declined';

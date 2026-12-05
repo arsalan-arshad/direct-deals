@@ -81,14 +81,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 7: Dashboard and decisions
 
-- [ ] Briefs list (S9): filters status/creator, score chip, screening-state badges
-- [ ] Brief detail (S10): brief, Gatekeeper panel, clarifications, internal note
-- [ ] Contact details hidden until accepted
-- [ ] Accept / Decline with confirmation; approval_mode enforcement
-- [ ] Emails E4/E5 new brief, E6/E7 intro on accept, E8 polite decline
-- [ ] Idempotent email ledger
-- [ ] Audit events for decisions
-- [ ] Tests: permissions, decision idempotency, email idempotency
+- [x] Briefs list (S9): filters status/creator, score chip, screening-state badges
+- [x] Brief detail (S10): brief, Gatekeeper panel, clarifications, internal note
+- [x] Contact details hidden until accepted
+- [x] Accept / Decline with confirmation; approval_mode enforcement
+- [x] Emails E4/E5 new brief, E6/E7 intro on accept, E8 polite decline
+- [x] Idempotent email ledger
+- [x] Audit events for decisions
+- [x] Tests: permissions, decision idempotency, email idempotency
 
 ## Phase 8: Page editor and stats reminder
 
