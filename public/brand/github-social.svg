@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals — GitHub social preview</title>
+  <desc id="desc">GitHub repository Open Graph / social preview (1280×640). Upload via Settings → Social preview.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2A44"/>
+      <stop offset="100%" stop-color="#2C3A5C"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="0.7" y1="0.05" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8743B" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#E8743B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <rect width="1280" height="640" fill="url(#accentGlow)"/>
+  <rect x="0" y="0" width="1280" height="8" fill="#E8743B"/>
+  <g opacity="0.13" transform="translate(860 80)">
+    <rect width="360" height="360" rx="80" fill="#F6F4EF"/>
+    <path d="M110 70h140c44 0 80 36 80 80v160c0 44-36 80-80 80H110V70z" fill="#1F2A44"/>
+    <path d="M160 250h160m-48-48 48 48-48 48" fill="none" stroke="#E8743B" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <rect x="88" y="176" width="168" height="168" rx="42" fill="#F6F4EF"/>
+  <path d="M140 212h48c17.673 0 32 14.327 32 32v60c0 17.673-14.327 32-32 32h-48V212z" fill="#1F2A44"/>
+  <path d="M162 260h66m-20-20 20 20-20 20" fill="none" stroke="#E8743B" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="296" y="252" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="64" font-weight="700" fill="#F6F4EF" letter-spacing="-0.03em">Direct <tspan fill="#E8743B" font-weight="600">Deals</tspan></text>
+  <text x="296" y="316" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="28" font-weight="500" fill="#C5CCDB">Brands send deal briefs to creators.</text>
+  <text x="296" y="358" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="28" font-weight="500" fill="#C5CCDB">Gatekeeper screens every brief. Agencies approve.</text>
+  <text x="88" y="560" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="24" font-weight="600" fill="#E8743B">Open source · MIT</text>
+  <text x="320" y="560" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="24" font-weight="500" fill="#8B95AB">github.com/arsalan-arshad/direct-deals</text>
+</svg>

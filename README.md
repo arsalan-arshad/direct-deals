@@ -58,6 +58,7 @@ direct-deals/
 ├── assets/                    ← SVG sources + tokens (edit these)
 │   ├── README.md
 │   ├── logo-mark.svg, logo.svg, banner.svg, og-template.svg
+│   ├── github-social.svg, social-*.svg  ← LinkedIn + GitHub previews
 │   └── tokens.css             ← colour + typography tokens
 ├── prompts/                   ← copy-paste Cursor prompts, one per build phase
 ├── src/db/schema/             ← Drizzle schema draft matching DATA_MODEL.md
@@ -67,10 +68,11 @@ direct-deals/
 │   └── favicon.ico, icon.svg, apple-icon.png, opengraph-image.png, twitter-image.png
 ├── components/ui/             ← shadcn/ui primitives
 ├── public/                    ← deployable static files
-│   ├── brand/                 ← logo + banner copies for the app
+│   ├── brand/                 ← logo + banner + social post copies
 │   ├── icons/                 ← 32 / 192 / 512 PNG icons
 │   ├── favicon.ico, icon.svg, apple-icon.png
-│   └── og.png, twitter-image.png
+│   ├── og.png, twitter-image.png
+│   └── github-social.png      ← upload in GitHub Settings → Social preview
 └── scripts/generate-brand-assets.mjs  ← `pnpm assets:generate`
 ```
 
@@ -88,9 +90,10 @@ Placeholder brand mark (ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`). Final
 
 | Where | What lives there |
 |---|---|
-| `assets/` | **Source** SVGs (`logo-mark.svg`, `logo.svg`, `banner.svg`, `og-template.svg`) and `tokens.css`. Edit here. |
+| `assets/` | **Source** SVGs (`logo-mark.svg`, `logo.svg`, `banner.svg`, `og-template.svg`, `github-social.svg`, `social-*.svg`) and `tokens.css`. Edit here. |
 | `public/brand/` | Deployable logo + banner copies (`logo.svg` / `.png`, `logo-mark.svg`, `banner.svg` / `.png` / `.webp`). |
-| `public/` | Favicon, `icon.svg`, `apple-icon.png`, `og.png`, `twitter-image.png`, plus `public/icons/icon-{32,192,512}.png`. |
+| `public/brand/social/` | LinkedIn / feed posts: `linkedin-1200x627`, `square-1080`, `square-gatekeeper-1080` (SVG + PNG). |
+| `public/` | Favicon, `icon.svg`, `apple-icon.png`, `og.png`, `twitter-image.png`, `github-social.png`, plus `public/icons/icon-{32,192,512}.png`. |
 | `app/` | App Router metadata icons: `favicon.ico`, `icon.svg`, `apple-icon.png`, `opengraph-image.png`, `twitter-image.png` (wired in `app/layout.tsx`). |
 
 Regenerate rasters and copies from the SVGs:
@@ -98,6 +101,8 @@ Regenerate rasters and copies from the SVGs:
 ```bash
 pnpm assets:generate
 ```
+
+**GitHub social preview:** GitHub does not pick up `og.png` from the repo automatically. After merge, open **Settings → General → Social preview**, upload [`public/github-social.png`](public/github-social.png) (1280×640). Site Open Graph stays on `public/og.png` / `app/opengraph-image.png` (1200×630) for the deployed app.
 
 ## Stack (same as NextPart and Gatekeeper)
 
