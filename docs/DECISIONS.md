@@ -111,3 +111,10 @@ Template:
 - **Context:** Docs-only `main` could not deploy; Railway `web` GitHub source was disconnected after failed Railpack builds.
 - **Decision:** Scaffold Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + minimal shadcn button, Zod env helper, Vitest/Playwright/CI, and `railway.toml` with health check on `/api/health`. Keep existing schema drafts; add `drizzle-orm` so they typecheck, but leave drizzle-kit/client/migrations to Phase 1.
 - **Consequences:** `pnpm build` / `pnpm start` are deployable. Reconnect Railway GitHub source to `main` after this PR merges.
+
+## ADR-015: Brand graphic assets from doorway mark
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Scaffold shipped with the default Next.js favicon and empty `public/`. `assets/` had only a placeholder logo SVG and `tokens.css`.
+- **Decision:** Ship a coherent Direct Deals asset set from the existing doorway + accent-arrow mark (ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`): SVG sources in `assets/`, deployable copies in `public/` and App Router metadata files (`app/icon.svg`, `app/apple-icon.png`, `app/opengraph-image.png`, `app/twitter-image.png`, `app/favicon.ico`). Wire `metadataBase`, icons, Open Graph and Twitter cards in `app/layout.tsx`. Regenerate with `pnpm assets:generate`.
+- **Consequences:** Social previews and browser icons use product branding. Demo/creator pages must still avoid share cards that expose creator details (keep the generic product OG image for marketing only). Final name/logo after pilots may replace these files in place.
