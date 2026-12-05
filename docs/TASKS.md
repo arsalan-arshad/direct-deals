@@ -90,6 +90,13 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Keep agency email invites; seed scripts local/dev only
 - [x] Migration `0001_self_signup_onboarding` (`pending_review`, ownership fields, `users.disabled_at`)
 
+## Phase 6c: Admin panel
+
+- [x] `/admin` session role gate (platform admin / ADMIN_EMAILS); non-admins → 404
+- [x] Overview counts; Pages moderate (approve/reject/suspend/unpublish/verify); Users & agencies; Briefs; Demos create/rotate/consent/disable; Email log; Audit log
+- [x] Admin APIs: session-based; optional `ADMIN_TOKEN` bearer for scripts
+- [x] Page approved / rejected email templates (wired on moderate)
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges

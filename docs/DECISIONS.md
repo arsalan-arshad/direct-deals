@@ -231,6 +231,13 @@ Template:
 - **Decision:** Rebuild `/` per [SCREENS.md](SCREENS.md) S1: brand-first hero with full-bleed doorway mark (existing ink/accent/paper tokens), headline + support copy, CTAs, then a four-step How it works section. Wire **Syne** (display) + **Source Sans 3** (body) through `next/font` into `--dd-font-*` tokens (Inter was declared but never loaded). No demo links. Motion is CSS-only with `prefers-reduced-motion` respect.
 - **Consequences:** Visitors see the product path without logging in. Final brand fonts may change after pilots; keep token variables so a swap stays local.
 
+## ADR-031: Admin panel at `/admin` with session 404 gate
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Self sign-up creates `pending_review` pages that need human approval; ops also need users/briefs/demos/email/audit visibility without exposing admin existence.
+- **Decision:** `/admin/**` requires Auth.js session with `users.is_platform_admin` (from `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS`); unauthenticated → `/login?next=…`; non-admin → **404**. Domain services in `src/modules/admin/`. APIs accept the same session **or** optional `ADMIN_TOKEN` bearer for scripts; non-admins get 404 on new admin APIs. Approve/reject send page-approved / page-rejected emails (console mailer when Resend empty).
+- **Consequences:** No new required env vars beyond existing admin emails + optional `ADMIN_TOKEN`. Rescreen UI calls the dashboard rescreen route (Section 3).
+
 ## ADR-030: Self sign-up + onboarding (replace invite-only default)
 - **Date:** 5 Dec 2026
 - **Status:** accepted

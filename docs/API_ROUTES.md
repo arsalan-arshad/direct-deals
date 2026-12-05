@@ -142,6 +142,12 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
+| GET | `/admin…` | Platform admin session | Admin UI (Overview, Pages, Users, Briefs, Demos, Emails, Audit). Non-admins → **HTTP 404**. |
+| POST | `/api/admin/pages/[creatorId]` | Admin session **or** `ADMIN_TOKEN` | Moderate page: `approve` / `reject`(+reason email) / `suspend` / `unpublish` / `set_visibility` / `verify_ownership`. Non-admins → 404. |
+| PATCH | `/api/admin/users/[userId]` | Admin session **or** `ADMIN_TOKEN` | `{ isPlatformAdmin?, disabled? }` |
+| DELETE | `/api/admin/briefs/[id]` | Admin session **or** `ADMIN_TOKEN` | Delete brief (+ cascade). |
+| POST | `/api/admin/demos` | Admin session **or** `ADMIN_TOKEN` | Create `demo_private` page; returns raw `token` + `demoUrl` once. |
+| POST | `/api/admin/demos/[creatorId]/disable` | Admin session **or** `ADMIN_TOKEN` | Disable demo (draft + clear token). |
 | POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
 | POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
 | GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Open sign-up by default (`AUTH_INVITE_ONLY=false`). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |

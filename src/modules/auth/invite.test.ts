@@ -34,7 +34,7 @@ describe('canEmailSignIn', () => {
       select: vi.fn().mockReturnValue({
         from: vi.fn().mockReturnValue({
           where: vi.fn().mockReturnValue({
-            limit: vi.fn().mockResolvedValue([{ id: 'u1' }]),
+            limit: vi.fn().mockResolvedValue([{ id: 'u1', disabledAt: null }]),
           }),
         }),
       }),
@@ -45,6 +45,26 @@ describe('canEmailSignIn', () => {
       platformAdminEmails: new Set(),
     });
     expect(ok).toBe(true);
+  });
+
+  it('rejects disabled product users even when invite-only is off', async () => {
+    const db = {
+      select: vi.fn().mockReturnValue({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockReturnValue({
+            limit: vi.fn().mockResolvedValue([
+              { id: 'u1', disabledAt: new Date('2026-01-01T00:00:00Z') },
+            ]),
+          }),
+        }),
+      }),
+    } as never;
+
+    const ok = await canEmailSignIn(db, 'blocked@example.com', {
+      inviteOnly: false,
+      platformAdminEmails: new Set(),
+    });
+    expect(ok).toBe(false);
   });
 
   it('rejects unknown emails when invite-only', async () => {
