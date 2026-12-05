@@ -1,0 +1,276 @@
+/**
+ * Public Gatekeeper API: screenBrief(input, deps).
+ * Never sends email, never writes decisions or changes brief_status.
+ */
+import { createHash } from 'node:crypto';
+
+import { buildScreeningUserMessage } from './build-prompt';
+import { createMemoryScreeningCache, hashScreeningCacheKey } from './cache';
+import { runDeterministicChecks } from './deterministic/run-checks';
+import { createLlmClient } from './llm';
+import { correctionMessage, loadScreeningSystemPrompt } from './prompts/load';
+import {
+  screeningResultSchema,
+  zodErrorSummary,
+} from './schema';
+import { applyPostChecks, needsReviewFallback } from './scoring';
+import type {
+  ScreenBriefDeps,
+  ScreeningInput,
+  ScreeningOutcome,
+} from './types';
+import { DEFAULT_SCREENING_PROMPT_VERSION } from './version';
+
+export type { ScreeningInput, ScreeningOutcome, ScreenBriefDeps } from './types';
+export type { DeterministicChecks, Recommendation, ScreeningResult } from './types';
+export { createLlmClient, DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL } from './llm';
+export { createMemoryScreeningCache, hashScreeningCacheKey } from './cache';
+export { screeningResultSchema, BANDS } from './schema';
+export { applyPostChecks, needsReviewFallback } from './scoring';
+export { runDeterministicChecks } from './deterministic/run-checks';
+export { matchNoGoCategories } from './deterministic/no-go-match';
+export { checkBudgetFit } from './deterministic/budget-fit';
+export {
+  checkEmailDomainMatch,
+  checkFreeMail,
+  isFreeMailDomain,
+  registrableDomain,
+} from './deterministic/email-domain';
+export { checkWebsite, isBlockedIp } from './deterministic/website-check';
+export { DEFAULT_SCREENING_PROMPT_VERSION } from './version';
+
+export type ScreenBriefOptions = ScreenBriefDeps & {
+  /** Numeric budget bounds for deterministic budget_fit (not sent to LLM as numbers beyond floor). */
+  budgetRangeMaxMinor?: number | null;
+  budgetRangeCurrency?: string | null;
+};
+
+function parseJsonLoose(text: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    // Try to extract first JSON object.
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start >= 0 && end > start) {
+      return JSON.parse(text.slice(start, end + 1)) as unknown;
+    }
+    throw new Error('invalid_json');
+  }
+}
+
+function noopLogger() {
+  return {
+    info: () => undefined,
+    warn: () => undefined,
+  };
+}
+
+/**
+ * Screen a brand brief: deterministic checks → LLM → Zod → one correction → post-checks.
+ * On any LLM/schema failure: finalRecommendation = needs_review (never silently pass).
+ */
+export async function screenBrief(
+  input: ScreeningInput,
+  deps: ScreenBriefOptions,
+): Promise<ScreeningOutcome> {
+  const started = Date.now();
+  const promptVersion = deps.promptVersion ?? DEFAULT_SCREENING_PROMPT_VERSION;
+  const logger = deps.logger ?? noopLogger();
+  const cache = deps.cache;
+
+  const deterministic = await runDeterministicChecks(input, {
+    budgetRangeMaxMinor: deps.budgetRangeMaxMinor,
+    budgetRangeCurrency: deps.budgetRangeCurrency,
+    fetchWebsite: deps.fetchWebsite,
+    websiteCheckTimeoutMs: deps.websiteCheckTimeoutMs,
+  });
+
+  const userMessage = buildScreeningUserMessage(input, deterministic, promptVersion);
+  const cacheKey = hashScreeningCacheKey(userMessage, promptVersion);
+
+  if (cache) {
+    const hit = cache.get(cacheKey);
+    if (hit) {
+      logger.info('screening_cache_hit', {
+        promptVersion,
+        inputHash: cacheKey.slice(0, 12),
+      });
+      return { ...hit, cacheHit: true };
+    }
+  }
+
+  const system = loadScreeningSystemPrompt();
+  let provider: ScreeningOutcome['provider'] = 'none';
+  let model: string | null = null;
+  let schemaValid = false;
+  let error: string | null = null;
+  let adjusted = false;
+
+  // First LLM attempt
+  let llmResponse = await deps.llm.completeJson({ system, user: userMessage });
+  provider = llmResponse.provider;
+  model = llmResponse.ok ? llmResponse.model : llmResponse.model;
+
+  if (!llmResponse.ok) {
+    logger.warn('screening_llm_unavailable', {
+      error: llmResponse.error,
+      provider: llmResponse.provider,
+      inputHash: cacheKey.slice(0, 12),
+    });
+    const fallback = needsReviewFallback(deterministic, llmResponse.error);
+    const outcome: ScreeningOutcome = {
+      promptVersion,
+      provider,
+      model,
+      deterministic,
+      result: null,
+      finalScore: null,
+      finalRecommendation: 'needs_review',
+      finalSummary: fallback.summary,
+      schemaValid: false,
+      adjusted: false,
+      clarifyingQuestions: [],
+      latencyMs: Date.now() - started,
+      error: llmResponse.error,
+      cacheHit: false,
+    };
+    return outcome;
+  }
+
+  let parsed = screeningResultSchema.safeParse(parseJsonLoose(llmResponse.text));
+
+  if (!parsed.success) {
+    const correction = correctionMessage(zodErrorSummary(parsed.error));
+    llmResponse = await deps.llm.completeJson({
+      system,
+      user: userMessage,
+      correction,
+    });
+    provider = llmResponse.provider;
+    model = llmResponse.ok ? llmResponse.model : llmResponse.model;
+
+    if (!llmResponse.ok) {
+      error = llmResponse.error;
+      const fallback = needsReviewFallback(deterministic, error);
+      return {
+        promptVersion,
+        provider,
+        model,
+        deterministic,
+        result: null,
+        finalScore: null,
+        finalRecommendation: 'needs_review',
+        finalSummary: fallback.summary,
+        schemaValid: false,
+        adjusted: false,
+        clarifyingQuestions: [],
+        latencyMs: Date.now() - started,
+        error,
+        cacheHit: false,
+      };
+    }
+
+    parsed = screeningResultSchema.safeParse(parseJsonLoose(llmResponse.text));
+  }
+
+  if (!parsed.success) {
+    error = `schema_invalid:${zodErrorSummary(parsed.error)}`;
+    logger.warn('screening_schema_invalid', {
+      inputHash: cacheKey.slice(0, 12),
+      error,
+    });
+    const fallback = needsReviewFallback(deterministic, error);
+    return {
+      promptVersion,
+      provider,
+      model,
+      deterministic,
+      result: null,
+      finalScore: null,
+      finalRecommendation: 'needs_review',
+      finalSummary: fallback.summary,
+      schemaValid: false,
+      adjusted: false,
+      clarifyingQuestions: [],
+      latencyMs: Date.now() - started,
+      error,
+      cacheHit: false,
+    };
+  }
+
+  schemaValid = true;
+  const post = applyPostChecks(parsed.data, deterministic);
+  adjusted = post.adjusted;
+
+  let clarifyingQuestions = post.result.clarifying_questions;
+  if (!input.allowClarifyingQuestions) {
+    clarifyingQuestions = [];
+  } else {
+    clarifyingQuestions = clarifyingQuestions.slice(0, 2);
+  }
+
+  const outcome: ScreeningOutcome = {
+    promptVersion,
+    provider,
+    model,
+    deterministic,
+    result: { ...post.result, clarifying_questions: clarifyingQuestions },
+    finalScore: post.result.score,
+    finalRecommendation: post.result.recommendation,
+    finalSummary: post.result.summary,
+    schemaValid,
+    adjusted,
+    clarifyingQuestions,
+    latencyMs: Date.now() - started,
+    error: null,
+    cacheHit: false,
+  };
+
+  logger.info('screening_complete', {
+    promptVersion,
+    provider,
+    model,
+    schemaValid,
+    recommendation: outcome.finalRecommendation,
+    score: outcome.finalScore,
+    latencyMs: outcome.latencyMs,
+    inputHash: cacheKey.slice(0, 12),
+    // Never log brief text or emails — only a short hash of the cache key salt.
+    briefIdSalt: createHash('sha256').update(input.brief.brandName).digest('hex').slice(0, 8),
+  });
+
+  if (cache) {
+    cache.set(cacheKey, outcome);
+  }
+
+  return outcome;
+}
+
+/** Factory for default in-process LLM + memory cache (used by briefs orchestration). */
+export function createDefaultScreeningDeps(config: {
+  geminiApiKey: string;
+  geminiModel: string;
+  groqApiKey: string;
+  groqModel: string;
+  timeoutMs: number;
+  promptVersion?: string;
+  websiteCheckTimeoutMs?: number;
+}): ScreenBriefOptions {
+  return {
+    llm: createLlmClient({
+      geminiApiKey: config.geminiApiKey,
+      geminiModel: config.geminiModel,
+      groqApiKey: config.groqApiKey,
+      groqModel: config.groqModel,
+      timeoutMs: config.timeoutMs,
+    }),
+    cache: createMemoryScreeningCache(),
+    promptVersion: config.promptVersion,
+    websiteCheckTimeoutMs: config.websiteCheckTimeoutMs,
+    logger: {
+      info: (event, meta) => console.info(`[gatekeeper] ${event}`, meta ?? {}),
+      warn: (event, meta) => console.warn(`[gatekeeper] ${event}`, meta ?? {}),
+    },
+  };
+}

@@ -1,6 +1,6 @@
 /**
  * Create a brand brief after eligibility, validation, and rate limits.
- * Domain module: no Next.js imports. Screening is Phase 5.
+ * Domain module: no Next.js imports. Caller triggers Gatekeeper via runBriefScreening.
  */
 import { and, eq } from 'drizzle-orm';
 

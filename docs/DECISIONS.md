@@ -160,3 +160,10 @@ Template:
 - **Context:** Brands need to submit briefs without accounts; creators must not see brand contacts until Accept; screening (Phase 5) is separate from brief status.
 - **Decision:** Ship S4 form + Zod `briefSubmitSchema`, configurable `BUDGET_RANGE_OPTIONS`, honeypot `company`, Postgres `rate_limit_buckets` (IP/hour + email+creator/day), `POST /api/briefs` insert with SHA-256 `status_token_hash`, confirmation (S5) + `/brief-status/[token]` (S7) with brand-safe `under_review|accepted|declined` only. Email E2 via `Mailer` (console when `RESEND_API_KEY` empty; Resend HTTP when set) with idempotent `outbound_emails` claim. Leave `screening_state = pending` for Phase 5. DB failures on submit fail closed as `503 screening_unavailable`.
 - **Consequences:** Railway needs `HASH_PEPPER` + brief rate-limit env vars for production smoke; Resend remains optional until real email is wanted. No creator/agency contact leakage on form, confirmation, status page, or E2 body.
+
+## ADR-022: Phase 5 Gatekeeper — advise only, graceful without LLM keys
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Every brief needs a score/summary (or `needs_review`) before creators spend time; Gemini/Groq keys may be absent in CI/local; screening must never auto-accept/decline.
+- **Decision:** Implement `src/modules/gatekeeper/` (no Next.js): SSRF-safe deterministic checks → Gemini→Groq JSON LLM → Zod + one correction → post-checks (no-go cap, spam rules, band clamp). `POST /api/briefs` triggers `runBriefScreening` via Next.js `after()` so the brand gets 201 quickly. Empty LLM keys → `screening_state = needs_review` (never silently pass). Clarifying questions (≤2, first run): store hashed token, E3 email, `/clarify/[token]`, one re-screen. Eval fixtures ≥15 + `pnpm gatekeeper:eval` (offline stubs without keys).
+- **Consequences:** Railway Phase 5 checkpoint still needs `GEMINI_API_KEY` (+ optional `GROQ_API_KEY`) for live scores; app stays usable without them. Brief `status` remains human-only.

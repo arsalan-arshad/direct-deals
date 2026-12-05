@@ -21,3 +21,5 @@ export interface Mailer {
 }
 
 export const EMAIL_TYPE_BRAND_UNDER_REVIEW = 'brand_under_review' as const;
+export const EMAIL_TYPE_BRAND_CLARIFYING_QUESTIONS =
+  'brand_clarifying_questions' as const;

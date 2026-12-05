@@ -60,17 +60,17 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 5: Gatekeeper screening
 
-- [ ] Module skeleton `src/modules/gatekeeper/` (no Next.js imports)
-- [ ] Deterministic checks: website reachable/parked (SSRF-safe), email domain match, free-mail, no-go keywords, budget fit
-- [ ] LLM provider wrapper (Gemini → Groq failover, JSON mode, 8s timeout)
-- [ ] System prompt v1 + user template + correction message
-- [ ] Zod output schema + band/parts consistency checks
-- [ ] Post-checks: no-go cap, spam rules, clamp
-- [ ] Store `screening_runs`; update `latest_score`, `latest_summary`, `screening_state`
-- [ ] Clarifying questions: store ≤ 2, email E3, `/clarify/[token]` page, one re-screen
-- [ ] Fallback to `needs_review`
-- [ ] Eval fixtures (≥ 15 fictional cases) + eval script
-- [ ] Tests for deterministic checks, schema validation, post-checks
+- [x] Module skeleton `src/modules/gatekeeper/` (no Next.js imports)
+- [x] Deterministic checks: website reachable/parked (SSRF-safe), email domain match, free-mail, no-go keywords, budget fit
+- [x] LLM provider wrapper (Gemini → Groq failover, JSON mode, 8s timeout)
+- [x] System prompt v1 + user template + correction message
+- [x] Zod output schema + band/parts consistency checks
+- [x] Post-checks: no-go cap, spam rules, clamp
+- [x] Store `screening_runs`; update `latest_score`, `latest_summary`, `screening_state`
+- [x] Clarifying questions: store ≤ 2, email E3, `/clarify/[token]` page, one re-screen
+- [x] Fallback to `needs_review`
+- [x] Eval fixtures (≥ 15 fictional cases) + eval script
+- [x] Tests for deterministic checks, schema validation, post-checks
 
 ## Phase 6: Auth
 
