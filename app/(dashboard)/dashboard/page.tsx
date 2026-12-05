@@ -4,9 +4,14 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 
 import { BriefsFilters } from '@/components/dashboard/briefs-filters';
+import {
+  PendingAgencyInvites,
+  type PendingAgencyInvite,
+} from '@/components/dashboard/pending-agency-invites';
 import { ScoreChip } from '@/components/dashboard/score-chip';
 import { Button } from '@/components/ui/button';
 import { getDb } from '@/src/db/client';
+import { listPendingCreatorInvites } from '@/src/modules/agencies';
 import {
   briefsListQuerySchema,
   listDashboardBriefs,
@@ -67,14 +72,17 @@ export default async function DashboardPage({
   let creators: Array<{ id: string; displayName: string; handle: string }> =
     [];
   let editableCreators: EditableCreator[] = [];
+  let pendingInvites: PendingAgencyInvite[] = [];
+  const isAgencyMember = Boolean(roles && roles.agencyMemberships.length > 0);
 
   if (roles && process.env.DATABASE_URL) {
     try {
       const db = getDb();
-      const [list, filterCreators, editable] = await Promise.all([
+      const [list, filterCreators, editable, invites] = await Promise.all([
         listDashboardBriefs({ db, roles, query }),
         listFilterCreators({ db, roles }),
         listEditableCreators({ db, roles }),
+        listPendingCreatorInvites({ db, roles }),
       ]);
       if (list.ok) {
         items = list.items;
@@ -82,6 +90,7 @@ export default async function DashboardPage({
       }
       creators = filterCreators;
       editableCreators = editable;
+      pendingInvites = invites;
     } catch {
       items = [];
     }
@@ -101,16 +110,26 @@ export default async function DashboardPage({
             Signed in as {session.email}
           </p>
         </div>
-        <form
-          action={async () => {
-            'use server';
-            await signOut({ redirectTo: '/login' });
-          }}
-        >
-          <Button type="submit" variant="outline" size="sm">
-            Sign out
-          </Button>
-        </form>
+        <div className="flex flex-wrap items-center gap-3">
+          {isAgencyMember ? (
+            <Link
+              href="/dashboard/agency"
+              className="text-sm text-[var(--dd-color-accent)] underline"
+            >
+              Agency overview
+            </Link>
+          ) : null}
+          <form
+            action={async () => {
+              'use server';
+              await signOut({ redirectTo: '/login' });
+            }}
+          >
+            <Button type="submit" variant="outline" size="sm">
+              Sign out
+            </Button>
+          </form>
+        </div>
       </header>
 
       {!roles ? (
@@ -122,6 +141,8 @@ export default async function DashboardPage({
         </section>
       ) : (
         <>
+          <PendingAgencyInvites invites={pendingInvites} />
+
           {editableCreators.length > 0 ? (
             <section className="mt-8">
               <h2 className="text-sm font-semibold tracking-wide text-[var(--dd-color-ink)] uppercase">

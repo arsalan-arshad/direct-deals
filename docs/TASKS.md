@@ -101,13 +101,13 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 9: Agency mode
 
-- [ ] Agency + members + roles
-- [ ] Roster: invite/link creators, creator accepts
-- [ ] Agency overview (S12)
-- [ ] Agency inbox across roster
-- [ ] Approval setting per creator (creator / agency / either)
-- [ ] "Managed by {Agency}" badge
-- [ ] Tests: agency permissions
+- [x] Agency + members + roles
+- [x] Roster: invite/link creators, creator accepts
+- [x] Agency overview (S12)
+- [x] Agency inbox across roster
+- [x] Approval setting per creator (creator / agency / either)
+- [x] "Managed by {Agency}" badge
+- [x] Tests: agency permissions
 
 ## Phase 10: Hardening and deploy prep
 
