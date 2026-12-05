@@ -18,9 +18,14 @@ describe('readReturningCount', () => {
   });
 });
 
-describe('consumeRateLimit (integration when DATABASE_URL set)', () => {
+/**
+ * Optional live-DB check. CI runs `pnpm test` before migrate, so this must
+ * not run merely because DATABASE_URL is set. Opt in with RUN_DB_INTEGRATION=1
+ * after `pnpm db:migrate`.
+ */
+describe('consumeRateLimit (opt-in DB integration)', () => {
   it('accepts ISO-bound timestamps without throwing', async () => {
-    if (!process.env.DATABASE_URL) {
+    if (process.env.RUN_DB_INTEGRATION !== '1' || !process.env.DATABASE_URL) {
       return;
     }
     const { createDb } = await import('@/src/db/client');
