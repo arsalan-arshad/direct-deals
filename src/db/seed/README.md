@@ -20,7 +20,7 @@ Keywords are screening hints only. A keyword match sets `no_go_match = fail` for
 
 ## 2. Fictional dev data (safe for tests)
 
-- Agency: **"Sample Talent"** (fictional)
+- Agency: **"Sample Talent"** (fictional) with admin `sam@sample-talent.example` and member `alex@example.com`
 - Creator: **"Alex Sample"** `@alexsample`, `visibility = live`, fictional stats with clear fictional labels, example packages:
   - "1 Reel + 3 Stories" (display: Request a quote)
   - "Event hosting" (display: Request a quote)

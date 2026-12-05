@@ -145,6 +145,11 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | `not_found` | 404 | Resource missing, or hidden demo |
 | `already_decided` | 409 | Brief already accepted/declined |
 | `already_answered` | 409 | Clarification already submitted |
+| `already_member` | 409 | User already on the agency team |
+| `already_linked` | 409 | Creator already on this agency roster |
+| `active_elsewhere` | 409 | Creator already has an active agency link |
+| `last_admin` | 409 | Cannot remove the last agency admin |
+| `invalid_transition` | 409 | Roster status change not allowed |
 | `token_expired` | 410 | Token expired |
 | `rate_limited` | 429 | Too many requests |
 | `screening_unavailable` | 503 | Both LLM providers failed (only for manual rescreen) |

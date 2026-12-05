@@ -15,6 +15,7 @@ import { createDb } from '../client';
 import {
   agencies,
   agencyCreators,
+  agencyMembers,
   briefs,
   creatorNoGoCategories,
   creatorStats,
@@ -124,6 +125,39 @@ async function seed() {
         set: { name: 'Alex Sample' },
       })
       .returning();
+
+    // Fictional agency admin (invite-only sign-in for local agency mode).
+    const [samAdmin] = await db
+      .insert(users)
+      .values({
+        email: 'sam@sample-talent.example',
+        name: 'Sam Admin',
+        isPlatformAdmin: false,
+      })
+      .onConflictDoUpdate({
+        target: users.email,
+        set: { name: 'Sam Admin' },
+      })
+      .returning();
+
+    await db
+      .insert(agencyMembers)
+      .values({
+        agencyId: sampleAgency.id,
+        userId: samAdmin.id,
+        role: 'admin',
+      })
+      .onConflictDoNothing();
+
+    // Optional: Alex also on Sample Talent team as member (dual role demo).
+    await db
+      .insert(agencyMembers)
+      .values({
+        agencyId: sampleAgency.id,
+        userId: alexUser.id,
+        role: 'member',
+      })
+      .onConflictDoNothing();
 
     // --- @alexsample (live fictional) ---
     const [alex] = await db

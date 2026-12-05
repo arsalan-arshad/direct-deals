@@ -9,6 +9,8 @@ export {
   EMAIL_TYPE_INTRO_ACCEPTED_CREATOR,
   EMAIL_TYPE_BRAND_DECLINED,
   EMAIL_TYPE_STATS_REMINDER,
+  EMAIL_TYPE_AGENCY_INVITE,
+  EMAIL_TYPE_CREATOR_LINK_INVITE,
 } from './types';
 export { createMailer } from './create-mailer';
 export { createConsoleMailer } from './console-mailer';
@@ -82,3 +84,9 @@ export {
   statsReminderText,
   type StatsReminderParams,
 } from './templates/stats-reminder';
+export {
+  agencyInviteHtml,
+  agencyInviteSubject,
+  agencyInviteText,
+  type AgencyInviteParams,
+} from './templates/agency-invite';
