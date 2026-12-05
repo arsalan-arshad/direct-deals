@@ -74,7 +74,7 @@ Rules:
 - Stats with no confirmed value show **"Not visible"**, never 0 or a guess.
 - "Last updated" = the most recent `stat_updated_at` across platforms; per-platform dates on hover/tap.
 - The "Managed by {Agency}" badge links to the agency website only if the agency set one.
-- Selecting a package on this page pre-fills the package in the brief form.
+- Selecting a package on this page pre-fills the package in the brief form (`/@handle/brief?package={id}`). Soft navigation between packages (or Send a brief → Select) must update the Package field — do not rely on a one-time uncontrolled `defaultValue`.
 - Empty sections are hidden (no "0 past brands").
 
 ## S3. Demo / mockup page `/demo/[slug]?t=…`

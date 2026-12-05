@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -19,7 +20,7 @@ export type BriefFormProps = {
   agencyName: string | null;
   packages: BriefFormPackage[];
   budgetRanges: BudgetRangeOption[];
-  /** Pre-selected package id from `?package=`. */
+  /** Pre-selected package id from `?package=` (server). Soft-nav also reads the query client-side. */
   initialPackageId: string | null;
 };
 
@@ -31,6 +32,16 @@ type ConfirmationState = {
   statusToken: string;
 };
 
+function resolvePackageValue(
+  candidate: string | null | undefined,
+  packages: BriefFormPackage[],
+): string {
+  if (candidate && packages.some((pkg) => pkg.id === candidate)) {
+    return candidate;
+  }
+  return 'not_sure';
+}
+
 export function BriefForm({
   handle,
   displayName,
@@ -39,10 +50,25 @@ export function BriefForm({
   budgetRanges,
   initialPackageId,
 }: BriefFormProps) {
+  const searchParams = useSearchParams();
+  // Prefer live query on soft-nav; fall back to SSR prop (docs/SCREENS.md S2 → S4).
+  const packageFromQuery = searchParams.get('package');
+  const resolvedPackageValue = resolvePackageValue(
+    packageFromQuery ?? initialPackageId,
+    packages,
+  );
+
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<ConfirmationState | null>(null);
+  const [packageValue, setPackageValue] = useState(resolvedPackageValue);
+  const [seenPackageValue, setSeenPackageValue] = useState(resolvedPackageValue);
+  // Adjust during render when ?package= (or SSR initial) changes — remount-safe soft-nav.
+  if (resolvedPackageValue !== seenPackageValue) {
+    setSeenPackageValue(resolvedPackageValue);
+    setPackageValue(resolvedPackageValue);
+  }
 
   const consentLabel = agencyName
     ? `I agree my details are shared with ${displayName} and ${agencyName} if the brief is accepted.`
@@ -268,11 +294,8 @@ export function BriefForm({
           id="packageId"
           name="packageId"
           className={fieldClass}
-          defaultValue={
-            initialPackageId && packages.some((p) => p.id === initialPackageId)
-              ? initialPackageId
-              : 'not_sure'
-          }
+          value={packageValue}
+          onChange={(event) => setPackageValue(event.target.value)}
         >
           <option value="not_sure">Not sure</option>
           {packages.map((pkg) => (

@@ -210,3 +210,10 @@ Template:
 - **Decision:** App-wide security headers via `next.config.ts` (`CSP` with PostHog allowlist, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`, nosniff, Permissions-Policy). `POST /api/webhooks/resend` verifies Svix signatures with `RESEND_WEBHOOK_SECRET` (`whsec_…` from Resend; empty → `503 webhook_not_configured`) and writes peppered hashes to `email_suppressions`. Console mailer masks recipients. Privacy findings in [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md); deploy checklist in [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md) (deploy only when Arsalan asks). CI adds Postgres service, migrate+seed, generates `AUTH_SECRET` with openssl per run, and runs Playwright (happy path + demo + a11y + headers).
 - **Consequences:** Railway checkpoint 10 still needs Arsalan to paste `RESEND_WEBHOOK_SECRET`, `ADMIN_TOKEN`, and point the Resend webhook URL at production. No secrets committed; no real email from agents/CI.
 
+## ADR-028: Package Select soft-nav pre-select on brief form
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Public page Select links correctly append `?package={uuid}`, and hard loads pre-select. Soft navigation (Send a brief → back → Select, or Select package A → back → Select package B) left the Package `<select>` stuck on the first mount because it used uncontrolled `defaultValue`.
+- **Decision:** Brief form Package field is controlled; value resolves from `useSearchParams().get('package')` with SSR `initialPackageId` fallback; `Suspense` wraps the form; remount `key` follows the SSR package id. E2E asserts the soft-nav handoff.
+- **Consequences:** CTA → brief form matches [SCREENS.md](SCREENS.md) S2→S4 on both hard and soft navigation. No routing change to `/@handle` rewrites.
+
