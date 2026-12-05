@@ -7,7 +7,7 @@ How Direct Deals applies Drizzle migrations on Railway. Companion: project-store
 | Environment | Migrate | Seed |
 |---|---|---|
 | Local Docker / VM Postgres | `pnpm db:migrate` | `pnpm db:seed` (fictional + private Book Erin demo) |
-| Railway `web` (production) | **Yes** — `releaseCommand` in [`railway.toml`](../railway.toml) | **No** — do not seed official-looking demo data on production |
+| Railway `web` (production) | **Yes** — `releaseCommand` in [`railway.toml`](../railway.toml) | **Not** `pnpm db:seed` — never Book Erin / official-looking demos. Optional: `pnpm db:seed:alexsample` (fictional live `@alexsample` only) after Arsalan’s explicit approval |
 
 `releaseCommand = "pnpm db:migrate"` runs once per deploy before `pnpm start`, using the service `DATABASE_URL`.
 
@@ -40,6 +40,20 @@ railway run --service web pnpm db:migrate
 
 This uses `web`'s `DATABASE_URL` as the process env. Still **do not** run `pnpm db:seed` against production.
 
+### Optional: fictional `@alexsample` only (approved one-shot)
+
+When Arsalan has approved a production public-page smoke handle, seed **only** shared no-go categories + live fictional `@alexsample` (no Book Erin, no `@jordandemo`, no briefs):
+
+```bash
+# Private Postgres is not reachable from outside Railway. Prefer an SSH tunnel:
+railway connect Postgres --tunnel-only -P 15432
+# In another shell, point DATABASE_URL at 127.0.0.1:15432 (rewrite host/port only;
+# never commit or paste the password), then:
+pnpm db:seed:alexsample
+```
+
+If `railway run --service web …` works from inside Railway’s network, that path is fine too — still use `db:seed:alexsample`, never `db:seed`.
+
 ## Auth required for CLI
 
 `railway whoami` must succeed. If you see `Unauthorized. Please login with railway login`:
@@ -60,5 +74,6 @@ Agents must not invent tokens or paste real `DATABASE_URL` values into git or ch
 ## After migrate
 
 - Next deploy of `web` will also run migrate via `releaseCommand`.
-- Keep Book Erin (and any real-person pages) `demo_private` with `briefs_enabled = false` until recorded consent.
-- Local seed may print a one-time demo URL to the console; that raw token is not committed.
+- Keep Book Erin (and any real-person pages) `demo_private` with `briefs_enabled = false` until recorded consent. Do not create those rows on production.
+- Local `pnpm db:seed` may print a one-time demo URL to the console; that raw token is not committed.
+- `pnpm db:seed:alexsample` is the only production-oriented seed path; it never creates Book Erin.

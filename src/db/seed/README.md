@@ -1,8 +1,13 @@
 # Seed plan
 
-Implemented by [`seed.ts`](./seed.ts). Run locally with `pnpm db:seed` (requires migrated `DATABASE_URL`). Follow [`docs/DEMO_PAGES.md`](../../../docs/DEMO_PAGES.md) and [`context/creator-research.md`](../../../context/creator-research.md).
+Implemented by [`seed.ts`](./seed.ts) (local/dev) and [`seed-fictional-alexsample.ts`](./seed-fictional-alexsample.ts) (fictional-only `@alexsample`). Run with a migrated `DATABASE_URL`. Follow [`docs/DEMO_PAGES.md`](../../../docs/DEMO_PAGES.md) and [`context/creator-research.md`](../../../context/creator-research.md).
 
-**Do not** run this against Railway production — it seeds a private Book Erin demo and fictional briefs that must not look official on the live site.
+| Script | Command | Contents |
+|---|---|---|
+| Local/dev | `pnpm db:seed` | No-go categories, fictional `@alexsample`, `@jordandemo`, Book Erin `demo_private`, fictional briefs |
+| Fictional live only | `pnpm db:seed:alexsample` | No-go categories + live fictional `@alexsample` only (Sample Talent badge, packages, stats, past brands, public no-go) |
+
+**Do not** run `pnpm db:seed` against Railway production — it seeds a private Book Erin demo and fictional briefs that must not look official on the live site. Production public smoke may use `pnpm db:seed:alexsample` **only** after Arsalan’s explicit approval (see [`docs/RAILWAY_MIGRATE.md`](../../../docs/RAILWAY_MIGRATE.md)).
 
 ## 1. Shared no-go categories (starter list)
 
