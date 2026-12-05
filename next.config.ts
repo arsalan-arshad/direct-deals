@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Playwright and local tooling often use 127.0.0.1 while `next dev` binds localhost.
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
   turbopack: {
     rules: {
       '*.css': {
