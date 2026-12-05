@@ -129,7 +129,7 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 |---|---|---|---|
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
-| POST | `/api/webhooks/resend` | Resend signature | Bounces/complaints → `email_suppressions` |
+| POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
 | POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
 | POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
 | GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |
@@ -140,6 +140,7 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 |---|---|---|
 | `validation_error` | 400 | Zod failed |
 | `unauthenticated` | 401 | No session |
+| `invalid_signature` | 401 | Resend webhook signature missing/invalid |
 | `forbidden` | 403 | Not allowed for this resource |
 | `briefs_disabled` | 403 | Page does not accept briefs (demo or turned off) |
 | `not_found` | 404 | Resource missing, or hidden demo |
@@ -152,4 +153,6 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | `invalid_transition` | 409 | Roster status change not allowed |
 | `token_expired` | 410 | Token expired |
 | `rate_limited` | 429 | Too many requests |
-| `screening_unavailable` | 503 | Both LLM providers failed (only for manual rescreen) |
+| `screening_unavailable` | 503 | Both LLM providers failed (only for manual rescreen) / DB unavailable |
+| `webhook_not_configured` | 503 | `RESEND_WEBHOOK_SECRET` empty |
+| `auth_not_configured` | 503 | Auth.js missing `AUTH_SECRET` / `DATABASE_URL` |

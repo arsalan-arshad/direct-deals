@@ -90,3 +90,13 @@ export {
   agencyInviteText,
   type AgencyInviteParams,
 } from './templates/agency-invite';
+export {
+  suppressionIntentsFromResendEvent,
+  type SuppressionIntent,
+  type SuppressionReason,
+} from './resend-webhook';
+export {
+  applyEmailSuppression,
+  applyEmailSuppressions,
+  type ApplySuppressionResult,
+} from './apply-suppression';

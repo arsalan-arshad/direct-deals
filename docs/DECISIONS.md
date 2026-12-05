@@ -195,3 +195,11 @@ Template:
 - **Context:** Agency-first pilots need one login to cover a roster, shared briefs inbox, per-creator `approval_mode`, and the public “Managed by” badge (already rendered when `show_managed_by_badge` + active link).
 - **Decision:** Implement `src/modules/agencies/` (no Next.js) + `/dashboard/agency` (S12) + API_ROUTES §6. Agency admin invites members (creates invite-only product `users` row + `agency_members`) and links creators by handle (`agency_creators` starts `invited`; creator owner Accept/Decline on `/dashboard`; platform admin may `activateImmediately`). Shared inbox reuses Phase 7 `/dashboard` with creator filter. Approval / `agency_can_edit` / badge toggles via PATCH. E10 templates for member + creator-link invites; console mailer when `RESEND_API_KEY` empty. Seed Sample Talent with fictional admin `sam@sample-talent.example`.
 - **Consequences:** One agency session covers roster + inbox with correct decision rights. Railway checkpoint 9: invite/seed a fictional agency; permission tests green in CI. No invented secrets.
+
+## ADR-027: Phase 10 hardening — headers, Resend webhooks, privacy + E2E in CI
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** MVP needs pilot-ready hardening: abuse-resistant headers, bounce/complaint suppressions, documented privacy pass, and an end-to-end path under CI without inventing production secrets or sending real outreach.
+- **Decision:** App-wide security headers via `next.config.ts` (`CSP` with PostHog allowlist, `frame-ancestors 'none'`, `Referrer-Policy: strict-origin-when-cross-origin`, nosniff, Permissions-Policy). `POST /api/webhooks/resend` verifies Svix signatures with `RESEND_WEBHOOK_SECRET` (`whsec_…` from Resend; empty → `503 webhook_not_configured`) and writes peppered hashes to `email_suppressions`. Console mailer masks recipients. Privacy findings in [PRIVACY_REVIEW.md](PRIVACY_REVIEW.md); deploy checklist in [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md) (deploy only when Arsalan asks). CI adds Postgres service, migrate+seed, generates `AUTH_SECRET` with openssl per run, and runs Playwright (happy path + demo + a11y + headers).
+- **Consequences:** Railway checkpoint 10 still needs Arsalan to paste `RESEND_WEBHOOK_SECRET`, `ADMIN_TOKEN`, and point the Resend webhook URL at production. No secrets committed; no real email from agents/CI.
+

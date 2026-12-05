@@ -1,5 +1,7 @@
 import type { NextConfig } from 'next';
 
+import { appSecurityHeaders } from './src/server/security-headers';
+
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
@@ -14,10 +16,16 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // Demo/mockup privacy headers (docs/DEMO_PAGES.md). Also set in proxy.ts;
-  // next.config reinforces Cache-Control which the framework may otherwise trim.
+  // App-wide security headers (Phase 10) + demo/mockup privacy (docs/DEMO_PAGES.md).
+  // Demo X-Robots-Tag / Cache-Control also set in proxy.ts; next.config reinforces
+  // Cache-Control which the framework may otherwise trim.
   async headers() {
+    const security = appSecurityHeaders();
     return [
+      {
+        source: '/:path*',
+        headers: security,
+      },
       {
         source: '/demo/:path*',
         headers: [

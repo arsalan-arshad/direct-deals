@@ -1,18 +1,20 @@
 /**
- * Dev/agent mailer: log type-safe fields without dumping full PII bodies to structured logs.
- * Still prints subject + to for local debugging (EMAILS.md: console when RESEND_API_KEY empty).
+ * Dev/agent mailer: log without plain-text recipient addresses (emails.mdc / EMAILS.md).
+ * Console when RESEND_API_KEY empty — never treat as production delivery.
  */
+import { maskEmail } from './mask-email';
 import type { Mailer, SendEmailInput, SendEmailResult } from './types';
 
 export function createConsoleMailer(): Mailer {
   return {
     async send(input: SendEmailInput): Promise<SendEmailResult> {
-      // Console path for local/dev — never treat as production delivery.
       console.info('[email:console]', {
-        to: input.to,
+        toMasked: maskEmail(input.to),
         subject: input.subject,
         textLength: input.text.length,
       });
+      // Body may contain fictional pilot emails in local/dev; keep for debugging
+      // but never ship this path in production with real recipients.
       console.info('[email:console:text]\n' + input.text);
       return { ok: true, providerMessageId: null };
     },

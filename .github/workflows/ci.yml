@@ -9,7 +9,31 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: direct_deals
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d direct_deals"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/direct_deals
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      AUTH_URL: http://localhost:3000
+      AUTH_INVITE_ONLY: 'true'
+      # CI-only secrets generated in a step below — never commit real values.
+      HASH_PEPPER: ci-hash-pepper-not-for-production
+
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +57,28 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Generate CI auth secret
+        run: echo "AUTH_SECRET=$(openssl rand -base64 32)" >> "$GITHUB_ENV"
+
+      - name: Migrate and seed
+        run: |
+          pnpm db:migrate
+          pnpm db:seed
+
       - name: Build
         run: pnpm build
         env:
           NEXT_PUBLIC_APP_URL: http://localhost:3000
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E
+        run: pnpm test:e2e
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/direct_deals
+          AUTH_SECRET: ${{ env.AUTH_SECRET }}
+          AUTH_URL: http://localhost:3000
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          HASH_PEPPER: ci-hash-pepper-not-for-production
+          # Leave RESEND_WEBHOOK_SECRET empty: webhook route must fail closed.

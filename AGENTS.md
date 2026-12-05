@@ -141,6 +141,9 @@ docs/  context/  assets/  prompts/  .cursor/rules/
 | [docs/DEMO_PAGES.md](docs/DEMO_PAGES.md) | Demo/mockup feature and "Book Erin" rules |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Decision log (ADRs) |
 | [docs/TASKS.md](docs/TASKS.md) | Build checklist |
+| [docs/PRIVACY_REVIEW.md](docs/PRIVACY_REVIEW.md) | Phase 10 privacy pass (logs, emails, AI, analytics) |
+| [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md) | Apply Drizzle migrations on Railway |
+| [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md) | Deploy checklist (deploy only when Arsalan asks) |
 | [context/creator-research.md](context/creator-research.md) | Research notes and seed guidance |
 | [context/glossary.md](context/glossary.md) | Terms |
 | [src/db/README.md](src/db/README.md) | Schema draft notes |
