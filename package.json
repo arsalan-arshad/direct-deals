@@ -20,7 +20,8 @@
     "db:generate": "echo 'Phase 1: drizzle-kit generate not wired yet'",
     "db:migrate": "echo 'Phase 1: drizzle-kit migrate not wired yet'",
     "db:studio": "echo 'Phase 1: drizzle-kit studio not wired yet'",
-    "db:seed": "echo 'Phase 1: seed not wired yet'"
+    "db:seed": "echo 'Phase 1: seed not wired yet'",
+    "assets:generate": "node scripts/generate-brand-assets.mjs"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
@@ -44,7 +45,8 @@
     "prettier": "^3.6.2",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.4"
+    "vitest": "^3.2.4",
+    "to-ico": "1.1.2"
   },
   "packageManager": "pnpm@12.26.0"
 }

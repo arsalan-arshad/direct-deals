@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals mark</title>
+  <desc id="desc">Rounded doorway with an accent arrow passing through — brands reach creators directly.</desc>
+  <rect width="512" height="512" rx="112" fill="#1F2A44"/>
+  <path d="M168 128h112c44.183 0 80 35.817 80 80v176c0 44.183-35.817 80-80 80H168V128z" fill="#F6F4EF"/>
+  <path d="M214 256h168m-48-48 48 48-48 48" fill="none" stroke="#E8743B" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

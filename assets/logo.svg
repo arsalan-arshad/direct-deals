@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="128" viewBox="0 0 640 128" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals</title>
+  <desc id="desc">Direct Deals wordmark with doorway mark and accent arrow.</desc>
+  <rect x="0" y="8" width="112" height="112" rx="28" fill="#1F2A44"/>
+  <path d="M36 32h28c12.15 0 22 9.85 22 22v44c0 12.15-9.85 22-22 22H36V32z" fill="#F6F4EF"/>
+  <path d="M50 64h44m-14-14 14 14-14 14" fill="none" stroke="#E8743B" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#1F2A44" transform="translate(140 34)">
+    <text x="0" y="48" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="56" font-weight="700" letter-spacing="-0.02em">Direct</text>
+  </g>
+  <g fill="#E8743B" transform="translate(328 34)">
+    <text x="0" y="48" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="56" font-weight="600" letter-spacing="-0.02em">Deals</text>
+  </g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" role="img" aria-labelledby="title desc">
+  <title id="title">Direct Deals banner</title>
+  <desc id="desc">Hero-ready banner with doorway mark, product name, and short tagline on paper background.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F6F4EF"/>
+      <stop offset="55%" stop-color="#F6F4EF"/>
+      <stop offset="100%" stop-color="#EDE8DF"/>
+    </linearGradient>
+    <linearGradient id="wash" x1="0.2" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E8743B" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#E8743B" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="480" fill="url(#bg)"/>
+  <rect width="1600" height="480" fill="url(#wash)"/>
+  <g opacity="0.08" transform="translate(1080 40)">
+    <rect width="360" height="400" rx="72" fill="#1F2A44"/>
+    <path d="M110 70h140c44 0 80 36 80 80v180c0 44-36 80-80 80H110V70z" fill="#F6F4EF"/>
+  </g>
+  <rect x="96" y="144" width="192" height="192" rx="48" fill="#1F2A44"/>
+  <path d="M156 184h56c20.987 0 38 17.013 38 38v76c0 20.987-17.013 38-38 38h-56V184z" fill="#F6F4EF"/>
+  <path d="M180 240h76m-24-24 24 24-24 24" fill="none" stroke="#E8743B" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="336" y="236" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="72" font-weight="700" fill="#1F2A44" letter-spacing="-0.03em">Direct <tspan fill="#E8743B" font-weight="600">Deals</tspan></text>
+  <text x="336" y="298" font-family="Inter, 'Helvetica Neue', Arial, system-ui, sans-serif" font-size="28" font-weight="500" fill="#3B4766">Brands send briefs. Gatekeeper screens. Agencies approve.</text>
+</svg>
