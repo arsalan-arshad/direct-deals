@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { getDb } from '@/src/db/client';
 import { rotateDemoToken } from '@/src/modules/demo';
-import { requireAdminToken } from '@/src/server/admin-auth';
+import { requirePlatformAdmin } from '@/src/server/admin-auth';
 import { jsonError } from '@/src/server/api-error';
 
 type RouteContext = { params: Promise<{ creatorId: string }> };
@@ -12,10 +12,11 @@ const creatorIdSchema = z.string().uuid();
 
 /**
  * POST /api/admin/demo/[creatorId]/rotate-token
- * Platform admin (ADMIN_TOKEN until Auth.js Phase 6). Returns the new raw token once.
+ * Platform admin: ADMIN_TOKEN bearer or Auth.js session with is_platform_admin.
+ * Returns the new raw token once.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const auth = requireAdminToken(request);
+  const auth = await requirePlatformAdmin(request);
   if (!auth.ok) {
     return jsonError(
       auth.code === 'forbidden' ? 403 : 401,
@@ -34,7 +35,9 @@ export async function POST(request: Request, context: RouteContext) {
     return jsonError(503, 'screening_unavailable', 'Database is not configured.');
   }
 
-  const result = await rotateDemoToken(getDb(), idParsed.data, { userId: null });
+  const result = await rotateDemoToken(getDb(), idParsed.data, {
+    userId: auth.productUserId,
+  });
   if (!result.ok) {
     if (result.code === 'not_found') {
       return jsonError(404, 'not_found', 'Creator not found.');

@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
@@ -12,7 +14,9 @@ export default function Home() {
           Brands send deal briefs to creators. Gatekeeper screens every brief. Agencies approve.
         </p>
         <p className="mt-8 text-sm text-[var(--dd-color-muted)]">
-          App scaffold is live. Product routes land next.
+          <Link href="/login" className="underline-offset-2 hover:underline">
+            Creator / agency sign in
+          </Link>
         </p>
       </div>
     </main>

@@ -74,10 +74,10 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 6: Auth
 
-- [ ] Auth.js v5 + Drizzle adapter + Resend magic link (E1)
-- [ ] Invite-only sign-in for pilots
-- [ ] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
-- [ ] Protect `/dashboard/**`
+- [x] Auth.js v5 + Drizzle adapter + Resend magic link (E1)
+- [x] Invite-only sign-in for pilots
+- [x] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
+- [x] Protect `/dashboard/**`
 
 ## Phase 7: Dashboard and decisions
 

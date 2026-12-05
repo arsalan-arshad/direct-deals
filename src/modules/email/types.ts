@@ -20,6 +20,7 @@ export interface Mailer {
   send(input: SendEmailInput): Promise<SendEmailResult>;
 }
 
+export const EMAIL_TYPE_AUTH_MAGIC_LINK = 'auth_magic_link' as const;
 export const EMAIL_TYPE_BRAND_UNDER_REVIEW = 'brand_under_review' as const;
 export const EMAIL_TYPE_BRAND_CLARIFYING_QUESTIONS =
   'brand_clarifying_questions' as const;

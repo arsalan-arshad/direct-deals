@@ -129,8 +129,9 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend signature | Bounces/complaints → `email_suppressions` |
-| POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` (Phase 6: platform-admin session) | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
-| POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` (Phase 6: platform-admin session) | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
+| POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
+| POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
+| GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |
 
 ## 8. Common error codes
 
