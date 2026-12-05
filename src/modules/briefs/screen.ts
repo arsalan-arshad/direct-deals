@@ -31,6 +31,7 @@ import {
   generateClarifyToken,
   hashClarifyToken,
 } from './clarify-tokens';
+import { notifyCreatorAgencyNewBrief } from './notify-after-screen';
 import { consumeRateLimit } from './rate-limit';
 
 export type RunScreeningConfig = {
@@ -382,6 +383,28 @@ export async function runBriefScreening(
       score: outcome.finalScore,
     },
   });
+
+  // E4/E5 when screening finished (or needs_review) — not while awaiting answers.
+  if (
+    config.mailer &&
+    config.appOrigin &&
+    config.pepper !== undefined &&
+    (screeningState === 'screened' || screeningState === 'needs_review')
+  ) {
+    try {
+      await notifyCreatorAgencyNewBrief({
+        db,
+        mailer: config.mailer,
+        pepper: config.pepper,
+        appOrigin: config.appOrigin,
+        briefId,
+        screeningState,
+        outcome,
+      });
+    } catch {
+      console.info('[email:e4e5]', { briefId, error: 'send_failed' });
+    }
+  }
 
   return { ok: true, outcome, screeningState, clarifyToken };
 }

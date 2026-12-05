@@ -18,6 +18,14 @@ export type DashboardSession = {
   roles: ResolvedRoles | null;
 };
 
+export type DashboardApiSession = {
+  authUserId: string;
+  email: string;
+  productUserId: string;
+  isPlatformAdmin: boolean;
+  roles: ResolvedRoles;
+};
+
 /**
  * Require a signed-in session for `/dashboard/**`. Redirects to login when missing.
  */
@@ -46,6 +54,43 @@ export async function requireDashboardSession(): Promise<DashboardSession> {
     email,
     productUserId,
     isPlatformAdmin: session.isPlatformAdmin ?? roles?.isPlatformAdmin ?? false,
+    roles,
+  };
+}
+
+/**
+ * API variant: returns null when unauthenticated / missing product roles
+ * so route handlers can respond with JSON errors.
+ */
+export async function requireDashboardApiSession(): Promise<
+  DashboardApiSession | { error: 'unauthenticated' | 'forbidden' }
+> {
+  if (!isAuthConfigured()) {
+    return { error: 'unauthenticated' };
+  }
+
+  const session = await auth();
+  const authUserId = session?.user?.id;
+  const email = session?.user?.email;
+  if (!authUserId || !email) {
+    return { error: 'unauthenticated' };
+  }
+
+  const productUserId = session.productUserId ?? null;
+  if (!productUserId) {
+    return { error: 'forbidden' };
+  }
+
+  const roles = await resolveRolesForProductUser(getDb(), productUserId);
+  if (!roles) {
+    return { error: 'forbidden' };
+  }
+
+  return {
+    authUserId,
+    email,
+    productUserId,
+    isPlatformAdmin: session.isPlatformAdmin ?? roles.isPlatformAdmin,
     roles,
   };
 }

@@ -1,7 +1,18 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { connection } from 'next/server';
+import { Suspense } from 'react';
 
+import { BriefsFilters } from '@/components/dashboard/briefs-filters';
+import { ScoreChip } from '@/components/dashboard/score-chip';
 import { Button } from '@/components/ui/button';
+import { getDb } from '@/src/db/client';
+import {
+  briefsListQuerySchema,
+  listDashboardBriefs,
+  listFilterCreators,
+  type DashboardBriefListItem,
+} from '@/src/modules/briefs';
 import { signOut } from '@/src/server/auth';
 import { requireDashboardSession } from '@/src/server/require-session';
 
@@ -9,14 +20,65 @@ import { requireDashboardSession } from '@/src/server/require-session';
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: 'Dashboard',
+  title: 'Briefs',
   robots: { index: false, follow: false },
 };
 
-export default async function DashboardPage() {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+function statusLabel(status: string): string {
+  switch (status) {
+    case 'new':
+      return 'New';
+    case 'accepted':
+      return 'Accepted';
+    case 'declined':
+      return 'Declined';
+    default:
+      return status;
+  }
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   await connection();
   const session = await requireDashboardSession();
   const roles = session.roles;
+
+  const raw = await searchParams;
+  const parsed = briefsListQuerySchema.safeParse({
+    status: typeof raw.status === 'string' ? raw.status : undefined,
+    creatorId: typeof raw.creatorId === 'string' ? raw.creatorId : undefined,
+    sort: typeof raw.sort === 'string' ? raw.sort : undefined,
+  });
+  const query = parsed.success
+    ? parsed.data
+    : briefsListQuerySchema.parse({});
+
+  let items: DashboardBriefListItem[] = [];
+  let showCreatorFilter = false;
+  let creators: Array<{ id: string; displayName: string; handle: string }> =
+    [];
+
+  if (roles && process.env.DATABASE_URL) {
+    try {
+      const db = getDb();
+      const [list, filterCreators] = await Promise.all([
+        listDashboardBriefs({ db, roles, query }),
+        listFilterCreators({ db, roles }),
+      ]);
+      if (list.ok) {
+        items = list.items;
+        showCreatorFilter = list.showCreatorFilter;
+      }
+      creators = filterCreators;
+    } catch {
+      items = [];
+    }
+  }
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
@@ -44,17 +106,68 @@ export default async function DashboardPage() {
         </form>
       </header>
 
-      <section className="mt-10 rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-5 py-6">
-        <h2 className="text-lg font-semibold text-[var(--dd-color-ink)]">Inbox coming next</h2>
-        <p className="mt-2 text-sm leading-relaxed text-[var(--dd-color-ink-soft)]">
-          Auth is live. The briefs list, Accept / Decline, and contact sharing land in Phase 7.
-        </p>
-        <ul className="mt-4 space-y-1 text-sm text-[var(--dd-color-muted)]">
-          <li>Platform admin: {session.isPlatformAdmin ? 'yes' : 'no'}</li>
-          <li>Owned creators: {roles?.ownedCreatorIds.length ?? 0}</li>
-          <li>Agency memberships: {roles?.agencyMemberships.length ?? 0}</li>
-        </ul>
-      </section>
+      {!roles ? (
+        <section className="mt-10 rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-5 py-6">
+          <p className="text-sm text-[var(--dd-color-ink-soft)]">
+            Your account is signed in but not linked to a creator or agency yet.
+            Ask the platform admin to invite you.
+          </p>
+        </section>
+      ) : (
+        <>
+          <Suspense fallback={null}>
+            <BriefsFilters
+              showCreatorFilter={showCreatorFilter}
+              creators={creators}
+            />
+          </Suspense>
+
+          <ul className="mt-6 space-y-3">
+            {items.length === 0 ? (
+              <li className="rounded-[var(--dd-radius-md)] border border-dashed border-[var(--dd-color-border)] px-5 py-8 text-center text-sm text-[var(--dd-color-ink-soft)]">
+                No briefs match these filters.
+              </li>
+            ) : (
+              items.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    href={`/dashboard/briefs/${item.id}`}
+                    className="block rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-5 py-4 transition-colors hover:border-[var(--dd-color-accent)]"
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="font-semibold text-[var(--dd-color-ink)]">
+                        {item.brandName}
+                      </p>
+                      <p className="text-sm text-[var(--dd-color-muted)]">
+                        {item.packageTitle ?? 'Not sure'} ·{' '}
+                        {item.budgetRangeLabel}
+                      </p>
+                    </div>
+                    <div className="mt-2">
+                      <ScoreChip
+                        score={item.latestScore}
+                        band={item.scoreBand}
+                        summary={item.latestSummary}
+                      />
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-sm text-[var(--dd-color-ink-soft)]">
+                      <span>Status: {statusLabel(item.status)}</span>
+                      {item.screeningBadge ? (
+                        <span>· {item.screeningBadge.label}</span>
+                      ) : null}
+                      {showCreatorFilter ? (
+                        <span>
+                          · {item.creatorDisplayName} (@{item.creatorHandle})
+                        </span>
+                      ) : null}
+                    </div>
+                  </Link>
+                </li>
+              ))
+            )}
+          </ul>
+        </>
+      )}
     </main>
   );
 }
