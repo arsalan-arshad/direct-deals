@@ -49,14 +49,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 4: Brand brief form
 
-- [ ] Form UI (S4) with Zod validation
-- [ ] Package pre-select from public page
-- [ ] Configurable budget range labels
-- [ ] Consent checkbox
-- [ ] `POST /api/briefs`: honeypot, rate limit, demo/briefs-disabled check
-- [ ] Status token generation (hashed storage)
-- [ ] Confirmation screen (S5) + brand status page (S7)
-- [ ] Email E2 "under review"
+- [x] Form UI (S4) with Zod validation
+- [x] Package pre-select from public page
+- [x] Configurable budget range labels
+- [x] Consent checkbox
+- [x] `POST /api/briefs`: honeypot, rate limit, demo/briefs-disabled check
+- [x] Status token generation (hashed storage)
+- [x] Confirmation screen (S5) + brand status page (S7)
+- [x] Email E2 "under review"
 
 ## Phase 5: Gatekeeper screening
 

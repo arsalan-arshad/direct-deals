@@ -60,6 +60,14 @@ test.describe('demo / mockup pages', () => {
     const res = await request.post('/api/briefs', {
       data: {
         creatorHandle: 'jordandemo',
+        brandName: 'Example Brand',
+        brandWebsiteUrl: 'https://brand.example',
+        contactName: 'Sam',
+        contactEmail: 'sam@brand.example',
+        packageId: null,
+        campaignFlexible: false,
+        budgetRange: 'prefer_not_to_say',
+        consentShareContact: true,
         company: '',
       },
     });
