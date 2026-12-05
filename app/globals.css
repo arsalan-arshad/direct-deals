@@ -52,3 +52,96 @@ body {
   outline: 2px solid var(--dd-color-accent);
   outline-offset: 2px;
 }
+
+/* Home landing: atmosphere + entrance motion (respect reduced motion). */
+.dd-home-atmosphere {
+  background:
+    radial-gradient(ellipse 70% 55% at 12% 18%, rgb(232 116 59 / 0.14), transparent 58%),
+    radial-gradient(ellipse 55% 45% at 78% 88%, rgb(31 42 68 / 0.08), transparent 60%),
+    linear-gradient(165deg, #f8f5ef 0%, var(--dd-color-paper) 42%, #ebe6dc 100%);
+}
+
+.dd-home-doorway-wash {
+  background:
+    linear-gradient(105deg, transparent 0%, rgb(31 42 68 / 0.04) 18%, var(--dd-color-ink) 48%),
+    var(--dd-color-ink);
+}
+
+@media (max-width: 639px) {
+  .dd-home-doorway-wash {
+    background:
+      linear-gradient(180deg, transparent 0%, rgb(31 42 68 / 0.35) 38%, var(--dd-color-ink) 62%),
+      var(--dd-color-ink);
+    opacity: 0.92;
+  }
+}
+
+@keyframes dd-home-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(0.85rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dd-home-arrow-nudge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(0.45rem);
+  }
+}
+
+@keyframes dd-home-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+.dd-home-fade {
+  animation: dd-home-fade-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.dd-home-fade-delay-1 {
+  animation-delay: 0.1s;
+}
+
+.dd-home-fade-delay-2 {
+  animation-delay: 0.2s;
+}
+
+.dd-home-fade-delay-3 {
+  animation-delay: 0.3s;
+}
+
+.dd-home-arrow {
+  animation: dd-home-arrow-nudge 2.8s ease-in-out infinite;
+}
+
+.dd-home-mark-glow {
+  animation: dd-home-glow 4.5s ease-in-out infinite;
+}
+
+.dd-home-step {
+  animation: dd-home-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dd-home-fade,
+  .dd-home-step,
+  .dd-home-arrow,
+  .dd-home-mark-glow {
+    animation: none;
+  }
+}

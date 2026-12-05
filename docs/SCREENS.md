@@ -8,19 +8,23 @@ Legend: `[Button]` · `( )` optional · `{dynamic}`
 
 ## S1. Landing page `/`
 
-Simple one-screen marketing page.
+Marketing page: brand-first hero + how-it-works. First viewport is one composition (Direct Deals name, one headline, one support line, CTAs, full-bleed doorway mark). Steps sit below.
 
 ```text
 ┌───────────────────────────────────────┐
 │ [logo] Direct Deals          [Sign in] │
 │                                       │
-│  Brand deals, straight to creators.   │
+│  Direct Deals          ║ doorway mark │
+│  Brand deals, straight ║ (full-bleed  │
+│  to creators.          ║  ink plane)  │
 │  Screened by Gatekeeper.              │
 │  Approved by you and your agency.     │
 │                                       │
-│  [See how it works]   [Sign in]       │
-│                                       │
-│  1. Your brand page                   │
+│  [See how it works]                   │
+│  [Creator / agency sign in]           │
+├───────────────────────────────────────┤
+│  How it works                         │
+│  1. Creator public page               │
 │  2. Brands send a brief               │
 │  3. Gatekeeper screens it             │
 │  4. You or your agency decide         │
@@ -28,6 +32,8 @@ Simple one-screen marketing page.
 ```
 
 - No demo links on the landing page.
+- Typography: Syne (display) + Source Sans 3 (body) via `next/font`; colours stay on `assets/tokens.css`.
+- Hero keeps the wordmark fully on the paper side on desktop; mobile hero is ink with paper text.
 
 ## S2. Public creator page `/@handle`
 
