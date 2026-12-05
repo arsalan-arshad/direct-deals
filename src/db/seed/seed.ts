@@ -16,10 +16,12 @@ import {
   agencies,
   agencyCreators,
   briefs,
+  creatorNoGoCategories,
   creatorStats,
   creators,
   noGoCategories,
   packages,
+  pastBrands,
   screeningRuns,
   users,
 } from '../schema';
@@ -177,7 +179,7 @@ async function seed() {
       ])
       .onConflictDoNothing();
 
-    // Packages for Alex (idempotent by wiping then re-inserting for this creator)
+    // Packages for Alex (idempotent: insert only when none exist)
     const existingAlexPackages = await db
       .select({ id: packages.id })
       .from(packages)
@@ -188,7 +190,8 @@ async function seed() {
           creatorId: alex.id,
           title: '1 Reel + 3 Stories',
           description: 'Fictional package for seed briefs.',
-          displayMode: 'request_quote',
+          displayMode: 'starting_from',
+          startingFromLabel: 'AUD 1,500',
           sortOrder: 0,
         },
         {
@@ -204,6 +207,57 @@ async function seed() {
           description: 'Fictional longer retainer package.',
           displayMode: 'request_quote',
           sortOrder: 2,
+        },
+      ]);
+    }
+
+    // Past brands + public no-go (fictional; hide-empty sections exercise on public page)
+    const existingAlexBrands = await db
+      .select({ id: pastBrands.id })
+      .from(pastBrands)
+      .where(eq(pastBrands.creatorId, alex.id));
+    if (existingAlexBrands.length === 0) {
+      await db.insert(pastBrands).values([
+        {
+          creatorId: alex.id,
+          name: 'Example Tea Co',
+          linkUrl: 'https://tea.example',
+          sortOrder: 0,
+        },
+        {
+          creatorId: alex.id,
+          name: 'Harbour Swim Co',
+          linkUrl: 'https://harbourswim.example',
+          sortOrder: 1,
+        },
+      ]);
+    }
+
+    const alcohol = await db
+      .select({ id: noGoCategories.id })
+      .from(noGoCategories)
+      .where(eq(noGoCategories.slug, 'alcohol'))
+      .limit(1);
+    const gambling = await db
+      .select({ id: noGoCategories.id })
+      .from(noGoCategories)
+      .where(eq(noGoCategories.slug, 'gambling'))
+      .limit(1);
+    const existingAlexNoGo = await db
+      .select({ id: creatorNoGoCategories.id })
+      .from(creatorNoGoCategories)
+      .where(eq(creatorNoGoCategories.creatorId, alex.id));
+    if (existingAlexNoGo.length === 0 && alcohol[0] && gambling[0]) {
+      await db.insert(creatorNoGoCategories).values([
+        {
+          creatorId: alex.id,
+          categoryId: alcohol[0].id,
+          isPublic: true,
+        },
+        {
+          creatorId: alex.id,
+          categoryId: gambling[0].id,
+          isPublic: true,
         },
       ]);
     }

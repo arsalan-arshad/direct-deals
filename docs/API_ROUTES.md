@@ -11,7 +11,7 @@ Conventions:
 
 ## 1. Routing for `/@handle`
 
-Instagram-style `/@handle` URLs: add `middleware.ts` that rewrites `/@handle` → `/handle` (internal route folder `app/[handle]`) and `/@handle/brief` → `/handle/brief`. Reject handles without `@` at the root unless they are reserved app routes. Reserved handles: see [DATA_MODEL.md](DATA_MODEL.md) §3.4.
+Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to middleware) rewrites `/@handle` → `/handle` (internal route folder `app/[handle]`) and `/@handle/brief` → `/handle/brief`. Reject handles without `@` at the root unless they are reserved app routes. The proxy also checks that the creator is `live` or `unlisted` so draft / `demo_private` / unknown handles return **HTTP 404** before the page shell streams. Reserved handles: see [DATA_MODEL.md](DATA_MODEL.md) §3.4.
 
 ## 2. Public pages
 

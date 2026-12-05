@@ -139,3 +139,10 @@ Template:
 - **Context:** Schema drafts existed; Phase 1 needs real migrations, seed for local/dev, and a safe way to migrate Railway Postgres without laptop-only steps or inventing secrets.
 - **Decision:** Wire `drizzle-kit` (`db:generate` / `db:migrate` / `db:studio`) + `tsx` seed. Commit SQL under `src/db/migrations/`. Set Railway `releaseCommand = "pnpm db:migrate"` so each `web` deploy applies migrations via the private `DATABASE_URL`. Never run production seed that makes Book Erin look official; keep demos `demo_private` / briefs disabled. Document one-shot `railway run --service web pnpm db:migrate` and CLI auth in [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md).
 - **Consequences:** Local Postgres proves migrate+seed; Railway migrate is gated on CLI/`RAILWAY_TOKEN` or the next successful deploy after merge.
+
+## ADR-019: Phase 2 public creator page via proxy rewrite
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Brands need Instagram-style `/@handle` URLs; App Router folders cannot start with `@`. Next.js 16 deprecates `middleware.ts` in favour of Node.js `proxy.ts`. Cache Components can stream a static shell as HTTP 200 before a page-level `notFound()`, which is wrong for draft/demo/unknown handles.
+- **Decision:** Use `proxy.ts` to rewrite `/@handle` → `app/[handle]` (and `/brief`), reject bare `/{handle}` without `@` (unless reserved), and **check `live`/`unlisted` in the proxy** so non-public handles get a hard HTTP 404 before streaming. Domain loader `getPublicCreatorPageByHandle` remains the page data source. `unlisted` sets `robots: noindex`. Brief CTA links to a Phase 2 stub; full form is Phase 4. Shared renderer in `components/creator-page/` for Phase 3 demo reuse.
+- **Consequences:** Seeded `@alexsample` is the local smoke handle. Production public smoke needs migrate (+ optional non-demo seed) on Railway.
