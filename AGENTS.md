@@ -79,6 +79,7 @@ pnpm db:generate             # drizzle-kit generate migration from schema
 pnpm db:migrate              # apply migrations (also Railway web releaseCommand)
 pnpm db:studio               # drizzle studio
 pnpm db:seed                 # local/dev only: fictional + no-go + Book Erin demo
+pnpm db:seed:alexsample      # fictional live @alexsample only (prod OK only with Arsalan approval)
 ```
 
 Railway migrate docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md). Never seed production with official-looking demo data.

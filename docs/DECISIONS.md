@@ -168,6 +168,13 @@ Template:
 - **Decision:** Implement `src/modules/gatekeeper/` (no Next.js): SSRF-safe deterministic checks → Gemini→Groq JSON LLM → Zod + one correction → post-checks (no-go cap, spam rules, band clamp). `POST /api/briefs` triggers `runBriefScreening` via Next.js `after()` so the brand gets 201 quickly. Empty LLM keys → `screening_state = needs_review` (never silently pass). Clarifying questions (≤2, first run): store hashed token, E3 email, `/clarify/[token]`, one re-screen. Eval fixtures ≥15 + `pnpm gatekeeper:eval` (offline stubs without keys).
 - **Consequences:** Railway Phase 5 checkpoint still needs `GEMINI_API_KEY` (+ optional `GROQ_API_KEY`) for live scores; app stays usable without them. Brief `status` remains human-only.
 
+## ADR-023: Production fictional seed is `@alexsample` only
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Public smoke of `/@handle` on Railway needs a live creator row, but `pnpm db:seed` also creates Book Erin / `@jordandemo` and must not run against production.
+- **Decision:** Add `pnpm db:seed:alexsample` (`src/db/seed/seed-fictional-alexsample.ts`) that upserts shared no-go categories and fictional live `@alexsample` (Sample Talent, packages, fictional stats, past brands, public no-go) and **never** inserts Book Erin, Atarimae, `@jordandemo`, or seed briefs. Run against Railway Postgres only with Arsalan’s explicit approval, typically via SSH tunnel to private Postgres (`railway connect Postgres --tunnel-only`).
+- **Consequences:** Production can smoke https://deals.arsalandev.studio/@alexsample without official-looking demo rows. Full local seed remains `pnpm db:seed`.
+
 ## ADR-023: Phase 6 Auth.js magic links — invite-only, fail closed without secrets
 - **Date:** 5 Dec 2026
 - **Status:** accepted
