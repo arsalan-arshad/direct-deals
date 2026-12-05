@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
+import { Suspense } from 'react';
 
 import { BriefForm } from '@/components/briefs/brief-form';
 import { getDb } from '@/src/db/client';
@@ -54,18 +55,32 @@ export default async function BriefFormPage({ params, searchParams }: PageProps)
       <h1 className="mt-4 font-[family-name:var(--dd-font-display)] text-2xl font-bold tracking-tight text-[var(--dd-color-ink)]">
         Send a brief to {page.displayName}
       </h1>
-      <BriefForm
-        handle={page.handle}
-        displayName={page.displayName}
-        agencyName={page.managedBy?.name ?? null}
-        packages={page.packages.map((p) => ({
-          id: p.id,
-          title: p.title,
-          priceLabel: p.priceLabel,
-        }))}
-        budgetRanges={[...BUDGET_RANGE_OPTIONS]}
-        initialPackageId={initialPackageId}
-      />
+      {/*
+        Suspense: BriefForm reads useSearchParams so soft-nav Select → form
+        keeps the chosen package (docs/SCREENS.md S2 → S4). Key remounts when
+        the SSR ?package= value changes.
+      */}
+      <Suspense
+        fallback={
+          <p className="mt-8 text-sm text-[var(--dd-color-muted)]" role="status">
+            Loading brief form…
+          </p>
+        }
+      >
+        <BriefForm
+          key={initialPackageId ?? 'not_sure'}
+          handle={page.handle}
+          displayName={page.displayName}
+          agencyName={page.managedBy?.name ?? null}
+          packages={page.packages.map((p) => ({
+            id: p.id,
+            title: p.title,
+            priceLabel: p.priceLabel,
+          }))}
+          budgetRanges={[...BUDGET_RANGE_OPTIONS]}
+          initialPackageId={initialPackageId}
+        />
+      </Suspense>
     </main>
   );
 }

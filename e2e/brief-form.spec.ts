@@ -1,24 +1,55 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('brand brief form', () => {
-  test('form page renders for live creator with package pre-select', async ({ page }) => {
+  test('Select on public page pre-selects package (soft-nav handoff)', async ({ page }) => {
     const probe = await page.request.get('/@alexsample');
     if (probe.status() === 404) {
       test.skip();
     }
 
     await page.goto('/@alexsample');
-    const packageLink = page.getByRole('link', { name: /1 Reel \+ 3 Stories/i }).first();
-    // Package cards may link via Select — fall back to CTA.
-    if (await packageLink.count()) {
-      // Prefer package-aware brief link from public page CTA area.
-    }
+    await expect(page.getByRole('heading', { name: /Alex Sample/i })).toBeVisible();
 
-    await page.goto('/@alexsample/brief');
+    // First: generic CTA → "Not sure"
+    await page.getByRole('link', { name: /^Send a brief$/i }).first().click();
+    await expect(page).toHaveURL(/\/@alexsample\/brief$/);
+    await expect(page.locator('#packageId')).toHaveValue('not_sure');
+
+    // Back, then Select a specific package → that package id in the query + select
+    await page.getByRole('link', { name: /Back to Alex Sample/i }).click();
+    await expect(page).toHaveURL(/\/@alexsample$/);
+
+    const selectLinks = page.getByRole('link', { name: /^Select$/i });
+    const selectCount = await selectLinks.count();
+    expect(selectCount).toBeGreaterThan(0);
+
+    const firstSelect = selectLinks.first();
+    const href = await firstSelect.getAttribute('href');
+    expect(href).toMatch(/\/@alexsample\/brief\?package=/);
+    const packageId = new URL(href!, 'http://localhost').searchParams.get('package');
+    expect(packageId).toBeTruthy();
+
+    await firstSelect.click();
+    await expect(page).toHaveURL(new RegExp(`/@alexsample/brief\\?package=${packageId}`));
     await expect(page.getByRole('heading', { name: /Send a brief to Alex Sample/i })).toBeVisible();
-    await expect(page.getByLabel(/Brand name/i)).toBeVisible();
-    await expect(page.getByLabel(/Budget range/i)).toBeVisible();
-    await expect(page.getByRole('button', { name: /Submit brief/i })).toBeVisible();
+    await expect(page.locator('#packageId')).toHaveValue(packageId!);
+
+    // Soft-nav to a different package must update the select (sticky defaultValue bug).
+    await page.getByRole('link', { name: /Back to Alex Sample/i }).click();
+    await expect(page).toHaveURL(/\/@alexsample$/);
+
+    if (selectCount < 2) {
+      return;
+    }
+    const secondSelect = page.getByRole('link', { name: /^Select$/i }).nth(1);
+    const href2 = await secondSelect.getAttribute('href');
+    const packageId2 = new URL(href2!, 'http://localhost').searchParams.get('package');
+    expect(packageId2).toBeTruthy();
+    expect(packageId2).not.toBe(packageId);
+
+    await secondSelect.click();
+    await expect(page).toHaveURL(new RegExp(`/@alexsample/brief\\?package=${packageId2}`));
+    await expect(page.locator('#packageId')).toHaveValue(packageId2!);
   });
 
   test('submit → confirmation → status page (no creator contact leakage)', async ({
