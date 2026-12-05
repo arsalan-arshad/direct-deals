@@ -118,3 +118,10 @@ Template:
 - **Context:** Scaffold shipped with the default Next.js favicon and empty `public/`. `assets/` had only a placeholder logo SVG and `tokens.css`.
 - **Decision:** Ship a coherent Direct Deals asset set from the existing doorway + accent-arrow mark (ink `#1F2A44`, accent `#E8743B`, paper `#F6F4EF`): SVG sources in `assets/`, deployable copies in `public/` and App Router metadata files (`app/icon.svg`, `app/apple-icon.png`, `app/opengraph-image.png`, `app/twitter-image.png`, `app/favicon.ico`). Wire `metadataBase`, icons, Open Graph and Twitter cards in `app/layout.tsx`. Regenerate with `pnpm assets:generate`.
 - **Consequences:** Social previews and browser icons use product branding. Demo/creator pages must still avoid share cards that expose creator details (keep the generic product OG image for marketing only). Final name/logo after pilots may replace these files in place.
+
+## ADR-016: PostHog for minimal pageview analytics
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Need basic product analytics on Railway without building an analytics product. Must not leak brief/PII into events.
+- **Decision:** Use PostHog Cloud via `posthog-js` (`instrumentation-client.ts`) and optional `posthog-node` helper (`src/server/posthog.ts`). Env: `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST`. Keys optional — empty disables. Session replay off by default; no emails/names/brief text in properties.
+- **Consequences:** Arsalan creates a PostHog project and pastes keys into Railway. Pageviews work once keys are set; custom funnel events stay out of MVP unless added deliberately later.

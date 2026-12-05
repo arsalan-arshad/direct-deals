@@ -8,6 +8,10 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   NEXT_PUBLIC_APP_URL: z.string().url().default('http://localhost:3000'),
 
+  // Optional: empty disables client/server PostHog helpers.
+  NEXT_PUBLIC_POSTHOG_KEY: z.string().optional().default(''),
+  NEXT_PUBLIC_POSTHOG_HOST: z.string().optional().default('https://us.i.posthog.com'),
+
   DATABASE_URL: z.string().min(1).optional(),
 
   AUTH_SECRET: z.string().min(1).optional(),
