@@ -32,9 +32,9 @@
   --dd-demo-banner-fg: #7a4b00;
   --dd-demo-banner-border: #f0c36d;
 
-  /* Typography */
-  --dd-font-sans: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --dd-font-display: "Inter", "Helvetica Neue", Arial, system-ui, sans-serif;
+  /* Typography — next/font sets --font-dd-sans / --font-dd-display on <html> */
+  --dd-font-sans: var(--font-dd-sans), "Source Sans 3", "Helvetica Neue", Arial, system-ui, sans-serif;
+  --dd-font-display: var(--font-dd-display), Syne, "Helvetica Neue", Arial, system-ui, sans-serif;
   --dd-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --dd-text-xs: 0.75rem;

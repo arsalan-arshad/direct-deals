@@ -217,3 +217,10 @@ Template:
 - **Decision:** Brief form Package field is controlled; value resolves from `useSearchParams().get('package')` with SSR `initialPackageId` fallback; `Suspense` wraps the form; remount `key` follows the SSR package id. E2E asserts the soft-nav handoff.
 - **Consequences:** CTA → brief form matches [SCREENS.md](SCREENS.md) S2→S4 on both hard and soft navigation. No routing change to `/@handle` rewrites.
 
+## ADR-029: Landing `/` explains the product flow
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** The Phase 0 home page only showed a short tagline; first-time visitors could not tell what Direct Deals is (public creator pages, brand briefs, Gatekeeper, creator/agency decision).
+- **Decision:** Rebuild `/` per [SCREENS.md](SCREENS.md) S1: brand-first hero with full-bleed doorway mark (existing ink/accent/paper tokens), headline + support copy, CTAs, then a four-step How it works section. Wire **Syne** (display) + **Source Sans 3** (body) through `next/font` into `--dd-font-*` tokens (Inter was declared but never loaded). No demo links. Motion is CSS-only with `prefers-reduced-motion` respect.
+- **Consequences:** Visitors see the product path without logging in. Final brand fonts may change after pilots; keep token variables so a swap stays local.
+

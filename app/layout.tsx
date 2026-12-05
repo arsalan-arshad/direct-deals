@@ -1,11 +1,24 @@
 import type { Metadata, Viewport } from 'next';
+import { Source_Sans_3, Syne } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+
+const fontSans = Source_Sans_3({
+  subsets: ['latin'],
+  variable: '--font-dd-sans',
+  display: 'swap',
+});
+
+const fontDisplay = Syne({
+  subsets: ['latin'],
+  variable: '--font-dd-display',
+  display: 'swap',
+});
 
 const siteUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://deals.arsalandev.studio';
 const siteName = 'Direct Deals';
 const description =
-  'Brands send deal briefs to creators. Gatekeeper screens every brief. Agencies approve.';
+  'Brands send deal briefs to creators. Gatekeeper screens every brief. Creators and agencies decide.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -73,8 +86,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className="h-full antialiased">
-      <body className="min-h-full flex flex-col font-sans">
+    <html lang="en" className={`h-full antialiased ${fontSans.variable} ${fontDisplay.variable}`}>
+      <body className="flex min-h-full flex-col font-sans">
         <a href="#main-content" className="dd-skip-link">
           Skip to main content
         </a>
