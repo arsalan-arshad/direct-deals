@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { after, NextResponse } from 'next/server';
 
 import { getDb } from '@/src/db/client';
 import {
@@ -7,6 +7,7 @@ import {
   briefSubmitSchema,
   consumeRateLimit,
   hashWithPepper,
+  runBriefScreening,
   submitBrief,
 } from '@/src/modules/briefs';
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
@@ -16,8 +17,8 @@ import { getEnv } from '@/src/server/env';
 import { getRequestIp } from '@/src/server/request-ip';
 
 /**
- * POST /api/briefs — brand brief submit (API_ROUTES §3, Phase 4).
- * Screening trigger is Phase 5; status stays `new` / screening `pending`.
+ * POST /api/briefs — brand brief submit (API_ROUTES §3).
+ * Responds 201 quickly; Gatekeeper screening runs in `after()` (Phase 5).
  * DB failures fail closed as 503 (never 500).
  */
 export async function POST(request: Request) {
@@ -30,7 +31,6 @@ export async function POST(request: Request) {
 
   const parsed = briefSubmitSchema.safeParse(body);
   if (!parsed.success) {
-    // Honeypot short-circuit even on partial bodies: if company is non-empty, fake OK.
     if (
       body &&
       typeof body === 'object' &&
@@ -66,7 +66,6 @@ export async function POST(request: Request) {
     return jsonError(503, 'screening_unavailable', 'Brief eligibility check unavailable.');
   }
 
-  // Rate limits before insert (hashed IP + email/creator).
   const rawIp = getRequestIp(request);
   const ipHash = rawIp
     ? hashWithPepper(rawIp, env.HASH_PEPPER)
@@ -83,8 +82,6 @@ export async function POST(request: Request) {
       return jsonError(429, 'rate_limited', 'Too many requests. Try again later.');
     }
 
-    // Need creator id for email/creator bucket — eligibility inside submit, but rate limit needs id.
-    // Use page load: if no public page, still run submit for consistent 404/403 codes.
     if (page) {
       const emailLimit = await consumeRateLimit(db, {
         bucketKey: briefEmailCreatorBucketKey(emailHash, page.id),
@@ -131,7 +128,6 @@ export async function POST(request: Request) {
     emailReplyTo: env.EMAIL_REPLY_TO,
   });
 
-  // Idempotent E2 — failures logged by status only; brand still gets 201 + status token.
   try {
     const emailResult = await sendBrandUnderReview({
       db,
@@ -151,6 +147,33 @@ export async function POST(request: Request) {
   } catch {
     console.info('[email:e2]', { briefId: result.briefId, error: 'send_failed' });
   }
+
+  const briefId = result.briefId;
+  after(async () => {
+    try {
+      await runBriefScreening({
+        db: getDb(),
+        briefId,
+        llmConfig: {
+          geminiApiKey: env.GEMINI_API_KEY,
+          geminiModel: env.GEMINI_MODEL,
+          groqApiKey: env.GROQ_API_KEY,
+          groqModel: env.GROQ_MODEL,
+          timeoutMs: env.LLM_TIMEOUT_MS,
+          promptVersion: env.SCREENING_PROMPT_VERSION,
+          websiteCheckTimeoutMs: env.WEBSITE_CHECK_TIMEOUT_MS,
+          dailyLimitPerCreator: env.GATEKEEPER_DAILY_LIMIT_PER_CREATOR,
+        },
+        mailer,
+        pepper: env.HASH_PEPPER,
+        appOrigin: origin,
+        allowClarifyingQuestions: true,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'screening_failed';
+      console.info('[gatekeeper]', { briefId, error: message });
+    }
+  });
 
   return NextResponse.json(
     {

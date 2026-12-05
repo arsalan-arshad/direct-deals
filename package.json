@@ -21,6 +21,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/db/seed/seed.ts",
+    "gatekeeper:eval": "tsx scripts/eval-gatekeeper.ts",
     "assets:generate": "node scripts/generate-brand-assets.mjs"
   },
   "dependencies": {

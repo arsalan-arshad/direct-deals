@@ -28,9 +28,9 @@ const envSchema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().optional().default(''),
 
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().optional().default(''),
+  GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
   GROQ_API_KEY: z.string().optional().default(''),
-  GROQ_MODEL: z.string().optional().default(''),
+  GROQ_MODEL: z.string().optional().default('llama-3.3-70b-versatile'),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   GATEKEEPER_DAILY_LIMIT_PER_CREATOR: z.coerce.number().int().nonnegative().default(200),
   SCREENING_PROMPT_VERSION: z.string().default('dd-screen-2026-12-04-v1'),
