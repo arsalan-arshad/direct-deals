@@ -21,7 +21,7 @@ import {
   findProductUserByAuthUserId,
   parsePlatformAdminEmails,
 } from '@/src/modules/auth';
-import { createMailer } from '@/src/modules/email';
+import { createMailer, sendWelcomeEmail } from '@/src/modules/email';
 import {
   magicLinkHtml,
   magicLinkSubject,
@@ -137,11 +137,30 @@ const authConfig = {
   events: {
     async createUser({ user }) {
       if (!isAuthConfigured() || !user.id || !user.email) return;
-      await ensureProductUserLinked(
+      const linked = await ensureProductUserLinked(
         getDb(),
         { authUserId: user.id, email: user.email },
         inviteOptionsFromEnv(),
       );
+      if (linked.ok && linked.created) {
+        try {
+          const env = getEnv();
+          const mailer = createMailer({
+            resendApiKey: env.RESEND_API_KEY,
+            emailFrom: env.EMAIL_FROM,
+            emailReplyTo: env.EMAIL_REPLY_TO || undefined,
+          });
+          await sendWelcomeEmail({
+            db: getDb(),
+            mailer,
+            pepper: env.HASH_PEPPER,
+            email: user.email,
+            appOrigin: env.NEXT_PUBLIC_APP_URL,
+          });
+        } catch {
+          // Never block account creation on welcome email failure.
+        }
+      }
     },
     async signIn({ user }) {
       if (!isAuthConfigured() || !user.id || !user.email) return;

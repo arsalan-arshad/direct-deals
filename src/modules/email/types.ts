@@ -33,3 +33,6 @@ export const EMAIL_TYPE_BRAND_DECLINED = 'brand_declined' as const;
 export const EMAIL_TYPE_STATS_REMINDER = 'stats_reminder' as const;
 export const EMAIL_TYPE_AGENCY_INVITE = 'agency_invite' as const;
 export const EMAIL_TYPE_CREATOR_LINK_INVITE = 'creator_link_invite' as const;
+export const EMAIL_TYPE_WELCOME = 'welcome' as const;
+export const EMAIL_TYPE_PAGE_APPROVED = 'page_approved' as const;
+export const EMAIL_TYPE_PAGE_REJECTED = 'page_rejected' as const;

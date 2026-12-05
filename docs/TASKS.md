@@ -117,6 +117,11 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] `@alexsample` example banner + noindex; sitemap = live approved only (never pending/demo/example)
 - [x] HSTS `max-age=31536000; includeSubDomains`
 
+## Phase 6f: Emails / cron
+
+- [x] Weekly E9 via `POST /api/cron/stats-reminders` + `CRON_SECRET` (Railway cron)
+- [x] Welcome email after first sign-up; page approved / rejected (admin moderate)
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges
