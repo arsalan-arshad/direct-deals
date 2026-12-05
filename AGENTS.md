@@ -6,7 +6,7 @@ Read this file in full before changing anything. Then read the docs listed for y
 
 Founder: **Arsalan** (see [context/about-arsalan.md](context/about-arsalan.md)). Solo engineer, near-zero budget. Prefer simple, typed, well-tested solutions on free tiers.
 
-This folder is a **docs-and-context starter**. There is no app code yet. Scaffold the app in place (phase 0 in [docs/TASKS.md](docs/TASKS.md)).
+This repo now has a Phase 0 Next.js scaffold. Keep following the docs for product behaviour (phase checklist in [docs/TASKS.md](docs/TASKS.md)).
 
 ---
 
@@ -59,9 +59,7 @@ Full permission matrix: [docs/USER_ROLES_AND_FLOWS.md](docs/USER_ROLES_AND_FLOWS
 
 ---
 
-## 3. Commands (placeholders until the app is scaffolded)
-
-Fill these in during phase 0 and keep them accurate.
+## 3. Commands
 
 ```bash
 pnpm install                 # install deps
@@ -69,14 +67,15 @@ cp .env.example .env.local   # then fill values
 
 pnpm dev                     # Next.js dev server on http://localhost:3000
 pnpm build                   # production build
-pnpm start                   # run production build
+pnpm start                   # run production build (binds 0.0.0.0; PORT from env)
 
 pnpm lint                    # ESLint
 pnpm typecheck               # tsc --noEmit
 pnpm format                  # Prettier
 pnpm test                    # Vitest
-pnpm test:e2e                # Playwright
+pnpm test:e2e                # Playwright (starts pnpm dev)
 
+# Database scripts are placeholders until Phase 1 wires drizzle-kit:
 pnpm db:generate             # drizzle-kit generate migration from schema
 pnpm db:migrate              # apply migrations
 pnpm db:studio               # drizzle studio

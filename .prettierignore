@@ -1,0 +1,18 @@
+node_modules
+.next
+out
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+
+# Existing docs/context/schema drafts were authored outside Prettier; leave until a dedicated format pass.
+docs/
+context/
+prompts/
+assets/
+src/db/
+AGENTS.md
+README.md
+LICENSE
+railway.toml

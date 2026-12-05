@@ -1,0 +1,25 @@
+@import 'tailwindcss';
+@import '../assets/tokens.css';
+
+@theme inline {
+  --color-background: var(--dd-color-paper);
+  --color-foreground: var(--dd-color-ink);
+  --color-accent: var(--dd-color-accent);
+  --color-accent-hover: var(--dd-color-accent-hover);
+  --color-surface: var(--dd-color-surface);
+  --color-border: var(--dd-color-border);
+  --color-muted: var(--dd-color-muted);
+  --color-ink-soft: var(--dd-color-ink-soft);
+  --font-sans: var(--dd-font-sans);
+  --font-display: var(--dd-font-display);
+  --font-mono: var(--dd-font-mono);
+  --radius-sm: var(--dd-radius-sm);
+  --radius-md: var(--dd-radius-md);
+  --radius-lg: var(--dd-radius-lg);
+}
+
+body {
+  background: var(--dd-color-paper);
+  color: var(--dd-color-ink);
+  font-family: var(--dd-font-sans);
+}

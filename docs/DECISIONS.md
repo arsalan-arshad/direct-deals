@@ -104,3 +104,10 @@ Template:
 - **Status:** accepted
 - **Decision:** Seed only public information; show unconfirmed numbers as "not visible"; never guess.
 - **Consequences:** Erin seed leaves follower counts as "Not visible" because sources conflict (814K vs ~926K).
+
+## ADR-014: Phase 0 Next.js scaffold on Railway-ready scripts
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Docs-only `main` could not deploy; Railway `web` GitHub source was disconnected after failed Railpack builds.
+- **Decision:** Scaffold Next.js 16 (App Router) + TypeScript strict + Tailwind 4 + minimal shadcn button, Zod env helper, Vitest/Playwright/CI, and `railway.toml` with health check on `/api/health`. Keep existing schema drafts; add `drizzle-orm` so they typecheck, but leave drizzle-kit/client/migrations to Phase 1.
+- **Consequences:** `pnpm build` / `pnpm start` are deployable. Reconnect Railway GitHub source to `main` after this PR merges.
