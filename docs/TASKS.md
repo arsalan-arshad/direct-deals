@@ -38,14 +38,14 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 3: Demo/mockup pages
 
-- [ ] `/demo/[slug]?t=token` route with timing-safe token check
-- [ ] noindex meta + `X-Robots-Tag` header + `Cache-Control: private, no-store`
-- [ ] `robots.txt` disallow `/demo/`; exclude from sitemap
-- [ ] "Unofficial mockup" banner
-- [ ] Disabled Send a brief (UI) and server-side rejection
-- [ ] Admin: rotate demo token; record consent
-- [ ] "Book Erin" demo renders from seed with public info only
-- [ ] Tests: invalid token → 404; demo cannot receive briefs
+- [x] `/demo/[slug]?t=token` route with timing-safe token check
+- [x] noindex meta + `X-Robots-Tag` header + `Cache-Control: private, no-store`
+- [x] `robots.txt` disallow `/demo/`; exclude from sitemap
+- [x] "Unofficial mockup" banner
+- [x] Disabled Send a brief (UI) and server-side rejection
+- [x] Admin: rotate demo token; record consent
+- [x] "Book Erin" demo renders from seed with public info only
+- [x] Tests: invalid token → 404; demo cannot receive briefs
 
 ## Phase 4: Brand brief form
 
