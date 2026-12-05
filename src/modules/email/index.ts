@@ -1,5 +1,6 @@
 export type { Mailer, SendEmailInput, SendEmailResult } from './types';
 export {
+  EMAIL_TYPE_AUTH_MAGIC_LINK,
   EMAIL_TYPE_BRAND_UNDER_REVIEW,
   EMAIL_TYPE_BRAND_CLARIFYING_QUESTIONS,
 } from './types';
@@ -29,3 +30,9 @@ export {
   brandClarifyingQuestionsSubject,
   brandClarifyingQuestionsText,
 } from './templates/brand-clarifying-questions';
+export {
+  magicLinkHtml,
+  magicLinkSubject,
+  magicLinkText,
+  type MagicLinkParams,
+} from './templates/magic-link';

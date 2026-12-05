@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { getDb } from '@/src/db/client';
 import { recordConsentInputSchema, recordCreatorConsent } from '@/src/modules/demo';
-import { requireAdminToken } from '@/src/server/admin-auth';
+import { requirePlatformAdmin } from '@/src/server/admin-auth';
 import { jsonError } from '@/src/server/api-error';
 
 type RouteContext = { params: Promise<{ creatorId: string }> };
@@ -12,10 +12,10 @@ const creatorIdSchema = z.string().uuid();
 
 /**
  * POST /api/admin/demo/[creatorId]/consent
- * Platform admin (ADMIN_TOKEN until Auth.js Phase 6). Records consent status + note.
+ * Platform admin: ADMIN_TOKEN bearer or Auth.js session with is_platform_admin.
  */
 export async function POST(request: Request, context: RouteContext) {
-  const auth = requireAdminToken(request);
+  const auth = await requirePlatformAdmin(request);
   if (!auth.ok) {
     return jsonError(
       auth.code === 'forbidden' ? 403 : 401,
@@ -47,7 +47,7 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   const result = await recordCreatorConsent(getDb(), idParsed.data, parsed.data, {
-    userId: null,
+    userId: auth.productUserId,
   });
 
   if (!result.ok) {
