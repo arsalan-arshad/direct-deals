@@ -13,6 +13,10 @@ export type LoginFormState = {
 
 const emailSchema = z.string().trim().email().max(320);
 
+/** Neutral copy — never reveal whether an email is registered (no enumeration). */
+export const MAGIC_LINK_NEUTRAL_MESSAGE =
+  'If this email can sign in, we sent a link.';
+
 export async function requestMagicLink(
   _prev: LoginFormState,
   formData: FormData,
@@ -37,16 +41,9 @@ export async function requestMagicLink(
     });
   } catch (error) {
     if (error instanceof AuthError) {
-      if (error.type === 'AccessDenied') {
-        return {
-          ok: false,
-          message: 'This email is not invited to sign in yet.',
-        };
-      }
-      return {
-        ok: false,
-        message: 'Could not send a sign-in link. Try again later.',
-      };
+      // AccessDenied (invite-only) and other auth failures: same neutral path.
+      // Do not reveal whether the email is known.
+      redirect('/verify');
     }
     throw error;
   }

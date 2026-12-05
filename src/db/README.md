@@ -34,6 +34,8 @@ Constraints enforced in SQL:
 
 Handle format `^[a-z0-9._]{2,30}$` and the reserved list are enforced in app code: [`src/modules/creators/handles.ts`](../modules/creators/handles.ts).
 
+Self sign-up adds `pending_review` visibility, ownership verification columns on `creators`, and `users.disabled_at` (migration `0001_self_signup_onboarding`).
+
 ## Notes
 
 - Auth.js tables stay separate from product `users`; link via `users.auth_user_id`.

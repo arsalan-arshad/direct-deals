@@ -14,6 +14,7 @@ export type EditableCreator = {
   id: string;
   displayName: string;
   handle: string;
+  visibility: string;
 };
 
 export async function listEditableCreators(input: {
@@ -26,6 +27,7 @@ export async function listEditableCreators(input: {
     id: string;
     displayName: string;
     handle: string;
+    visibility: string;
   }>;
 
   if (roles.isPlatformAdmin) {
@@ -34,6 +36,7 @@ export async function listEditableCreators(input: {
         id: creators.id,
         displayName: creators.displayName,
         handle: creators.handle,
+        visibility: creators.visibility,
       })
       .from(creators);
   } else {
@@ -46,6 +49,7 @@ export async function listEditableCreators(input: {
         id: creators.id,
         displayName: creators.displayName,
         handle: creators.handle,
+        visibility: creators.visibility,
       })
       .from(creators)
       .where(inArray(creators.id, creatorIds));

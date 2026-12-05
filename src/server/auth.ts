@@ -1,6 +1,7 @@
 /**
  * Auth.js v5 (next-auth) — magic-link sign-in for creators / agency members.
- * Invite-only for pilots. Fail closed when AUTH_SECRET / DATABASE_URL missing.
+ * Open self sign-up by default; optional AUTH_INVITE_ONLY for closed pilots.
+ * Fail closed when AUTH_SECRET / DATABASE_URL missing.
  */
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import NextAuth from 'next-auth';
@@ -34,9 +35,15 @@ export const MAGIC_LINK_MAX_AGE_SECONDS = 30 * 60;
 
 function inviteOptionsFromEnv() {
   const env = getEnv();
+  const adminEmails = [
+    env.PLATFORM_ADMIN_EMAILS,
+    env.ADMIN_EMAILS,
+  ]
+    .filter((v) => v && v.trim().length > 0)
+    .join(',');
   return {
-    inviteOnly: env.AUTH_INVITE_ONLY !== false,
-    platformAdminEmails: parsePlatformAdminEmails(env.PLATFORM_ADMIN_EMAILS),
+    inviteOnly: env.AUTH_INVITE_ONLY === true,
+    platformAdminEmails: parsePlatformAdminEmails(adminEmails),
   };
 }
 

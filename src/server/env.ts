@@ -16,11 +16,14 @@ const envSchema = z.object({
 
   AUTH_SECRET: z.string().min(1).optional(),
   AUTH_URL: z.string().url().optional(),
+  // Open self sign-up by default. Set AUTH_INVITE_ONLY=true to restore pilot invite gate.
   AUTH_INVITE_ONLY: z
     .string()
     .optional()
-    .transform((v) => v !== 'false'),
+    .transform((v) => v === 'true'),
+  // Prefer PLATFORM_ADMIN_EMAILS; ADMIN_EMAILS is accepted as an alias (merged).
   PLATFORM_ADMIN_EMAILS: z.string().optional().default(''),
+  ADMIN_EMAILS: z.string().optional().default(''),
 
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().optional().default('Direct Deals <noreply@deals.arsalandev.studio>'),

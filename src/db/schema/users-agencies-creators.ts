@@ -21,6 +21,7 @@ import {
   agencyMemberRoleEnum,
   approvalModeEnum,
   consentStatusEnum,
+  ownershipVerificationMethodEnum,
   pageVisibilityEnum,
 } from './enums';
 
@@ -38,6 +39,8 @@ export const users = pgTable('users', {
   email: text('email').notNull().unique(),
   name: text('name'),
   isPlatformAdmin: boolean('is_platform_admin').notNull().default(false),
+  /** Set when the account must not sign in or act (admin disable). */
+  disabledAt: timestamp('disabled_at', { withTimezone: true }),
   ...timestamps,
 });
 
@@ -75,6 +78,8 @@ export const creators = pgTable(
     ownerUserId: uuid('owner_user_id').references(() => users.id, { onDelete: 'set null' }),
     photoUrl: text('photo_url'),
     bio: text('bio'),
+    /** Public niche / category label (e.g. "Travel", "Beauty"). */
+    niche: text('niche'),
     bookMeFor: text('book_me_for').array().notNull().default(sql`'{}'::text[]`),
     locationLabel: text('location_label'),
 
@@ -87,6 +92,22 @@ export const creators = pgTable(
       onDelete: 'set null',
     }),
     consentNote: text('consent_note'),
+
+    /**
+     * Ownership check code (e.g. DD-A1B2). Creator adds it to IG/TikTok bio
+     * or provides a profile link; admin verifies manually on approval.
+     */
+    ownershipVerificationCode: text('ownership_verification_code'),
+    ownershipVerificationMethod: ownershipVerificationMethodEnum(
+      'ownership_verification_method',
+    ),
+    ownershipProofUrl: text('ownership_proof_url'),
+    ownershipVerifiedAt: timestamp('ownership_verified_at', { withTimezone: true }),
+    ownershipVerifiedBy: uuid('ownership_verified_by').references(() => users.id, {
+      onDelete: 'set null',
+    }),
+    /** Set when an admin rejects a pending_review page (reason emailed to owner). */
+    reviewRejectionReason: text('review_rejection_reason'),
 
     /** SHA-256 hex of the demo link token. */
     demoTokenHash: text('demo_token_hash'),

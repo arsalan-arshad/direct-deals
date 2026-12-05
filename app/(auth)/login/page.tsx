@@ -16,13 +16,14 @@ export const metadata: Metadata = {
 
 const ERROR_COPY: Record<string, string> = {
   Configuration: 'Sign-in is not configured on this environment.',
-  AccessDenied: 'This email is not invited to sign in yet.',
+  // Never reveal invite status (email enumeration).
+  AccessDenied: 'If this email can sign in, we sent a link. Check your email, or try again.',
   Verification: 'The sign-in link is invalid or has expired. Request a new one.',
   Default: 'Something went wrong signing in. Try again.',
 };
 
 type PageProps = {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 };
 
 export default async function LoginPage({ searchParams }: PageProps) {
@@ -46,6 +47,9 @@ export default async function LoginPage({ searchParams }: PageProps) {
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-[var(--dd-color-ink)]">
           Sign in to Direct Deals
         </h1>
+        <p className="mt-3 text-sm text-[var(--dd-color-ink-soft)]">
+          Creators and agencies: request a magic link to create or manage your page.
+        </p>
 
         {!configured ? (
           <p

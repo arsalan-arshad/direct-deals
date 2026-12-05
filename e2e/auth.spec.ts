@@ -13,8 +13,11 @@ test.describe('auth pages', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('verify page is reachable', async ({ page }) => {
+  test('verify page uses neutral copy (no email enumeration)', async ({ page }) => {
     await page.goto('/verify');
     await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+    await expect(page.getByTestId('verify-neutral-copy')).toContainText(
+      'If this email can sign in, we sent a link',
+    );
   });
 });

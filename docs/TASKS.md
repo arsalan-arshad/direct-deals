@@ -79,6 +79,17 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
 - [x] Protect `/dashboard/**`
 
+## Phase 6b: Self sign-up + onboarding
+
+- [x] Open `/login`: any email may request a magic link (`AUTH_INVITE_ONLY=false` default)
+- [x] Neutral verify copy (no email enumeration): "If this email can sign in, we sent a link."
+- [x] `/onboarding`: choose Creator or Agency
+- [x] Creator: handle (unique + reserved), display name, bio, niche, links/stats, packages, no-go; ownership code `DD-XXXX`
+- [x] Agency: name, website, optional roster invites by handle (creator accepts)
+- [x] New pages `visibility = pending_review` (404 + noindex until admin approves); owner banner
+- [x] Keep agency email invites; seed scripts local/dev only
+- [x] Migration `0001_self_signup_onboarding` (`pending_review`, ownership fields, `users.disabled_at`)
+
 ## Phase 7: Dashboard and decisions
 
 - [x] Briefs list (S9): filters status/creator, score chip, screening-state badges

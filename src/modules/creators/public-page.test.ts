@@ -17,6 +17,7 @@ describe('isPubliclyRoutableVisibility', () => {
     expect(isPubliclyRoutableVisibility('live')).toBe(true);
     expect(isPubliclyRoutableVisibility('unlisted')).toBe(true);
     expect(isPubliclyRoutableVisibility('draft')).toBe(false);
+    expect(isPubliclyRoutableVisibility('pending_review')).toBe(false);
     expect(isPubliclyRoutableVisibility('demo_private')).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 /**
- * Invite-only sign-in gate for pilots (docs/TASKS.md Phase 6, SCREENS S8).
+ * Optional invite-only sign-in gate (AUTH_INVITE_ONLY).
+ * Open self sign-up is the default; set inviteOnly true for closed pilots.
  * Domain module: no Next.js imports.
  */
 import { eq } from 'drizzle-orm';

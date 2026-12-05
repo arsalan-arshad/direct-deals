@@ -76,11 +76,16 @@ export type CreatorEditorData = {
   displayName: string;
   photoUrl: string | null;
   bio: string | null;
+  niche: string | null;
   bookMeFor: string[];
   locationLabel: string | null;
   visibility: string;
   briefsEnabled: boolean;
   consentStatus: string;
+  ownershipVerificationCode: string | null;
+  ownershipVerificationMethod: string | null;
+  ownershipProofUrl: string | null;
+  ownershipVerifiedAt: Date | null;
   agencyCanEdit: boolean | null;
   approvalMode: string | null;
   stats: EditorStatRow[];
@@ -143,11 +148,16 @@ export async function getCreatorEditor(input: {
       displayName: creators.displayName,
       photoUrl: creators.photoUrl,
       bio: creators.bio,
+      niche: creators.niche,
       bookMeFor: creators.bookMeFor,
       locationLabel: creators.locationLabel,
       visibility: creators.visibility,
       briefsEnabled: creators.briefsEnabled,
       consentStatus: creators.consentStatus,
+      ownershipVerificationCode: creators.ownershipVerificationCode,
+      ownershipVerificationMethod: creators.ownershipVerificationMethod,
+      ownershipProofUrl: creators.ownershipProofUrl,
+      ownershipVerifiedAt: creators.ownershipVerifiedAt,
     })
     .from(creators)
     .where(eq(creators.id, creatorId))
@@ -270,11 +280,16 @@ export async function getCreatorEditor(input: {
       displayName: creator.displayName,
       photoUrl: creator.photoUrl,
       bio: creator.bio,
+      niche: creator.niche,
       bookMeFor: creator.bookMeFor ?? [],
       locationLabel: creator.locationLabel,
       visibility: creator.visibility,
       briefsEnabled: creator.briefsEnabled,
       consentStatus: creator.consentStatus,
+      ownershipVerificationCode: creator.ownershipVerificationCode,
+      ownershipVerificationMethod: creator.ownershipVerificationMethod,
+      ownershipProofUrl: creator.ownershipProofUrl,
+      ownershipVerifiedAt: creator.ownershipVerifiedAt,
       agencyCanEdit: activeAgency?.agencyCanEdit ?? null,
       approvalMode: activeAgency?.approvalMode ?? null,
       stats,

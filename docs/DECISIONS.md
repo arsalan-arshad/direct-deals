@@ -231,3 +231,10 @@ Template:
 - **Decision:** Rebuild `/` per [SCREENS.md](SCREENS.md) S1: brand-first hero with full-bleed doorway mark (existing ink/accent/paper tokens), headline + support copy, CTAs, then a four-step How it works section. Wire **Syne** (display) + **Source Sans 3** (body) through `next/font` into `--dd-font-*` tokens (Inter was declared but never loaded). No demo links. Motion is CSS-only with `prefers-reduced-motion` respect.
 - **Consequences:** Visitors see the product path without logging in. Final brand fonts may change after pilots; keep token variables so a swap stays local.
 
+## ADR-030: Self sign-up + onboarding (replace invite-only default)
+- **Date:** 5 Dec 2026
+- **Status:** accepted
+- **Context:** Invite-only pilots blocked organic creator/agency growth and leaked whether an email was invited. Pages needed an admin gate before going public, plus lightweight ownership checks.
+- **Decision:** Default `AUTH_INVITE_ONLY=false` (any email may request a magic link). Login/verify always use neutral copy (no enumeration). After first sign-in, users without a creator page or agency membership go to `/onboarding` (Creator or Agency). Creator pages are created as `pending_review` (404 to visitors, owner banner + `DD-XXXX` ownership code for bio/link proof). Agency onboarding creates the agency (caller = admin) and may queue roster invites by existing handles. Keep agency email invites and local-only seeds. Admins via `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`).
+- **Consequences:** Railway must run migration `0001_self_signup_onboarding`, set `AUTH_INVITE_ONLY=false` (or omit), and keep admin emails set. Section 2 admin panel approves/rejects pending pages.
+

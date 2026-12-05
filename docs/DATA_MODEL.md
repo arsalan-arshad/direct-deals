@@ -135,7 +135,8 @@ Auth.js adapter tables (`user`, `account`, `session`, `verificationToken`) are *
 | `agency_member_role` | `admin`, `member` | Admin manages team and approval settings. |
 | `agency_link_status` | `invited`, `active`, `ended` | Creator must accept invite for `active`. |
 | `approval_mode` | `creator`, `agency`, `either` | Who gives the decision on briefs. Default `either`. |
-| `page_visibility` | `draft`, `demo_private`, `live`, `unlisted` | `demo_private` = token-gated demo/mockup. `unlisted` = live but not linked/indexed. |
+| `page_visibility` | `draft`, `pending_review`, `demo_private`, `live`, `unlisted` | `pending_review` = self sign-up, not public until admin approves. `demo_private` = token-gated demo/mockup. `unlisted` = live but not linked/indexed. |
+| `ownership_verification_method` | `bio_code`, `profile_link` | How the creator claims social ownership; admin verifies manually. |
 | `consent_status` | `not_requested`, `requested`, `granted`, `declined` | Consent of the real person to publish a page about them. |
 | `platform` | `instagram`, `tiktok`, `youtube`, `facebook`, `x`, `other` | |
 | `package_display_mode` | `starting_from`, `request_quote` | Display toggle only. |
@@ -156,7 +157,8 @@ Auth.js adapter tables (`user`, `account`, `session`, `verificationToken`) are *
 | `auth_user_id` | text FK → `user.id` | Nullable, unique. |
 | `email` | citext / text | Unique, lower-cased. |
 | `name` | text | |
-| `is_platform_admin` | boolean | Default false. |
+| `is_platform_admin` | boolean | Default false. Synced from `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` on sign-in. |
+| `disabled_at` | timestamptz | Nullable. Set by admin to block the account. |
 | `created_at`, `updated_at` | timestamptz | |
 
 ### 3.2 `agencies`
@@ -189,19 +191,26 @@ Auth.js adapter tables (`user`, `account`, `session`, `verificationToken`) are *
 | `owner_user_id` | uuid FK → users | Nullable (demo pages and agency-created pages may have no creator login). |
 | `photo_url` | text | Optional. For demos, see photo rule in [DEMO_PAGES.md](DEMO_PAGES.md). |
 | `bio` | text | Max ~400 chars. |
+| `niche` | text | Optional public niche label. |
 | `book_me_for` | text[] | Tags, for example `{"Presenting","Reels","Events"}`. |
 | `location_label` | text | Optional public location, for example "Australia". |
-| `visibility` | `page_visibility` | Default `draft`. |
+| `visibility` | `page_visibility` | Default `draft`. Self sign-up creates `pending_review` (404 to visitors until admin approves). |
 | `briefs_enabled` | boolean | Default true for live pages; **must be false** when `visibility = demo_private`. DB check constraint. |
 | `consent_status` | `consent_status` | Default `not_requested`. A page about a real person created by someone else stays `demo_private` until `granted`. |
 | `consent_recorded_at` | timestamptz | |
 | `consent_recorded_by` | uuid FK → users | Platform admin. |
 | `consent_note` | text | How consent was given (for example "email reply from agency, date"). No private message contents. |
+| `ownership_verification_code` | text | e.g. `DD-A1B2`; creator adds to IG/TikTok bio. |
+| `ownership_verification_method` | `ownership_verification_method` | `bio_code` or `profile_link`. |
+| `ownership_proof_url` | text | Optional profile URL when method is `profile_link`. |
+| `ownership_verified_at` | timestamptz | Set when admin confirms ownership. |
+| `ownership_verified_by` | uuid FK → users | Platform admin. |
+| `review_rejection_reason` | text | Set when admin rejects a pending page (emailed to owner). |
 | `demo_token_hash` | text | Nullable; SHA-256 of the demo link token. |
 | `demo_label` | text | Default `'Unofficial mockup'`. |
 | `created_at`, `updated_at` | timestamptz | |
 
-**Reserved handles:** `admin`, `api`, `dashboard`, `demo`, `login`, `logout`, `verify`, `settings`, `agency`, `agencies`, `brief`, `briefs`, `clarify`, `brief-status`, `privacy`, `terms`, `about`, `health`, `static`, `_next`, `favicon.ico`, `robots.txt`, `sitemap.xml`, `direct-deals`, `creatorops`, `nextpart`, `gatekeeper`.
+**Reserved handles:** `admin`, `api`, `dashboard`, `demo`, `login`, `logout`, `verify`, `onboarding`, `settings`, `agency`, `agencies`, `brief`, `briefs`, `clarify`, `brief-status`, `privacy`, `terms`, `about`, `health`, `static`, `_next`, `favicon.ico`, `robots.txt`, `sitemap.xml`, `direct-deals`, `creatorops`, `nextpart`, `gatekeeper`.
 
 Constraint:
 

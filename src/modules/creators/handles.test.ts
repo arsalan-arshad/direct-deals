@@ -69,5 +69,6 @@ describe('validateHandle', () => {
     expect(validateHandle('dashboard')).toEqual({ ok: false, error: 'reserved' });
     expect(validateHandle('brief-status')).toEqual({ ok: false, error: 'reserved' });
     expect(validateHandle('gatekeeper')).toEqual({ ok: false, error: 'reserved' });
+    expect(validateHandle('onboarding')).toEqual({ ok: false, error: 'reserved' });
   });
 });

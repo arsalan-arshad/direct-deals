@@ -135,8 +135,11 @@ export default async function DashboardPage({
       {!roles ? (
         <section className="mt-10 rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-5 py-6">
           <p className="text-sm text-[var(--dd-color-ink-soft)]">
-            Your account is signed in but not linked to a creator or agency yet.
-            Ask the platform admin to invite you.
+            Your account is signed in but not linked to a creator or agency yet.{' '}
+            <Link href="/onboarding" className="text-[var(--dd-color-accent)] underline">
+              Finish setup
+            </Link>
+            .
           </p>
         </section>
       ) : (
@@ -150,13 +153,18 @@ export default async function DashboardPage({
               </h2>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {editableCreators.map((c) => (
-                  <li key={c.id}>
+                  <li key={c.id} className="flex flex-col gap-1">
                     <Link
                       href={`/dashboard/creators/${c.id}/edit`}
                       className="inline-flex rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-3 py-2 text-sm text-[var(--dd-color-ink)] hover:border-[var(--dd-color-accent)]"
                     >
                       Edit @{c.handle}
                     </Link>
+                    {c.visibility === 'pending_review' ? (
+                      <span className="text-xs text-[var(--dd-color-ink-soft)]">
+                        Your page is under review
+                      </span>
+                    ) : null}
                   </li>
                 ))}
               </ul>
