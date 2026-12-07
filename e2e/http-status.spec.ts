@@ -1,0 +1,142 @@
+/**
+ * Real HTTP status codes for proxy-gated routes (Cache Components must not soft-200).
+ */
+import { expect, test } from '@playwright/test';
+
+import { createAlexSampleSessionCookie } from './helpers/seed-session';
+
+test.describe('HTTP status codes', () => {
+  test('unauthenticated /dashboard → 307 /login?next=/dashboard', async ({ request }) => {
+    const res = await request.get('/dashboard', { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    const location = res.headers()['location'] ?? '';
+    expect(location).toMatch(/\/login\?/);
+    expect(location).toContain('next=%2Fdashboard');
+  });
+
+  test('unauthenticated /onboarding → 307 with next=/onboarding (not /dashboard)', async ({
+    request,
+  }) => {
+    const res = await request.get('/onboarding', { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    const location = res.headers()['location'] ?? '';
+    expect(location).toContain('next=%2Fonboarding');
+    expect(location).not.toContain('next=%2Fdashboard');
+  });
+
+  test('unauthenticated /dashboard/briefs/x → 307 with nested next', async ({ request }) => {
+    const res = await request.get('/dashboard/briefs/00000000-0000-4000-8000-000000000099', {
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBe(307);
+    const location = res.headers()['location'] ?? '';
+    expect(location).toContain('next=%2Fdashboard%2Fbriefs%2F');
+  });
+
+  test('unauthenticated /admin → 200 with admin sign-in form HTML', async ({ request }) => {
+    const res = await request.get('/admin', { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    const body = await res.text();
+    expect(body).toMatch(/Platform admin sign-in/i);
+  });
+
+  test('unauthenticated /admin/pages → 307 to /admin', async ({ request }) => {
+    const res = await request.get('/admin/pages', { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    const location = res.headers()['location'] ?? '';
+    expect(location).toMatch(/\/admin\/?$/);
+  });
+
+  test('signed-in non-admin /admin → 404 styled HTML', async ({ request }) => {
+    const cookie = await createAlexSampleSessionCookie();
+    if (!cookie) {
+      test.skip();
+      return;
+    }
+
+    const res = await request.get('/admin', {
+      maxRedirects: 0,
+      headers: { Cookie: `${cookie.name}=${cookie.value}` },
+    });
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+
+  test('non-admin /api/admin/* → 404 JSON (not 401/403)', async ({ request }) => {
+    const res = await request.post('/api/admin/demos', {
+      data: { handle: 'should404' },
+    });
+    expect(res.status()).toBe(404);
+    const json = await res.json();
+    expect(json.error.code).toBe('not_found');
+    expect(json.error.code).not.toBe('unauthenticated');
+    expect(json.error.code).not.toBe('forbidden');
+  });
+
+  test('/nonexistent → 404 HTML Page not found', async ({ request }) => {
+    const res = await request.get('/nonexistent-route-zz');
+    expect(res.status()).toBe(404);
+    expect(res.headers()['content-type'] ?? '').toMatch(/text\/html/i);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+
+  test('/@nobody → 404 HTML Page not found', async ({ request }) => {
+    const res = await request.get('/@nobodyzz');
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+
+  test('/demo/invalid → 404 HTML Page not found (no leak)', async ({ request }) => {
+    const res = await request.get('/demo/not-a-real-demo?t=bad-token');
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+    // Must not reveal whether a demo slug exists or any mockup copy.
+    expect(body).not.toMatch(/jordandemo/i);
+    expect(body).not.toMatch(/UNOFFICIAL MOCKUP/i);
+    expect(body).not.toMatch(/Briefs are not accepted/i);
+  });
+
+  test('/@pending-style unknown handle → 404 HTML', async ({ request }) => {
+    // pending_review / unknown handles share the same public 404
+    const res = await request.get('/@pendingcreatorzz');
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+
+  test('POST /api/briefs unknown handle → 404 creator_not_found', async ({ request }) => {
+    const res = await request.post('/api/briefs', {
+      data: {
+        creatorHandle: 'nosuchcreatorzz',
+        brandName: 'Example Brand',
+        brandWebsiteUrl: 'https://brand.example',
+        contactName: 'Sam',
+        contactEmail: 'sam@brand.example',
+        packageId: null,
+        campaignFlexible: false,
+        budgetRange: 'prefer_not_to_say',
+        consentShareContact: true,
+        company: '',
+      },
+    });
+    if (!process.env.DATABASE_URL && res.status() === 503) {
+      expect(res.status()).toBe(503);
+      return;
+    }
+    expect(res.status()).toBe(404);
+    const json = await res.json();
+    expect(json.error.code).toBe('creator_not_found');
+    expect(json.error.message).toMatch(/not available/i);
+  });
+
+  test('bad brief-status token → 404 HTML', async ({ request }) => {
+    const res = await request.get('/brief-status/not-a-real-token-zzzz');
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+});

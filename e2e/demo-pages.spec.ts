@@ -6,9 +6,11 @@ test.describe('demo / mockup pages', () => {
   test('invalid or missing token returns 404', async ({ request }) => {
     const missing = await request.get('/demo/jordandemo');
     expect(missing.status()).toBe(404);
+    expect(await missing.text()).toMatch(/Page not found/i);
 
     const wrong = await request.get('/demo/jordandemo?t=definitely-wrong-token');
     expect(wrong.status()).toBe(404);
+    expect(await wrong.text()).toMatch(/Page not found/i);
   });
 
   test('demo responses carry noindex headers', async ({ request }) => {
@@ -17,8 +19,11 @@ test.describe('demo / mockup pages', () => {
     expect(res.headers()['x-robots-tag']).toContain('noindex');
     expect(res.headers()['x-robots-tag']).toContain('nofollow');
     expect(res.headers()['x-robots-tag']).toContain('noarchive');
-    expect(res.headers()['cache-control']).toMatch(/private/i);
-    expect(res.headers()['cache-control']).toMatch(/no-store/i);
+    const cache = res.headers()['cache-control'] ?? '';
+    expect(cache).toMatch(/private/i);
+    expect(cache).toMatch(/no-store/i);
+    // Must not be a long-lived CDN/static cache of the 404 shell.
+    expect(cache).not.toMatch(/s-maxage=31536000/i);
   });
 
   test('robots.txt disallows /demo/', async ({ request }) => {

@@ -14,6 +14,15 @@ test('unknown @handle is rejected (no public creator)', async ({ request }) => {
   // Proxy visibility gate returns hard 404 without needing a DB row.
   const res = await request.get('/@nosuchcreatorzz');
   expect(res.status()).toBe(404);
+  const body = await res.text();
+  expect(body).toMatch(/Page not found/i);
+});
+
+test('bare invent path returns styled 404 HTML', async ({ request }) => {
+  const res = await request.get('/this-path-does-not-exist-zz');
+  expect(res.status()).toBe(404);
+  const body = await res.text();
+  expect(body).toMatch(/Page not found/i);
 });
 
 test('home still boots', async ({ page }) => {

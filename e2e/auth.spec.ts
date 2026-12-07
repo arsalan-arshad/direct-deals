@@ -13,9 +13,20 @@ test.describe('auth pages', () => {
 
   test('dashboard redirects unauthenticated users to login with next=', async ({
     page,
+    request,
   }) => {
+    const probe = await request.get('/dashboard', { maxRedirects: 0 });
+    expect(probe.status()).toBe(307);
     await page.goto('/dashboard');
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
+  });
+
+  test('onboarding redirects unauthenticated users with next=/onboarding', async ({
+    request,
+  }) => {
+    const res = await request.get('/onboarding', { maxRedirects: 0 });
+    expect(res.status()).toBe(307);
+    expect(res.headers()['location'] ?? '').toContain('next=%2Fonboarding');
   });
 
   test('admin shows credentials form when unauthenticated (stays on /admin)', async ({
