@@ -252,3 +252,10 @@ Template:
 - **Decision:** Default `AUTH_INVITE_ONLY=false` (any email may request a magic link). Login/verify always use neutral copy (no enumeration). After first sign-in, users without a creator page or agency membership go to `/onboarding` (Creator or Agency). Creator pages are created as `pending_review` (404 to visitors, owner banner + `DD-XXXX` ownership code for bio/link proof). Agency onboarding creates the agency (caller = admin) and may queue roster invites by existing handles. Keep agency email invites and local-only seeds. Admins via `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`).
 - **Consequences:** Railway must run migration `0001_self_signup_onboarding`, set `AUTH_INVITE_ONLY=false` (or omit), and keep admin emails set. Section 2 admin panel approves/rejects pending pages.
 
+## ADR-033: Railway-native weekly E9 stats-reminder cron
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** `POST /api/cron/stats-reminders` existed with Bearer `CRON_SECRET`, but nothing scheduled it in production. Railway has no “HTTP cron” primitive; cron is a short-lived service with a crontab.
+- **Decision:** Add service `stats-reminders-cron` (`curlimages/curl`) on project `direct-deals` / `production`, schedule `0 9 * * 1` **UTC**, start command `sh -c` + `curl` POST to `https://deals.arsalandev.studio/api/cron/stats-reminders` with `Authorization: Bearer $CRON_SECRET`. Do **not** put `cronSchedule` on `web` (long-running). Prefer `${{web.CRON_SECRET}}` for the cron service variable.
+- **Consequences:** Next run Mondays 09:00 UTC. Ops: `railway cron list|run --service stats-reminders-cron`. Docs: [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md), [EMAILS.md](EMAILS.md).
+

@@ -151,7 +151,7 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |
 | POST | `/api/admin/demo/[creatorId]/consent` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | Body `{ "status": "not_requested\|requested\|granted\|declined", "note": "…" }`. Note required for granted/declined. |
 | GET/POST | `/api/auth/[...nextauth]` | – | Auth.js handlers (magic link). Open sign-up by default (`AUTH_INVITE_ONLY=false`). Returns `503 auth_not_configured` when `AUTH_SECRET` or `DATABASE_URL` is missing. |
-| POST | `/api/cron/stats-reminders` | `Authorization: Bearer $CRON_SECRET` | Weekly E9 sweep for stale stats. Idempotent via email ledger. Empty secret → `503`. |
+| POST | `/api/cron/stats-reminders` | `Authorization: Bearer $CRON_SECRET` | Weekly E9 sweep for stale stats. Idempotent via email ledger. Empty secret → `503`. Production schedule: Railway service `stats-reminders-cron`, crontab `0 9 * * 1` **UTC** (see [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md)). |
 
 ## 8. Common error codes
 
