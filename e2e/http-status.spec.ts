@@ -47,15 +47,38 @@ test.describe('HTTP status codes', () => {
     }
   });
 
-  test('encoded / odd paths → 404 styled HTML with one robots meta', async ({ request }) => {
-    for (const path of ['/%2F%2Fevil.example', '/%5C%5Cevil.example', '//evil.example']) {
-      const res = await request.get(path, { maxRedirects: 0 });
-      expect(res.status(), path).toBe(404);
-      expect(res.headers()['content-type'] ?? '', path).toMatch(/text\/html/i);
+  test('encoded / odd paths → 404 styled HTML with one robots meta', async ({
+    request,
+    baseURL,
+  }) => {
+    const origin = baseURL ?? 'http://localhost:3000';
+    // Absolute URLs so `//evil.example` is a path on our host, not a protocol-relative URL.
+    for (const path of ['/%2F%2Fevil.example', '/%5C%5Cevil.example']) {
+      const url = `${origin}${path}`;
+      const res = await request.get(url, { maxRedirects: 0 });
+      expect(res.status(), url).toBe(404);
+      expect(res.headers()['content-type'] ?? '', url).toMatch(/text\/html/i);
       const body = await res.text();
-      expect(body, path).toMatch(/Page not found/i);
-      expect(countRobotsMeta(body), path).toBe(1);
+      expect(body, url).toMatch(/Page not found/i);
+      expect(countRobotsMeta(body), url).toBe(1);
     }
+
+    // Next.js resolve-routes 308-normalizes literal `//` before proxy runs; follow to the
+    // collapsed path and assert our terminal styled 404 (one robots meta).
+    const doubleSlash = `${origin}//evil.example`;
+    const probe = await request.get(doubleSlash, { maxRedirects: 0 });
+    expect([308, 404]).toContain(probe.status());
+    const finalRes =
+      probe.status() === 404
+        ? probe
+        : await request.get(new URL(probe.headers()['location'] ?? '/evil.example', origin).href, {
+            maxRedirects: 0,
+          });
+    expect(finalRes.status()).toBe(404);
+    expect(finalRes.headers()['content-type'] ?? '').toMatch(/text\/html/i);
+    const body = await finalRes.text();
+    expect(body).toMatch(/Page not found/i);
+    expect(countRobotsMeta(body)).toBe(1);
   });
 
   test('unauthenticated /dashboard → 307 /login?next=/dashboard', async ({ request }) => {

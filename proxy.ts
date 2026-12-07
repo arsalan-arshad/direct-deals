@@ -267,11 +267,12 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Run on app paths including /login; skip Next internals and files with an
-     * extension (icons, images, robots.txt, etc.).
+     * Run on app paths including /login. Skip Next internals and real static
+     * assets (ico/png/…); do NOT skip paths that merely contain a "." — e.g.
+     * /%2F%2Fevil.example must still hit the styled-404 gate.
      */
     '/login',
     '/login/:path*',
-    '/((?!_next/static|_next/image|.*\\..*).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|.*\\.(?:ico|png|jpg|jpeg|gif|svg|webp|css|js|map|txt|xml|woff2?|ttf|eot)$).*)',
   ],
 };
