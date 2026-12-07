@@ -23,7 +23,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Generate and apply migrations locally
 - [x] Seed script: generic fictional creators + no-go category list + "Book Erin" demo (see `src/db/seed/README.md`)
 - [x] Tests: handle validation, reserved handles
-- [x] Document Railway migrate (`docs/RAILWAY_MIGRATE.md`); `releaseCommand` runs `pnpm db:migrate` (no production seed)
+- [x] Document Railway migrate (`docs/RAILWAY_MIGRATE.md`); `preDeployCommand` runs `pnpm db:migrate` (no production seed)
 
 ## Phase 2: Public creator page
 

@@ -73,6 +73,27 @@ export default async function CreatorEditPage({
   });
 
   if (!result.ok) {
+    if (result.code === 'unavailable') {
+      return (
+        <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-10">
+          <h1 className="text-3xl font-bold tracking-tight text-[var(--dd-color-ink)]">
+            Editor unavailable
+          </h1>
+          <p className="mt-3 text-sm text-[var(--dd-color-ink-soft)]">
+            The page editor could not load because the database schema is out of
+            date. Reload after migrations finish, or contact the platform admin.
+          </p>
+          <p className="mt-6">
+            <Link
+              href="/dashboard"
+              className="text-sm text-[var(--dd-color-ink-soft)] underline-offset-2 hover:underline"
+            >
+              ← Briefs
+            </Link>
+          </p>
+        </main>
+      );
+    }
     notFound();
   }
 

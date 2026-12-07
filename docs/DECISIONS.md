@@ -137,8 +137,8 @@ Template:
 - **Date:** 5 Dec 2026
 - **Status:** accepted
 - **Context:** Schema drafts existed; Phase 1 needs real migrations, seed for local/dev, and a safe way to migrate Railway Postgres without laptop-only steps or inventing secrets.
-- **Decision:** Wire `drizzle-kit` (`db:generate` / `db:migrate` / `db:studio`) + `tsx` seed. Commit SQL under `src/db/migrations/`. Set Railway `releaseCommand = "pnpm db:migrate"` so each `web` deploy applies migrations via the private `DATABASE_URL`. Never run production seed that makes Book Erin look official; keep demos `demo_private` / briefs disabled. Document one-shot `railway run --service web pnpm db:migrate` and CLI auth in [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md).
-- **Consequences:** Local Postgres proves migrate+seed; Railway migrate is gated on CLI/`RAILWAY_TOKEN` or the next successful deploy after merge.
+- **Decision:** Wire `drizzle-kit` (`db:generate` / `db:migrate` / `db:studio`) + `tsx` seed. Commit SQL under `src/db/migrations/`. Set Railway `preDeployCommand = ["pnpm db:migrate"]` so each `web` deploy applies migrations via the private `DATABASE_URL` (amended in ADR-034; the obsolete `releaseCommand` key is ignored). Never run production seed that makes Book Erin look official; keep demos `demo_private` / briefs disabled. Document one-shot migrate and CLI auth in [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md).
+- **Consequences:** Local Postgres proves migrate+seed; Railway migrate is gated on CLI/`RAILWAY_API_TOKEN` or the next successful deploy after merge.
 
 ## ADR-019: Phase 2 public creator page via proxy rewrite
 - **Date:** 5 Dec 2026
@@ -258,4 +258,11 @@ Template:
 - **Context:** `POST /api/cron/stats-reminders` existed with Bearer `CRON_SECRET`, but nothing scheduled it in production. Railway has no “HTTP cron” primitive; cron is a short-lived service with a crontab.
 - **Decision:** Add service `stats-reminders-cron` (`curlimages/curl`) on project `direct-deals` / `production`, schedule `0 9 * * 1` **UTC**, start command `sh -c` + `curl` POST to `https://deals.arsalandev.studio/api/cron/stats-reminders` with `Authorization: Bearer $CRON_SECRET`. Do **not** put `cronSchedule` on `web` (long-running). Prefer `${{web.CRON_SECRET}}` for the cron service variable.
 - **Consequences:** Next run Mondays 09:00 UTC. Ops: `railway cron list|run --service stats-reminders-cron`. Docs: [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md), [EMAILS.md](EMAILS.md).
+
+## ADR-034: Railway preDeployCommand (not releaseCommand) for migrate
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** Live `/dashboard/creators/[id]/edit` returned Next.js digest `4251682821` because `getCreatorEditor` selected onboarding columns (`niche`, ownership_*) that production Postgres lacked. Deploy logs showed `column "niche" does not exist`. Journal had only migration `0000`; `0001_self_signup_onboarding` never ran. Root cause: `railway.toml` used obsolete `releaseCommand`, which Railway’s config-as-code schema does not apply — the live field is `preDeployCommand`, so deploys started without migrating.
+- **Decision:** Set `preDeployCommand = ["pnpm db:migrate"]` in `railway.toml`. Guard `getCreatorEditor` so missing-column/table errors return `unavailable` (friendly editor UI / 503) instead of an unhandled Server Component throw. Vitest locks the toml field name and the error classifier. Apply any missed migrate via `railway ssh --service web -- pnpm db:migrate` (private DB host).
+- **Consequences:** Future schema deploys migrate before traffic. Edit page no longer hard-crashes on schema lag. Ops docs and ADR-018 wording updated.
 

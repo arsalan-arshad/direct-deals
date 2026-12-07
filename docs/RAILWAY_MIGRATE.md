@@ -7,9 +7,9 @@ How Direct Deals applies Drizzle migrations on Railway. Companion: project-store
 | Environment | Migrate | Seed |
 |---|---|---|
 | Local Docker / VM Postgres | `pnpm db:migrate` | `pnpm db:seed` (fictional + private Book Erin demo) |
-| Railway `web` (production) | **Yes** — `releaseCommand` in [`railway.toml`](../railway.toml) | **Not** `pnpm db:seed` — never Book Erin / official-looking demos. Optional: `pnpm db:seed:alexsample` (fictional live `@alexsample` only) after Arsalan’s explicit approval |
+| Railway `web` (production) | **Yes** — `preDeployCommand` in [`railway.toml`](../railway.toml) | **Not** `pnpm db:seed` — never Book Erin / official-looking demos. Optional: `pnpm db:seed:alexsample` (fictional live `@alexsample` only) after Arsalan’s explicit approval |
 
-`releaseCommand = "pnpm db:migrate"` runs once per deploy before `pnpm start`, using the service `DATABASE_URL`.
+`preDeployCommand = ["pnpm db:migrate"]` runs once per deploy before `pnpm start`, using the service `DATABASE_URL`. Railway’s config-as-code field is **`preDeployCommand`** — the old `releaseCommand` key is ignored and will not migrate the database.
 
 ## Prefer private `DATABASE_URL`
 
@@ -29,7 +29,7 @@ railway variables --service web
 
 Prefer the **private** network URL Railway injects for plugin ↔ service traffic. Do not commit connection strings.
 
-## One-shot migrate (when releaseCommand is not enough)
+## One-shot migrate (when preDeployCommand is not enough)
 
 If you need to migrate without a full app redeploy (or to verify CLI access):
 
@@ -73,7 +73,8 @@ Agents must not invent tokens or paste real `DATABASE_URL` values into git or ch
 
 ## After migrate
 
-- Next deploy of `web` will also run migrate via `releaseCommand`.
+- Next deploy of `web` will also run migrate via `preDeployCommand`.
+- Prefer `railway ssh --service web -- pnpm db:migrate` when the private `DATABASE_URL` host is not reachable from outside Railway (private network only).
 - Keep Book Erin (and any real-person pages) `demo_private` with `briefs_enabled = false` until recorded consent. Do not create those rows on production.
 - Local `pnpm db:seed` may print a one-time demo URL to the console; that raw token is not committed.
 - `pnpm db:seed:alexsample` is the only production-oriented seed path; it never creates Book Erin.

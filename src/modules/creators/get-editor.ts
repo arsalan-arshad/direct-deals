@@ -4,6 +4,7 @@
  */
 import { and, asc, eq } from 'drizzle-orm';
 
+import { isMissingSchemaObjectError } from '@/src/db/pg-errors';
 import {
   agencyCreators,
   creatorNoGoCategories,
@@ -101,7 +102,7 @@ export type CreatorEditorData = {
 
 export type GetEditorResult =
   | { ok: true; data: CreatorEditorData }
-  | { ok: false; code: 'not_found' | 'forbidden' };
+  | { ok: false; code: 'not_found' | 'forbidden' | 'unavailable' };
 
 /**
  * Resolve active agency_can_edit for this user on the creator (null if not applicable).
@@ -134,6 +135,22 @@ export async function loadAgencyCanEditForUser(
 }
 
 export async function getCreatorEditor(input: {
+  db: CreatorsDb;
+  roles: ResolvedRoles;
+  creatorId: string;
+  staleAfterDays: number;
+}): Promise<GetEditorResult> {
+  try {
+    return await loadCreatorEditor(input);
+  } catch (error) {
+    if (isMissingSchemaObjectError(error)) {
+      return { ok: false, code: 'unavailable' };
+    }
+    throw error;
+  }
+}
+
+async function loadCreatorEditor(input: {
   db: CreatorsDb;
   roles: ResolvedRoles;
   creatorId: string;

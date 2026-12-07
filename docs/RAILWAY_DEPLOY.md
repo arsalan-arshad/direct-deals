@@ -6,13 +6,13 @@ Companion: [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md), project-store `railway-env-
 
 ## Already in place
 
-- `railway.toml`: build → `releaseCommand = pnpm db:migrate` → `pnpm start`
+- `railway.toml`: build → `preDeployCommand = ["pnpm db:migrate"]` → `pnpm start`
 - Health check: `GET /api/health`
 - Public origin: `https://deals.arsalandev.studio` (`NEXT_PUBLIC_APP_URL`)
 
 ## Before inviting real pilots
 
-1. Confirm migrations applied (releaseCommand or one-shot migrate).
+1. Confirm migrations applied (preDeployCommand or one-shot migrate).
 2. Set Phase 6+ secrets on `web` (**generate**, do not invent placeholders):
    - `AUTH_SECRET` — `openssl rand -base64 32`
    - `AUTH_URL=https://deals.arsalandev.studio`
