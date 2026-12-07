@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { readReturningCount } from './rate-limit';
+import {
+  loginEmailBucketKey,
+  loginIpBucketKey,
+  readReturningCount,
+  readReturningRateLimit,
+} from './rate-limit';
 
 describe('readReturningCount', () => {
   it('reads count from a row array (postgres-js RowList shape)', () => {
@@ -15,6 +20,29 @@ describe('readReturningCount', () => {
     expect(readReturningCount([])).toBe(0);
     expect(readReturningCount({})).toBe(0);
     expect(readReturningCount(null)).toBe(0);
+  });
+});
+
+describe('readReturningRateLimit', () => {
+  it('reads count and window_start together', () => {
+    const windowStart = new Date('2026-12-07T10:00:00.000Z');
+    expect(
+      readReturningRateLimit([{ count: 2, window_start: windowStart }]),
+    ).toEqual({ count: 2, windowStartMs: windowStart.getTime() });
+  });
+
+  it('parses ISO window_start strings', () => {
+    const { windowStartMs } = readReturningRateLimit({
+      rows: [{ count: '1', window_start: '2026-12-07T10:00:00.000Z' }],
+    });
+    expect(windowStartMs).toBe(Date.parse('2026-12-07T10:00:00.000Z'));
+  });
+});
+
+describe('login bucket keys', () => {
+  it('scopes IP and email magic-link buckets', () => {
+    expect(loginIpBucketKey('abc')).toBe('login_magic:ip:abc');
+    expect(loginEmailBucketKey('def')).toBe('login_magic:email:def');
   });
 });
 

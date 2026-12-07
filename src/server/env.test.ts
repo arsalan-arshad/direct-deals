@@ -12,5 +12,7 @@ describe('getEnv', () => {
     expect(env.NEXT_PUBLIC_APP_URL).toMatch(/^https?:\/\//);
     expect(env.LLM_TIMEOUT_MS).toBe(8000);
     expect(env.STATS_STALE_AFTER_DAYS).toBe(30);
+    expect(env.LOGIN_RATE_LIMIT_PER_IP_PER_HOUR).toBe(10);
+    expect(env.LOGIN_MAGIC_LINK_COOLDOWN_SECONDS).toBe(300);
   });
 });

@@ -48,6 +48,8 @@ const envSchema = z.object({
   BRIEF_RATE_LIMIT_PER_EMAIL_PER_CREATOR_PER_DAY: z.coerce.number().int().positive().default(3),
   BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY: z.coerce.number().int().positive().default(20),
   LOGIN_RATE_LIMIT_PER_IP_PER_HOUR: z.coerce.number().int().positive().default(10),
+  /** Magic-link resend cooldown (seconds). UI countdown matches this window (default 5 min). */
+  LOGIN_MAGIC_LINK_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(300),
   OUTBOUND_EMAIL_LIMIT_PER_RECIPIENT_PER_DAY: z.coerce.number().int().positive().default(30),
 
   /**

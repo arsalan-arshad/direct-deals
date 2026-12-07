@@ -9,7 +9,7 @@ import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 
 export type RateLimitResult =
   | { ok: true; count: number }
-  | { ok: false; code: 'rate_limited'; count: number };
+  | { ok: false; code: 'rate_limited'; count: number; retryAfterMs: number };
 
 /**
  * Increment a fixed window counter atomically.
@@ -49,31 +49,63 @@ export async function consumeRateLimit(
         ELSE rate_limit_buckets.window_start
       END,
       updated_at = ${nowIso}::timestamptz
-    RETURNING count
+    RETURNING count, window_start
   `);
 
-  const count = readReturningCount(result);
+  const { count, windowStartMs } = readReturningRateLimit(result);
+  const retryAfterMs = Math.max(
+    0,
+    (Number.isFinite(windowStartMs) ? windowStartMs : now.getTime()) + windowMsInt - now.getTime(),
+  );
 
   if (!Number.isFinite(count) || count < 1 || count > limit) {
-    return { ok: false, code: 'rate_limited', count: Number.isFinite(count) ? count : 0 };
+    return {
+      ok: false,
+      code: 'rate_limited',
+      count: Number.isFinite(count) ? count : 0,
+      retryAfterMs,
+    };
   }
   return { ok: true, count };
 }
 
 /** postgres-js / drizzle execute may return a row array or `{ rows }`. */
 export function readReturningCount(result: unknown): number {
+  return readReturningRateLimit(result).count;
+}
+
+export function readReturningRateLimit(result: unknown): {
+  count: number;
+  windowStartMs: number;
+} {
+  const row = firstReturningRow(result);
+  const count = Number(row?.count ?? 0);
+  const windowStartMs = parseWindowStartMs(row?.window_start);
+  return { count, windowStartMs };
+}
+
+function firstReturningRow(
+  result: unknown,
+): { count?: unknown; window_start?: unknown } | undefined {
   if (Array.isArray(result)) {
-    const first = result[0] as { count?: unknown } | undefined;
-    return Number(first?.count ?? 0);
+    return result[0] as { count?: unknown; window_start?: unknown } | undefined;
   }
   if (result && typeof result === 'object' && 'rows' in result) {
     const rows = (result as { rows: unknown }).rows;
     if (Array.isArray(rows)) {
-      const first = rows[0] as { count?: unknown } | undefined;
-      return Number(first?.count ?? 0);
+      return rows[0] as { count?: unknown; window_start?: unknown } | undefined;
     }
   }
-  return 0;
+  return undefined;
+}
+
+function parseWindowStartMs(value: unknown): number {
+  if (value instanceof Date) return value.getTime();
+  if (typeof value === 'string' || typeof value === 'number') {
+    const ms = new Date(value).getTime();
+    return Number.isFinite(ms) ? ms : NaN;
+  }
+  return NaN;
 }
 
 export function briefIpBucketKey(ipHash: string): string {
@@ -90,6 +122,11 @@ export function briefCreatorDailyBucketKey(creatorId: string): string {
 
 export function loginIpBucketKey(ipHash: string): string {
   return `login_magic:ip:${ipHash}`;
+}
+
+/** Per-email magic-link cooldown (matches 5-minute UI). */
+export function loginEmailBucketKey(emailHash: string): string {
+  return `login_magic:email:${emailHash}`;
 }
 
 export function outboundEmailRecipientDailyBucketKey(recipientHash: string): string {

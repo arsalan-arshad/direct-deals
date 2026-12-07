@@ -83,6 +83,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 - [x] Open `/login`: any email may request a magic link (`AUTH_INVITE_ONLY=false` default)
 - [x] Neutral verify copy (no email enumeration): "If this email can sign in, we sent a link."
+- [x] Magic-link send/resend 5-minute cooldown (UI countdown + per-email server bucket; keep IP hourly limit)
 - [x] `/onboarding`: choose Creator or Agency
 - [x] Creator: handle (unique + reserved), display name, bio, niche, links/stats, packages, no-go; ownership code `DD-XXXX`
 - [x] Agency: name, website, optional roster invites by handle (creator accepts)
@@ -100,7 +101,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 ## Phase 6d: Security / bug fixes
 
 - [x] `request-ip`: CF-Connecting-IP else last X-Forwarded-For hop (ignore spoofed leftmost)
-- [x] Atomic rate-limit counters; brief IP 5/hour; per-creator ~20/day; login IP limit; outbound email recipient/day cap
+- [x] Atomic rate-limit counters; brief IP 5/hour; per-creator ~20/day; login IP limit + per-email magic-link 5-min cooldown; outbound email recipient/day cap
 - [x] Thanks/under-review email only after validation + rate limits
 - [x] No-go: word-boundary match; drop over-broad keywords; default skip free-text message
 - [x] Website SSRF: manual ≤3 redirects; re-resolve + block private IPs every hop; pin IP
