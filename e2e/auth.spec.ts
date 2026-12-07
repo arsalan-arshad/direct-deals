@@ -1,10 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { clearEmailCapture, waitForMagicLink } from './helpers/email-capture';
-import {
-  ensureOnboardingProductUser,
-  ONBOARDING_E2E_EMAIL,
-} from './helpers/onboarding-user';
+import { ensureOnboardingProductUser } from './helpers/onboarding-user';
 
 test.describe('auth pages', () => {
   test('login page is magic-link only (no admin credentials form)', async ({ page }) => {
@@ -106,8 +103,8 @@ test.describe('auth pages', () => {
       return;
     }
 
-    const ready = await ensureOnboardingProductUser();
-    if (!ready) {
+    const email = await ensureOnboardingProductUser();
+    if (!email) {
       test.skip();
       return;
     }
@@ -121,13 +118,25 @@ test.describe('auth pages', () => {
     await page.goto('/login?next=%2Fonboarding');
     await expect(page.locator('input[name="next"]')).toHaveValue('/onboarding');
 
-    await page.getByTestId('magic-link-email').fill(ONBOARDING_E2E_EMAIL);
+    await page.getByTestId('magic-link-email').fill(email);
     await page.getByTestId('login-submit').click();
+
+    // Surface action failures (rate limit / config) instead of a bare URL timeout.
+    const loginError = page.getByTestId('login-error');
+    await Promise.race([
+      page.waitForURL(/\/verify/, { timeout: 15_000 }),
+      loginError.waitFor({ state: 'visible', timeout: 15_000 }).then(async () => {
+        throw new Error(`login failed: ${await loginError.textContent()}`);
+      }),
+    ]);
     await expect(page).toHaveURL(/\/verify/);
 
-    const { url } = await waitForMagicLink();
+    const { url } = await waitForMagicLink({ timeoutMs: 20_000 });
     expect(url).toMatch(/callbackUrl=.*onboarding|redirectTo=.*onboarding|\/onboarding/i);
-    expect(url).not.toMatch(/callbackUrl=%2Fdashboard(?!\/)/i);
+    // callbackUrl should target onboarding, not the old hardcoded /dashboard.
+    const callback = new URL(url).searchParams.get('callbackUrl') ?? '';
+    expect(callback).toMatch(/\/onboarding/);
+    expect(callback).not.toMatch(/\/dashboard\/?$/);
 
     await page.goto(url);
     await expect(page).toHaveURL(/\/onboarding/);
