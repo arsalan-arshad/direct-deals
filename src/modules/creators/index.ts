@@ -108,4 +108,8 @@ export {
   type PublicRoutingDecision,
 } from './public-routing';
 
-export { isPublicCreatorHandle } from './public-visibility';
+export {
+  getPublicCreatorRouteGate,
+  isPublicCreatorHandle,
+  type PublicCreatorRouteGate,
+} from './public-visibility';
