@@ -2,7 +2,6 @@
 
 import { AuthError } from 'next-auth';
 import { headers } from 'next/headers';
-import { redirect } from 'next/navigation';
 import { z } from 'zod';
 
 import { getDb } from '@/src/db/client';
@@ -25,6 +24,8 @@ import { getRequestIp } from '@/src/server/request-ip';
 export type AdminLoginFormState = {
   ok: boolean;
   message?: string;
+  /** Same-origin path for a hard client navigation after Credentials success. */
+  redirectTo?: string;
 };
 
 const credentialsSchema = z.object({
@@ -106,11 +107,16 @@ export async function signInPlatformAdmin(
     roles = await resolveRolesForProductUser(getDb(), session.productUserId);
   }
 
-  redirect(
-    postLoginPath({
+  // Do not call next/navigation redirect() here: postLoginPath is often `/admin`
+  // while the form already lives on `/admin`, so a soft same-URL redirect no-ops
+  // and the login shell stays until a hard refresh. Return the path for a
+  // full document navigation from the client instead.
+  return {
+    ok: true,
+    redirectTo: postLoginPath({
       isPlatformAdmin: true,
       roles,
       next: safeNext(parsed.data.next),
     }),
-  );
+  };
 }
