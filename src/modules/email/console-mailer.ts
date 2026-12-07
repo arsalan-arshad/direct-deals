@@ -5,27 +5,22 @@
  * When `E2E_EMAIL_CAPTURE_PATH` is set (Playwright), append a JSON line so E2E
  * can open the magic-link URL without a real inbox.
  */
-import { appendFileSync, mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
-
 import { maskEmail } from './mask-email';
 import type { Mailer, SendEmailInput, SendEmailResult } from './types';
 
-function captureForE2E(input: SendEmailInput): void {
+async function captureForE2E(input: SendEmailInput): Promise<void> {
   const path = process.env.E2E_EMAIL_CAPTURE_PATH?.trim();
   if (!path) return;
+  // Dynamic import keeps node:fs out of this module's static graph (client-safe
+  // barrel re-exports must not pull fs into brief-form etc.).
   try {
-    mkdirSync(dirname(path), { recursive: true });
-    appendFileSync(
+    const mod = await import('./e2e-email-capture');
+    mod.appendCapturedEmail({
       path,
-      `${JSON.stringify({
-        subject: input.subject,
-        text: input.text,
-        html: input.html ?? null,
-        at: Date.now(),
-      })}\n`,
-      'utf8',
-    );
+      subject: input.subject,
+      text: input.text,
+      html: input.html ?? null,
+    });
   } catch {
     // Never fail the send path on capture I/O.
   }
@@ -42,7 +37,7 @@ export function createConsoleMailer(): Mailer {
       // Body may contain fictional pilot emails in local/dev; keep for debugging
       // but never ship this path in production with real recipients.
       console.info('[email:console:text]\n' + input.text);
-      captureForE2E(input);
+      await captureForE2E(input);
       return { ok: true, providerMessageId: null };
     },
   };
