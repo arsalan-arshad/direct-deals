@@ -11,7 +11,7 @@ Conventions:
 
 ## 1. Routing for `/@handle`
 
-Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to middleware) rewrites `/@handle` → `/handle` (internal route folder `app/[handle]`) and `/@handle/brief` → `/handle/brief`. Reject handles without `@` at the root unless they are reserved app routes. The proxy also checks that the creator is `live` or `unlisted` so draft / `demo_private` / unknown handles return **HTTP 404** before the page shell streams. Reserved handles: see [DATA_MODEL.md](DATA_MODEL.md) §3.4.
+Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to middleware) rewrites `/@handle` → `/handle` (internal route folder `app/[handle]`) and `/@handle/brief` → `/handle/brief`. Reject handles without `@` at the root unless they are reserved app routes. The proxy also checks that the creator is `live` or `unlisted` (and `briefs_enabled` for `/brief`) so draft / `pending_review` / `demo_private` / unknown handles return **HTTP 404** (terminal styled HTML matching `app/not-found.tsx`) before the page shell streams. Auth gates for `/dashboard`, `/onboarding`, and `/admin` also run in the proxy so Cache Components cannot soft-200 a page-level `redirect()` / `notFound()`. Reserved handles: see [DATA_MODEL.md](DATA_MODEL.md) §3.4.
 
 ## 2. Public pages
 
@@ -24,8 +24,8 @@ Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to mid
 | GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
 | GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
 | GET | `/login`, `/verify` | – | Magic-link sign-in for creators/agencies only (open self sign-up; verify copy never reveals whether the email is known). No admin password form here. Signed-in visitors hitting `/login` redirect to `/admin`, `/onboarding`, or `/dashboard`. Send/resend UI cools down 5 minutes after a request; server enforces per-email cooldown + hourly IP login limit. |
-| GET | `/onboarding` | Session | New users choose Creator or Agency and create their page/agency |
-| GET | `/dashboard…` | Session | Creator/agency dashboard (redirects to `/onboarding` when setup incomplete) |
+| GET | `/onboarding` | Session | New users choose Creator or Agency and create their page/agency. Unauthenticated → **307** `/login?next=/onboarding` (safe same-origin `next` only). |
+| GET | `/dashboard…` | Session | Creator/agency dashboard. Unauthenticated → **307** `/login?next=…` (current path). Incomplete setup → **307** `/onboarding`. |
 
 ## 3. Public API (brand)
 
@@ -59,8 +59,8 @@ Request:
 Responses:
 - `201` `{ "briefId": "…", "statusToken": "…", "message": "Your brief is under review" }`
 - `400 validation_error`
-- `403 briefs_disabled` (demo page or creator disabled briefs)
-- `404 creator_not_found`
+- `403 briefs_disabled` — message `This creator is not accepting briefs right now.` (demo page, or live/unlisted with briefs off)
+- `404 creator_not_found` — message `This creator page is not available.` (unknown handle, `draft`, `pending_review`, or other unpublished visibility)
 - `429 rate_limited`
 
 Server steps:
@@ -142,7 +142,8 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
-| GET | `/admin…` | Platform admin session | Admin UI (Overview, Pages, Users, Briefs, Demos, Emails, Audit). Unauthenticated → Credentials email+password form on `/admin` (`PLATFORM_ADMIN_PASSWORD`). Signed-in non-admins → **HTTP 404**. |
+| GET | `/admin` | Platform admin session | Unauthenticated → Credentials email+password form (**200**). Signed-in non-admins → styled **HTTP 404**. |
+| GET | `/admin/…` | Platform admin session | Nested admin UI. Unauthenticated → **307** `/admin`. Signed-in non-admins → styled **HTTP 404**. |
 | POST | `/api/admin/pages/[creatorId]` | Admin session **or** `ADMIN_TOKEN` | Moderate page: `approve` / `reject`(+reason email) / `suspend` / `unpublish` / `set_visibility` / `verify_ownership`. Non-admins → 404. |
 | PATCH | `/api/admin/users/[userId]` | Admin session **or** `ADMIN_TOKEN` | `{ isPlatformAdmin?, disabled? }` |
 | DELETE | `/api/admin/briefs/[id]` | Admin session **or** `ADMIN_TOKEN` | Delete brief (+ cascade). |
@@ -161,8 +162,9 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | `unauthenticated` | 401 | No session |
 | `invalid_signature` | 401 | Resend webhook signature missing/invalid |
 | `forbidden` | 403 | Not allowed for this resource |
-| `briefs_disabled` | 403 | Page does not accept briefs (demo or turned off) |
-| `not_found` | 404 | Resource missing, or hidden demo |
+| `briefs_disabled` | 403 | Page does not accept briefs (demo or live/unlisted with briefs off) |
+| `creator_not_found` | 404 | Unknown or unpublished creator (`draft` / `pending_review`) |
+| `not_found` | 404 | Resource missing, hidden demo, or non-admin hitting `/api/admin/*` |
 | `already_decided` | 409 | Brief already accepted/declined |
 | `already_answered` | 409 | Clarification already submitted |
 | `already_member` | 409 | User already on the agency team |

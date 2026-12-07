@@ -13,7 +13,8 @@ export type BriefEligibility =
   | { ok: false; code: 'creator_not_found' | 'briefs_disabled' };
 
 /**
- * Reject demo pages and any creator with briefs disabled.
+ * Reject unpublished / pending pages as not found (no existence leak).
+ * Demo pages and live pages with briefs off → briefs_disabled.
  * Live/unlisted + briefs_enabled required (API_ROUTES step 2).
  */
 export function evaluateBriefEligibility(input: {
@@ -22,10 +23,22 @@ export function evaluateBriefEligibility(input: {
   creatorId: string;
   handle: string;
 }): BriefEligibility {
-  const publicOk = input.visibility === 'live' || input.visibility === 'unlisted';
-  if (!publicOk || !input.briefsEnabled || input.visibility === 'demo_private') {
+  // Demo is never public; brands that know the handle still get briefs_disabled
+  // (docs/API_ROUTES.md + DEMO_PAGES), not a soft "page missing" for seeded demos.
+  if (input.visibility === 'demo_private') {
     return { ok: false, code: 'briefs_disabled' };
   }
+
+  const publicOk = input.visibility === 'live' || input.visibility === 'unlisted';
+  if (!publicOk) {
+    // draft / pending_review / unknown → treat as missing
+    return { ok: false, code: 'creator_not_found' };
+  }
+
+  if (!input.briefsEnabled) {
+    return { ok: false, code: 'briefs_disabled' };
+  }
+
   return { ok: true, creatorId: input.creatorId, handle: input.handle };
 }
 

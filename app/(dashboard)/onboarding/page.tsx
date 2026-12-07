@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 
 export default async function OnboardingPage() {
   await connection();
-  const session = await requireDashboardSession();
+  // Proxy already 307s unauthenticated → /login?next=/onboarding; this is fallback only.
+  const session = await requireDashboardSession('/onboarding');
 
   if (!needsOnboarding(session.roles)) {
     redirect('/dashboard');

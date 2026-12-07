@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { connection } from 'next/server';
@@ -8,6 +9,10 @@ import { getAdminPageAccess } from '@/src/server/require-admin';
 import { AdminLoginForm } from './admin-login-form';
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 const NAV = [
   { href: '/admin', label: 'Overview' },
@@ -58,6 +63,7 @@ function AdminLoginShell({ configured }: { configured: boolean }) {
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   await connection();
+  // Proxy gates nested /admin/* (307→/admin or styled 404); this is fallback only.
   const access = await getAdminPageAccess();
 
   if (access.status === 'auth_not_configured') {

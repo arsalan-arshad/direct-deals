@@ -122,12 +122,20 @@ export async function POST(request: Request) {
 
   if (!result.ok) {
     if (result.code === 'creator_not_found') {
-      return jsonError(404, 'not_found', 'Creator not found.');
+      return jsonError(
+        404,
+        'creator_not_found',
+        'This creator page is not available.',
+      );
     }
     if (result.code === 'invalid_package') {
       return jsonError(400, 'validation_error', 'Selected package is not available.');
     }
-    return jsonError(403, 'briefs_disabled', 'This page does not accept briefs.');
+    return jsonError(
+      403,
+      'briefs_disabled',
+      'This creator is not accepting briefs right now.',
+    );
   }
 
   const origin = env.NEXT_PUBLIC_APP_URL.replace(/\/$/, '');

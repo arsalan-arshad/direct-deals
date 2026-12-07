@@ -3,6 +3,10 @@
  * Rewrites /@handle → /handle (app/[handle]) and /@handle/brief → /handle/brief.
  * Rejects bare /handle unless reserved. Public visibility checked here so draft/demo/unknown
  * get a hard HTTP 404 before the Cache Components shell streams (docs/API_ROUTES.md §1–2).
+ *
+ * Auth gates for /dashboard, /onboarding, /admin also live here so redirect()/notFound()
+ * inside postponed pages cannot soft-200. In-page checks remain as fallback only.
+ *
  * Demo routes: timing-safe token gate + X-Robots-Tag + Cache-Control (docs/DEMO_PAGES.md).
  *
  * DB failures fail closed as 404 (never 500) so missing migrate / transient Postgres
@@ -12,27 +16,21 @@ import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
 import { getDb } from '@/src/db/client';
+import { getBrandStatusByToken, getClarifyPageByToken } from '@/src/modules/briefs';
 import { decidePublicRouting } from '@/src/modules/creators/public-routing';
-import { isPublicCreatorHandle } from '@/src/modules/creators/public-visibility';
+import { getPublicCreatorRouteGate } from '@/src/modules/creators/public-visibility';
 import { isValidDemoAccess } from '@/src/modules/demo/access';
 import {
   parseDemoTokenCookie,
   serializeDemoTokenCookie,
 } from '@/src/modules/demo/cookie';
 import { demoResponseHeaders } from '@/src/modules/demo/headers';
-
-function notFoundResponse(extraHeaders?: Record<string, string>): NextResponse {
-  const response = new NextResponse('Not Found', {
-    status: 404,
-    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
-  });
-  if (extraHeaders) {
-    for (const [key, value] of Object.entries(extraHeaders)) {
-      response.headers.set(key, value);
-    }
-  }
-  return response;
-}
+import { getProxySession, proxyNeedsOnboarding } from '@/src/server/proxy-auth';
+import {
+  redirectInternal,
+  redirectToLogin,
+  styledNotFound,
+} from '@/src/server/proxy-responses';
 
 function withDemoHeaders(response: NextResponse): NextResponse {
   const headers = demoResponseHeaders();
@@ -53,21 +51,115 @@ function demoSlugFromPath(pathname: string): string | null {
   }
 }
 
+function tokenFromPath(pathname: string, prefix: string): string | null {
+  if (!pathname.startsWith(prefix)) return null;
+  const raw = pathname.slice(prefix.length).replace(/\/$/, '');
+  if (!raw || raw.includes('/')) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+}
+
+async function gateDashboardAndOnboarding(
+  request: NextRequest,
+  pathname: string,
+): Promise<NextResponse | null> {
+  const isOnboarding = pathname === '/onboarding' || pathname.startsWith('/onboarding/');
+  const isDashboard = pathname === '/dashboard' || pathname.startsWith('/dashboard/');
+  if (!isOnboarding && !isDashboard) return null;
+
+  const session = await getProxySession();
+  if (!session) {
+    return redirectToLogin(request, pathname);
+  }
+
+  const needsSetup = proxyNeedsOnboarding(session);
+  if (isDashboard && needsSetup) {
+    return redirectInternal(request, '/onboarding');
+  }
+  if (isOnboarding && !needsSetup) {
+    return redirectInternal(request, '/dashboard');
+  }
+
+  return NextResponse.next();
+}
+
+async function gateAdmin(request: NextRequest, pathname: string): Promise<NextResponse | null> {
+  if (pathname !== '/admin' && !pathname.startsWith('/admin/')) return null;
+
+  // Exact /admin: unauthenticated visitors get the Credentials form (200).
+  const isExactAdmin = pathname === '/admin' || pathname === '/admin/';
+  const session = await getProxySession();
+
+  if (isExactAdmin) {
+    // Signed-in non-admin → hard styled 404 (no existence leak).
+    if (session && !session.isPlatformAdmin) {
+      return styledNotFound(request);
+    }
+    return NextResponse.next();
+  }
+
+  // /admin/* nested routes
+  if (!session) {
+    return redirectInternal(request, '/admin');
+  }
+  if (!session.isPlatformAdmin) {
+    return styledNotFound(request);
+  }
+  return NextResponse.next();
+}
+
+async function gateTokenPages(
+  request: NextRequest,
+  pathname: string,
+): Promise<NextResponse | null> {
+  const statusToken = tokenFromPath(pathname, '/brief-status/');
+  if (statusToken !== null) {
+    if (!process.env.DATABASE_URL) return styledNotFound(request);
+    try {
+      const result = await getBrandStatusByToken(getDb(), statusToken);
+      if (!result.ok) return styledNotFound(request);
+    } catch {
+      return styledNotFound(request);
+    }
+    return NextResponse.next();
+  }
+
+  const clarifyToken = tokenFromPath(pathname, '/clarify/');
+  if (clarifyToken !== null) {
+    if (!process.env.DATABASE_URL) return styledNotFound(request);
+    try {
+      const view = await getClarifyPageByToken(getDb(), clarifyToken);
+      // invalid → hard 404; expired / already_answered still render a page
+      if (!view.ok && view.code === 'invalid_token') {
+        return styledNotFound(request);
+      }
+    } catch {
+      return styledNotFound(request);
+    }
+    return NextResponse.next();
+  }
+
+  return null;
+}
+
 export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const demoHeaders = demoResponseHeaders();
 
-  // Demo/mockup pages: hard 404 on missing/invalid token so Cache Components cannot soft-200.
+  // Demo/mockup pages: hard styled 404 on missing/invalid token so Cache Components cannot soft-200.
   if (pathname === '/demo' || pathname.startsWith('/demo/')) {
     const slug = demoSlugFromPath(pathname);
     if (!slug) {
-      return notFoundResponse(demoHeaders);
+      return styledNotFound(request, demoHeaders);
     }
 
     const queryToken = request.nextUrl.searchParams.get('t');
     const cookieToken = parseDemoTokenCookie(request.headers.get('cookie'));
     if (!process.env.DATABASE_URL) {
-      return notFoundResponse(demoHeaders);
+      return styledNotFound(request, demoHeaders);
     }
 
     try {
@@ -76,7 +168,7 @@ export async function proxy(request: NextRequest) {
       if (queryToken && queryToken.trim().length > 0) {
         const allowed = await isValidDemoAccess(getDb(), slug, queryToken);
         if (!allowed) {
-          return notFoundResponse(demoHeaders);
+          return styledNotFound(request, demoHeaders);
         }
         const clean = request.nextUrl.clone();
         clean.searchParams.delete('t');
@@ -94,38 +186,53 @@ export async function proxy(request: NextRequest) {
 
       const allowed = await isValidDemoAccess(getDb(), slug, cookieToken);
       if (!allowed) {
-        return notFoundResponse(demoHeaders);
+        return styledNotFound(request, demoHeaders);
       }
     } catch {
       // Fail closed: treat DB/migrate errors as not found (no PII logged).
-      return notFoundResponse(demoHeaders);
+      return styledNotFound(request, demoHeaders);
     }
 
     return withDemoHeaders(NextResponse.next());
   }
 
+  const dashboardGate = await gateDashboardAndOnboarding(request, pathname);
+  if (dashboardGate) return dashboardGate;
+
+  const adminGate = await gateAdmin(request, pathname);
+  if (adminGate) return adminGate;
+
+  const tokenGate = await gateTokenPages(request, pathname);
+  if (tokenGate) return tokenGate;
+
   const decision = decidePublicRouting(pathname);
 
   if (decision.action === 'not_found') {
-    return notFoundResponse();
+    return styledNotFound(request);
   }
 
   if (decision.action === 'rewrite') {
-    const handle = decision.pathname.split('/').filter(Boolean)[0];
-    if (!handle) return notFoundResponse();
+    const parts = decision.pathname.split('/').filter(Boolean);
+    const handle = parts[0];
+    if (!handle) return styledNotFound(request);
+
+    const wantsBrief = parts[1] === 'brief';
 
     // Without DATABASE_URL the page cannot render; fail closed on public creator URLs.
     if (!process.env.DATABASE_URL) {
-      return notFoundResponse();
+      return styledNotFound(request);
     }
 
     try {
-      const isPublic = await isPublicCreatorHandle(getDb(), handle);
-      if (!isPublic) {
-        return notFoundResponse();
+      const gate = await getPublicCreatorRouteGate(getDb(), handle);
+      if (!gate.isPublic) {
+        return styledNotFound(request);
+      }
+      if (wantsBrief && !gate.briefsEnabled) {
+        return styledNotFound(request);
       }
     } catch {
-      return notFoundResponse();
+      return styledNotFound(request);
     }
 
     const url = request.nextUrl.clone();

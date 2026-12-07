@@ -2,12 +2,7 @@
  * Path helpers for /@handle middleware (no Next.js imports).
  * See docs/API_ROUTES.md §1.
  */
-import {
-  HANDLE_PATTERN,
-  isReservedHandle,
-  normaliseHandle,
-  validateHandle,
-} from './handles';
+import { isReservedHandle, normaliseHandle, validateHandle } from './handles';
 
 export type PublicRoutingDecision =
   | { action: 'next' }
@@ -36,6 +31,7 @@ export function decidePublicRouting(pathname: string): PublicRoutingDecision {
 
   const normalised = normaliseHandle(first);
   if (isReservedHandle(normalised)) return { action: 'next' };
-  if (HANDLE_PATTERN.test(normalised)) return { action: 'not_found' };
-  return { action: 'next' };
+  // Bare creator handles and any other unknown first segment → hard 404 in proxy
+  // so Cache Components cannot soft-200 invent paths (ADR-038).
+  return { action: 'not_found' };
 }

@@ -115,6 +115,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] `/privacy` and `/terms` (plain English); linked from home footer, login, brief consent, email footers
 - [x] Styled `not-found`; remove default root robots that duplicated index+noindex
 - [x] `/dashboard` unauthenticated → 307 `/login?next=…`; `/admin` unauthenticated → Credentials form on `/admin`
+- [x] Proxy-first status codes (ADR-038): styled 404 rewrite, onboarding `next=`, admin nested 307, briefs pending → 404 `creator_not_found`
 - [x] Home CTAs: example `/@alexsample`, creators `/login`
 - [x] `@alexsample` example banner + noindex; sitemap = live approved only (never pending/demo/example)
 - [x] HSTS `max-age=31536000; includeSubDomains`

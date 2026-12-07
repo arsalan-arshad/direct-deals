@@ -287,3 +287,10 @@ Template:
 - **Decision:** Remove the admin Credentials UI and copy from `/login`. Unauthenticated `/admin` renders the same email+password form (`PLATFORM_ADMIN_PASSWORD` + allowlist / `is_platform_admin`). After success, enter the admin UI. Signed-in non-admins still **404**. Dashboard and other product routes keep redirecting unauthenticated users to `/login?next=…`.
 - **Consequences:** E2E expects no admin form on `/login` and credentials form on `/admin`. Docs / `.env.example` point admin password at `/admin` only.
 
+## ADR-038: Proxy-first HTTP status codes (no soft-200)
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** With Cache Components, page-level `redirect()` / `notFound()` after streaming can leave **HTTP 200** while the UI shows a login redirect or not-found shell. Brands and crawlers must see real 307/404.
+- **Decision:** Move auth and public not-found decisions into `proxy.ts` before render: `/dashboard` + `/onboarding` unauthenticated → **307** `/login?next=` (safe same-origin relative path only; onboarding must not send `next=/dashboard`); `/admin` unauthenticated → form **200**; `/admin/*` unauthenticated → **307** `/admin`; signed-in non-admin → styled **404**; demo/public/token/unknown-path misses → styled **404**. Because Cache Components can soft-200 a rewrite to `/_not-found` or a dynamic page (and overwrite demo `Cache-Control` with `s-maxage`), the proxy returns a **terminal HTML 404** matching `app/not-found.tsx` copy (with `noindex` meta + optional demo `X-Robots-Tag`). Page checks remain fallback only. `POST /api/briefs` for `pending_review`/unpublished → **404** `creator_not_found`; approved briefs-off → **403** `briefs_disabled`. Robots meta only via Next `metadata` API (plus demo `X-Robots-Tag` header).
+- **Consequences:** E2E/HTTP probes assert status codes with `maxRedirects: 0`. In-page `redirect`/`notFound` stay as defence in depth.
+

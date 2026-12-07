@@ -25,6 +25,11 @@ describe('decidePublicRouting', () => {
     expect(decidePublicRouting('/alexsample/brief')).toEqual({ action: 'not_found' });
   });
 
+  it('404s invent paths that are not reserved app routes', () => {
+    expect(decidePublicRouting('/nonexistent')).toEqual({ action: 'not_found' });
+    expect(decidePublicRouting('/nonexistent-route-zz')).toEqual({ action: 'not_found' });
+  });
+
   it('passes through root and reserved app routes', () => {
     expect(decidePublicRouting('/')).toEqual({ action: 'next' });
     expect(decidePublicRouting('/api/health')).toEqual({ action: 'next' });

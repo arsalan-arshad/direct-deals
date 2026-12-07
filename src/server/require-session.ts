@@ -27,8 +27,9 @@ export type DashboardApiSession = {
 };
 
 /**
- * Require a signed-in session for `/dashboard/**`. Redirects to login when missing.
- * Uses a real 307 to `/login?next=…`.
+ * Require a signed-in session for `/dashboard/**` and `/onboarding`.
+ * Prefer the proxy.ts gate for real HTTP 307s; this is the in-page fallback.
+ * Pass the current path as `nextPath` (e.g. `/onboarding`) so login returns there.
  */
 export async function requireDashboardSession(
   nextPath = '/dashboard',

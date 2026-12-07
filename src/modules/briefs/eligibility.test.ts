@@ -26,7 +26,7 @@ describe('evaluateBriefEligibility', () => {
     ).toEqual({ ok: false, code: 'briefs_disabled' });
   });
 
-  it('rejects when briefs_enabled is false', () => {
+  it('rejects when briefs_enabled is false on an approved page', () => {
     expect(
       evaluateBriefEligibility({
         ...base,
@@ -36,13 +36,23 @@ describe('evaluateBriefEligibility', () => {
     ).toEqual({ ok: false, code: 'briefs_disabled' });
   });
 
-  it('rejects draft and unknown visibility', () => {
+  it('rejects pending_review as creator_not_found', () => {
+    expect(
+      evaluateBriefEligibility({
+        ...base,
+        visibility: 'pending_review',
+        briefsEnabled: true,
+      }),
+    ).toEqual({ ok: false, code: 'creator_not_found' });
+  });
+
+  it('rejects draft / unpublished as creator_not_found', () => {
     expect(
       evaluateBriefEligibility({
         ...base,
         visibility: 'draft',
         briefsEnabled: true,
       }),
-    ).toEqual({ ok: false, code: 'briefs_disabled' });
+    ).toEqual({ ok: false, code: 'creator_not_found' });
   });
 });
