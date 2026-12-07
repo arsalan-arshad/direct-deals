@@ -35,6 +35,7 @@ import {
 } from '@/src/modules/email/templates/magic-link';
 import { authSecretForInit, isAuthConfigured } from '@/src/server/auth-configured';
 import { getEnv } from '@/src/server/env';
+import { safeNext } from '@/src/server/post-login-path';
 
 /** Magic-link lifetime (docs/EMAILS.md `{expiryMinutes}`). */
 export const MAGIC_LINK_MAX_AGE_SECONDS = 30 * 60;
@@ -230,6 +231,26 @@ const authConfig = {
         }
       }
       return session;
+    },
+    async redirect({ url, baseUrl }) {
+      // Same-origin only — relative paths and absolute URLs on this host.
+      if (url.startsWith('/')) {
+        const pathOnly = /^[^?#]*/.exec(url)?.[0] ?? url;
+        const safe = safeNext(pathOnly);
+        if (!safe) return baseUrl;
+        const suffix = url.slice(pathOnly.length);
+        return `${baseUrl}${safe}${suffix}`;
+      }
+      try {
+        const parsed = new URL(url);
+        const base = new URL(baseUrl);
+        if (parsed.origin !== base.origin) return baseUrl;
+        const safe = safeNext(parsed.pathname);
+        if (!safe) return baseUrl;
+        return `${base.origin}${safe}${parsed.search}${parsed.hash}`;
+      } catch {
+        return baseUrl;
+      }
     },
   },
   events: {

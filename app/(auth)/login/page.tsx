@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation';
 import { getDb } from '@/src/db/client';
 import { resolveRolesForProductUser } from '@/src/modules/auth';
 import { auth, isAuthConfigured } from '@/src/server/auth';
-import { postLoginPath, safeInternalNextPath } from '@/src/server/post-login-path';
+import { postLoginPath, safeNext } from '@/src/server/post-login-path';
 
 import { LoginForm } from './login-form';
 
@@ -34,7 +34,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
   await connection();
   const params = await searchParams;
   const configured = isAuthConfigured();
-  const nextPath = safeInternalNextPath(params.next);
+  const nextPath = safeNext(params.next);
 
   if (configured) {
     const session = await auth();
@@ -96,7 +96,7 @@ export default async function LoginPage({ searchParams }: PageProps) {
           </p>
         ) : null}
 
-        <LoginForm disabled={!configured} />
+        <LoginForm disabled={!configured} nextPath={nextPath} />
 
         <p className="mt-8 text-sm text-[var(--dd-color-muted)]">
           <Link href="/" className="underline-offset-2 hover:underline">

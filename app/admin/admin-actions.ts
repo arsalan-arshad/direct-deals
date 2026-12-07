@@ -19,7 +19,7 @@ import {
   signIn,
 } from '@/src/server/auth';
 import { getEnv } from '@/src/server/env';
-import { postLoginPath, safeInternalNextPath } from '@/src/server/post-login-path';
+import { postLoginPath, safeNext } from '@/src/server/post-login-path';
 import { getRequestIp } from '@/src/server/request-ip';
 
 export type AdminLoginFormState = {
@@ -110,7 +110,7 @@ export async function signInPlatformAdmin(
     postLoginPath({
       isPlatformAdmin: true,
       roles,
-      next: safeInternalNextPath(parsed.data.next),
+      next: safeNext(parsed.data.next),
     }),
   );
 }

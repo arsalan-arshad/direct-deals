@@ -38,7 +38,14 @@ function useCooldownRemaining(email: string): number {
   );
 }
 
-export function LoginForm({ disabled }: { disabled: boolean }) {
+export function LoginForm({
+  disabled,
+  nextPath,
+}: {
+  disabled: boolean;
+  /** Safe same-origin path from `?next=` (already validated server-side). */
+  nextPath?: string | null;
+}) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState(requestMagicLink, initialState);
   const [email, setEmail] = useState('');
@@ -73,6 +80,7 @@ export function LoginForm({ disabled }: { disabled: boolean }) {
 
   return (
     <form action={formAction} className="mt-8 space-y-4 text-left">
+      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
       <div>
         <label htmlFor="email" className="block text-sm font-medium text-[var(--dd-color-ink)]">
           Email
