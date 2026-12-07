@@ -24,6 +24,12 @@ const envSchema = z.object({
   // Prefer PLATFORM_ADMIN_EMAILS; ADMIN_EMAILS is accepted as an alias (merged).
   PLATFORM_ADMIN_EMAILS: z.string().optional().default(''),
   ADMIN_EMAILS: z.string().optional().default(''),
+  /**
+   * Shared password for platform-admin Credentials sign-in (Arsalan sets the value).
+   * Empty → admin password form fails closed. Never invent or commit a real value.
+   * Generate with: openssl rand -base64 32
+   */
+  PLATFORM_ADMIN_PASSWORD: z.string().optional().default(''),
 
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().optional().default('Direct Deals <noreply@deals.arsalandev.studio>'),

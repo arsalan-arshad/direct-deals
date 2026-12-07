@@ -4,8 +4,11 @@ test.describe('auth pages', () => {
   test('login page renders and explains missing config in CI', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Sign in to Direct Deals' })).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByTestId('magic-link-email')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Platform admin' })).toBeVisible();
+    await expect(page.getByTestId('admin-login-form')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in as admin' })).toBeVisible();
   });
 
   test('dashboard redirects unauthenticated users to login with next=', async ({
@@ -43,7 +46,7 @@ test.describe('auth pages', () => {
     );
 
     await page.goto('/login');
-    await page.getByLabel('Email').fill(email);
+    await page.getByTestId('magic-link-email').fill(email);
 
     const button = page.getByTestId('login-submit');
     await expect(button).toBeDisabled();

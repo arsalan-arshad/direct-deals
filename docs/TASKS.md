@@ -75,6 +75,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 ## Phase 6: Auth
 
 - [x] Auth.js v5 + Drizzle adapter + Resend magic link (E1)
+- [x] Platform-admin Credentials login (`PLATFORM_ADMIN_PASSWORD`) + `/login` redirect when already signed in (ADR-036)
 - [x] Invite-only sign-in for pilots
 - [x] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
 - [x] Protect `/dashboard/**`

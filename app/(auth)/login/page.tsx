@@ -1,9 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
+import { redirect } from 'next/navigation';
 
-import { isAuthConfigured } from '@/src/server/auth-configured';
+import { getDb } from '@/src/db/client';
+import { resolveRolesForProductUser } from '@/src/modules/auth';
+import { auth, isAuthConfigured } from '@/src/server/auth';
+import { postLoginPath, safeInternalNextPath } from '@/src/server/post-login-path';
 
+import { AdminLoginForm } from './admin-login-form';
 import { LoginForm } from './login-form';
 
 /** Auth UI reads env + searchParams — allow blocking under cacheComponents. */
@@ -19,6 +24,7 @@ const ERROR_COPY: Record<string, string> = {
   // Never reveal invite status (email enumeration).
   AccessDenied: 'If this email can sign in, we sent a link. Check your email, or try again.',
   Verification: 'The sign-in link is invalid or has expired. Request a new one.',
+  CredentialsSignin: 'Invalid email or password.',
   Default: 'Something went wrong signing in. Try again.',
 };
 
@@ -30,6 +36,25 @@ export default async function LoginPage({ searchParams }: PageProps) {
   await connection();
   const params = await searchParams;
   const configured = isAuthConfigured();
+  const nextPath = safeInternalNextPath(params.next);
+
+  if (configured) {
+    const session = await auth();
+    if (session?.user?.id) {
+      let roles = null;
+      if (session.productUserId) {
+        roles = await resolveRolesForProductUser(getDb(), session.productUserId);
+      }
+      redirect(
+        postLoginPath({
+          isPlatformAdmin: session.isPlatformAdmin === true,
+          roles,
+          next: nextPath,
+        }),
+      );
+    }
+  }
+
   const errorKey = params.error;
   const errorMessage =
     errorKey && ERROR_COPY[errorKey]
@@ -74,6 +99,14 @@ export default async function LoginPage({ searchParams }: PageProps) {
         ) : null}
 
         <LoginForm disabled={!configured} />
+
+        <div className="mt-10 border-t border-[var(--dd-color-border)] pt-8">
+          <h2 className="text-lg font-semibold text-[var(--dd-color-ink)]">Platform admin</h2>
+          <p className="mt-1 text-sm text-[var(--dd-color-ink-soft)]">
+            Admins sign in with email and password (not magic link).
+          </p>
+          <AdminLoginForm disabled={!configured} nextPath={nextPath ?? undefined} />
+        </div>
 
         <p className="mt-8 text-sm text-[var(--dd-color-muted)]">
           <Link href="/" className="underline-offset-2 hover:underline">

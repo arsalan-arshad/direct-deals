@@ -8,7 +8,7 @@ test.describe('accessibility pass', () => {
     await expect(page.getByRole('heading', { name: 'Direct Deals' })).toBeVisible();
     await page.getByRole('link', { name: /Creators: create your page/i }).click();
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByTestId('magic-link-email')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
   });
 

@@ -86,6 +86,7 @@ export function LoginForm({ disabled }: { disabled: boolean }) {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={disabled || pending}
+          data-testid="magic-link-email"
           className="mt-1.5 w-full rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-3 py-2 text-[var(--dd-color-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--dd-color-accent)] disabled:opacity-50"
           placeholder="you@example.com"
         />

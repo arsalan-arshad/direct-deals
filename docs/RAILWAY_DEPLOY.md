@@ -16,8 +16,9 @@ Companion: [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md), project-store `railway-env-
 2. Set Phase 6+ secrets on `web` (**generate**, do not invent placeholders):
    - `AUTH_SECRET` — `openssl rand -base64 32`
    - `AUTH_URL=https://deals.arsalandev.studio`
-   - `AUTH_INVITE_ONLY=false` (open self sign-up; set `true` only for closed pilots)
-   - `PLATFORM_ADMIN_EMAILS` — Arsalan’s email
+   - `AUTH_INVITE_ONLY=false` (open self sign-up; `true` blocks magic-link **send** for unknown emails)
+   - `PLATFORM_ADMIN_EMAILS` — Arsalan’s admin email(s)
+   - `PLATFORM_ADMIN_PASSWORD` — `openssl rand -base64 32` (Arsalan sets; admin email+password on `/login`; never invent)
    - `HASH_PEPPER` — long random string
    - `ADMIN_TOKEN` — `openssl rand -base64 32`
 3. Resend:
