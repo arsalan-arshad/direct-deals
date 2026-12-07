@@ -81,4 +81,7 @@ jobs:
           AUTH_URL: http://localhost:3000
           NEXT_PUBLIC_APP_URL: http://localhost:3000
           HASH_PEPPER: ci-hash-pepper-not-for-production
+          # Fictional CI-only admin Credentials for /admin login E2E (never production).
+          PLATFORM_ADMIN_EMAILS: admin@example.com
+          PLATFORM_ADMIN_PASSWORD: ci-admin-password-not-for-production
           # Leave RESEND_WEBHOOK_SECRET empty: webhook route must fail closed.

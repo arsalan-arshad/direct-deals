@@ -44,6 +44,53 @@ test.describe('auth pages', () => {
     await expect(page.getByRole('button', { name: 'Sign in as admin' })).toBeVisible();
   });
 
+  test('admin credentials success lands in admin without invalid-credentials flash', async ({
+    page,
+  }) => {
+    if (!process.env.DATABASE_URL || !process.env.AUTH_SECRET) {
+      test.skip();
+      return;
+    }
+    const email = (process.env.PLATFORM_ADMIN_EMAILS ?? '')
+      .split(',')
+      .map((v) => v.trim())
+      .find(Boolean);
+    const password = process.env.PLATFORM_ADMIN_PASSWORD?.trim();
+    if (!email || !password) {
+      test.skip();
+      return;
+    }
+
+    await page.goto('/admin');
+    await expect(page.getByTestId('admin-login-form')).toBeVisible();
+
+    await page.getByLabel('Admin email').fill(email);
+    await page.getByLabel('Password').fill(password);
+
+    const error = page.getByTestId('admin-login-error');
+    const adminNav = page.getByRole('navigation', { name: 'Admin' });
+
+    const errorFlash = error
+      .waitFor({ state: 'visible', timeout: 20_000 })
+      .then(async () => {
+        throw new Error(
+          `admin login showed error: ${((await error.textContent()) ?? '').trim()}`,
+        );
+      });
+
+    await page.getByRole('button', { name: 'Sign in as admin' }).click();
+
+    await Promise.race([
+      adminNav.waitFor({ state: 'visible', timeout: 20_000 }),
+      errorFlash,
+    ]);
+
+    await expect(adminNav).toBeVisible();
+    await expect(page.getByTestId('admin-login-form')).toHaveCount(0);
+    await expect(error).toHaveCount(0);
+    await expect(page.getByText('Invalid email or password.')).toHaveCount(0);
+  });
+
   test('verify page uses neutral copy (no email enumeration)', async ({ page }) => {
     await page.goto('/verify');
     await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();

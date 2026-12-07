@@ -222,7 +222,7 @@ Same layout as S2, plus:
 ```
 
 - Unauthenticated `/admin` shows email + password (env `PLATFORM_ADMIN_PASSWORD`; Arsalan sets). Same Credentials / allowlist flow as before — only the URL changed.
-- After success, enter the admin UI. Signed-in non-admins still get **HTTP 404** (no existence leak).
+- After success, hard-navigate into the admin UI **without** flashing invalid credentials (ADR-039 / ADR-040). Signed-in non-admins still get **HTTP 404** (no existence leak).
 - Creators/agencies do not use passwords; link them to `/login` for magic link.
 
 ## S9. Dashboard: briefs list `/dashboard`

@@ -39,6 +39,12 @@ export default defineConfig({
       ...(process.env.AUTH_SECRET ? { AUTH_SECRET: process.env.AUTH_SECRET } : {}),
       ...(process.env.DATABASE_URL ? { DATABASE_URL: process.env.DATABASE_URL } : {}),
       ...(process.env.HASH_PEPPER ? { HASH_PEPPER: process.env.HASH_PEPPER } : {}),
+      ...(process.env.PLATFORM_ADMIN_EMAILS
+        ? { PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS }
+        : {}),
+      ...(process.env.PLATFORM_ADMIN_PASSWORD
+        ? { PLATFORM_ADMIN_PASSWORD: process.env.PLATFORM_ADMIN_PASSWORD }
+        : {}),
     },
   },
 });
