@@ -5,7 +5,59 @@ import { expect, test } from '@playwright/test';
 
 import { createAlexSampleSessionCookie } from './helpers/seed-session';
 
+function countRobotsMeta(html: string): number {
+  return (html.match(/<meta[^>]+name=["']robots["'][^>]*>/gi) ?? []).length;
+}
+
 test.describe('HTTP status codes', () => {
+  test('signed-in /login?next=/dashboard/agency → 307 Location /dashboard/agency', async ({
+    request,
+  }) => {
+    const cookie = await createAlexSampleSessionCookie();
+    if (!cookie) {
+      test.skip();
+      return;
+    }
+
+    const res = await request.get('/login?next=/dashboard/agency', {
+      maxRedirects: 0,
+      headers: { Cookie: `${cookie.name}=${cookie.value}` },
+    });
+    expect(res.status()).toBe(307);
+    const location = res.headers()['location'] ?? '';
+    expect(location).toMatch(/\/dashboard\/agency\/?$/);
+  });
+
+  test('signed-in /login rejects evil next → 307 /dashboard', async ({ request }) => {
+    const cookie = await createAlexSampleSessionCookie();
+    if (!cookie) {
+      test.skip();
+      return;
+    }
+
+    for (const next of ['//evil.example', 'https://evil.example']) {
+      const res = await request.get(`/login?next=${encodeURIComponent(next)}`, {
+        maxRedirects: 0,
+        headers: { Cookie: `${cookie.name}=${cookie.value}` },
+      });
+      expect(res.status()).toBe(307);
+      const location = res.headers()['location'] ?? '';
+      expect(location).toMatch(/\/dashboard\/?$/);
+      expect(location).not.toContain('evil');
+    }
+  });
+
+  test('encoded / odd paths → 404 styled HTML with one robots meta', async ({ request }) => {
+    for (const path of ['/%2F%2Fevil.example', '/%5C%5Cevil.example', '//evil.example']) {
+      const res = await request.get(path, { maxRedirects: 0 });
+      expect(res.status(), path).toBe(404);
+      expect(res.headers()['content-type'] ?? '', path).toMatch(/text\/html/i);
+      const body = await res.text();
+      expect(body, path).toMatch(/Page not found/i);
+      expect(countRobotsMeta(body), path).toBe(1);
+    }
+  });
+
   test('unauthenticated /dashboard → 307 /login?next=/dashboard', async ({ request }) => {
     const res = await request.get('/dashboard', { maxRedirects: 0 });
     expect(res.status()).toBe(307);

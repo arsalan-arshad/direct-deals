@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+import { clearEmailCapture, waitForMagicLink } from './helpers/email-capture';
+import {
+  ensureOnboardingProductUser,
+  ONBOARDING_E2E_EMAIL,
+} from './helpers/onboarding-user';
+
 test.describe('auth pages', () => {
   test('login page is magic-link only (no admin credentials form)', async ({ page }) => {
     await page.goto('/login');
@@ -88,5 +94,43 @@ test.describe('auth pages', () => {
     await expect(button).toBeVisible();
     await expect(button).toBeDisabled();
     await expect(button).toHaveText(/Resend in 3:\d{2}/);
+  });
+
+  test('magic link preserves next=/onboarding (not /dashboard)', async ({ page, request }) => {
+    if (!process.env.DATABASE_URL || !process.env.AUTH_SECRET) {
+      test.skip();
+      return;
+    }
+    if (!process.env.E2E_EMAIL_CAPTURE_PATH) {
+      test.skip();
+      return;
+    }
+
+    const ready = await ensureOnboardingProductUser();
+    if (!ready) {
+      test.skip();
+      return;
+    }
+
+    // Unauthenticated /onboarding → login with next=
+    const probe = await request.get('/onboarding', { maxRedirects: 0 });
+    expect(probe.status()).toBe(307);
+    expect(probe.headers()['location'] ?? '').toContain('next=%2Fonboarding');
+
+    clearEmailCapture();
+    await page.goto('/login?next=%2Fonboarding');
+    await expect(page.locator('input[name="next"]')).toHaveValue('/onboarding');
+
+    await page.getByTestId('magic-link-email').fill(ONBOARDING_E2E_EMAIL);
+    await page.getByTestId('login-submit').click();
+    await expect(page).toHaveURL(/\/verify/);
+
+    const { url } = await waitForMagicLink();
+    expect(url).toMatch(/callbackUrl=.*onboarding|redirectTo=.*onboarding|\/onboarding/i);
+    expect(url).not.toMatch(/callbackUrl=%2Fdashboard(?!\/)/i);
+
+    await page.goto(url);
+    await expect(page).toHaveURL(/\/onboarding/);
+    await expect(page).not.toHaveURL(/\/dashboard/);
   });
 });
