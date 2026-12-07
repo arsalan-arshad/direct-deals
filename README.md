@@ -72,7 +72,7 @@ See `.env.example` for the full list. Notable:
 | `LLM_PROVIDER_PAID` | Set `true` only after confirming no-training |
 | `CRON_SECRET` | Bearer for `POST /api/cron/stats-reminders` (Railway cron `0 9 * * 1` UTC; see [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md)) |
 
-Migrations: `pnpm db:migrate` (also Railway `releaseCommand`). Docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md), [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
+Migrations: `pnpm db:migrate` (also Railway `preDeployCommand`). Docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md), [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
 
 ## Admin
 

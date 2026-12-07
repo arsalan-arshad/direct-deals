@@ -53,6 +53,13 @@ export async function GET(_request: Request, { params }: Params) {
       if (result.code === 'not_found') {
         return jsonError(404, 'not_found', 'Creator not found.');
       }
+      if (result.code === 'unavailable') {
+        return jsonError(
+          503,
+          'schema_unavailable',
+          'Editor unavailable — database schema may be out of date.',
+        );
+      }
       return jsonError(403, 'forbidden', 'You cannot edit this page.');
     }
 

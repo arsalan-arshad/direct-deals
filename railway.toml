@@ -4,7 +4,8 @@ buildCommand = "pnpm install --frozen-lockfile && pnpm build"
 
 [deploy]
 # Apply SQL migrations before serving traffic. Never seed production here.
-releaseCommand = "pnpm db:migrate"
+# Field name must stay preDeployCommand (Railway schema; obsolete aliases are ignored).
+preDeployCommand = ["pnpm db:migrate"]
 startCommand = "pnpm start"
 healthcheckPath = "/api/health"
 healthcheckTimeout = 30
