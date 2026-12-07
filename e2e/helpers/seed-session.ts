@@ -1,15 +1,22 @@
 /**
- * Insert an Auth.js database session for Playwright when AUTH_SECRET + DATABASE_URL
+ * Mint an Auth.js JWT session cookie for Playwright when AUTH_SECRET + DATABASE_URL
  * are available. Uses fictional seed user alex@example.com. Never used in production.
+ *
+ * Session strategy is JWT (Credentials / ADR-036) — a raw database sessionToken is
+ * not a Compact JWE and causes JWTSessionError (Invalid Compact JWE).
  */
-import { createHash, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 import { eq } from 'drizzle-orm';
+import { encode } from 'next-auth/jwt';
 
 import { getDb } from '../../src/db/client';
-import { authSessions, authUsers, users } from '../../src/db/schema';
+import { authUsers, users } from '../../src/db/schema';
 
 const ALEX_EMAIL = 'alex@example.com';
+/** Must match Auth.js default cookie name (HTTP localhost → unprefixed). */
+const SESSION_COOKIE = 'authjs.session-token';
+const SESSION_MAX_AGE_SECONDS = 24 * 60 * 60;
 
 export async function createAlexSampleSessionCookie(): Promise<{
   name: string;
@@ -58,16 +65,18 @@ export async function createAlexSampleSessionCookie(): Promise<{
       .where(eq(users.id, product[0].id));
   }
 
-  const sessionToken = createHash('sha256')
-    .update(`e2e-session-${randomUUID()}`)
-    .digest('hex');
-
-  await db.insert(authSessions).values({
-    sessionToken,
-    userId: authUserId,
-    expires: new Date(Date.now() + 24 * 60 * 60 * 1000),
+  const value = await encode({
+    token: {
+      sub: authUserId,
+      email: ALEX_EMAIL,
+      name: 'Alex Sample',
+      productUserId: product[0].id,
+      isPlatformAdmin: product[0].isPlatformAdmin,
+    },
+    secret: process.env.AUTH_SECRET,
+    salt: SESSION_COOKIE,
+    maxAge: SESSION_MAX_AGE_SECONDS,
   });
 
-  // HTTP localhost → unprefixed cookie (Auth.js v5).
-  return { name: 'authjs.session-token', value: sessionToken };
+  return { name: SESSION_COOKIE, value };
 }
