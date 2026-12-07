@@ -30,7 +30,31 @@ Companion: [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md), project-store `railway-env-
 5. Smoke: `/api/health`, one fictional brief, magic-link login, Accept path.
 6. Do **not** production-seed Book Erin as live; keep demos `demo_private`.
 
+## Cron (E9 weekly stats reminders)
+
+Production uses a **separate** Railway cron service (not the always-on `web` process):
+
+| Setting | Value |
+|---|---|
+| Service | `stats-reminders-cron` |
+| Image | `curlimages/curl` (pinned tag on Railway) |
+| Cron schedule | `0 9 * * 1` (**UTC**; Mondays 09:00 → 14:00 Asia/Karachi) |
+| Start command | `sh -c 'curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "https://deals.arsalandev.studio/api/cron/stats-reminders"'` |
+| Env | `CRON_SECRET` — same value as `web` (prefer Railway reference `${{web.CRON_SECRET}}` in the dashboard so rotations stay in sync) |
+
+Endpoint auth: `Authorization: Bearer $CRON_SECRET`. Empty secret on `web` → HTTP `503`. Wrong secret → `401`.
+
+Useful CLI (linked project, Account token):
+
+```bash
+railway cron list --service stats-reminders-cron
+railway cron run --service stats-reminders-cron --yes
+# smoke without printing the secret:
+railway run --service web -- sh -c 'curl -sS -o /dev/null -w "%{http_code}\n" -X POST -H "Authorization: Bearer $CRON_SECRET" "https://deals.arsalandev.studio/api/cron/stats-reminders"'
+```
+
 ## Explicit non-actions for agents
 
 - Do not `railway up` / change DNS / share demo links / email real people unless Arsalan asks.
 - Do not commit secret values.
+- Do not print `CRON_SECRET` (or other secrets) in logs, PRs, or chat.

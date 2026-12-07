@@ -24,7 +24,9 @@ Sender: `Direct Deals <noreply@deals.arsalandev.studio>` (verify the domain or s
 
 ### Cron (E9 weekly)
 
-`POST /api/cron/stats-reminders` with `Authorization: Bearer $CRON_SECRET`. Scans live/unlisted creators and calls `sendStatsReminder` (ledger-idempotent, at most weekly per creator+recipient). Configure Railway cron to hit this weekly. Empty `CRON_SECRET` → `503`.
+`POST /api/cron/stats-reminders` with `Authorization: Bearer $CRON_SECRET`. Scans live/unlisted creators and calls `sendStatsReminder` (ledger-idempotent, at most weekly per creator+recipient). Empty `CRON_SECRET` → `503`.
+
+**Railway (production):** service `stats-reminders-cron` (image `curlimages/curl`) with cron schedule **`0 9 * * 1`** (**UTC** — Mondays 09:00; Asia/Karachi 14:00). Start command curls the public URL with the Bearer secret. Setup notes: [RAILWAY_DEPLOY.md](RAILWAY_DEPLOY.md) § Cron.
 
 ## 2. Rules
 
