@@ -1,7 +1,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -21,6 +21,13 @@ export function AdminLoginForm({
   const resolvedNext =
     nextPath ??
     (pathname && pathname.startsWith('/admin') ? pathname : '/admin');
+
+  useEffect(() => {
+    if (!state.ok || !state.redirectTo) return;
+    // Hard navigation so the session cookie is picked up and the /admin layout
+    // remounts (soft same-URL redirect after Credentials left the login shell).
+    window.location.assign(state.redirectTo);
+  }, [state]);
 
   return (
     <form action={formAction} className="mt-6 space-y-4 text-left" data-testid="admin-login-form">
@@ -71,8 +78,8 @@ export function AdminLoginForm({
         </p>
       ) : null}
 
-      <Button type="submit" className="w-full" disabled={disabled || pending}>
-        {pending ? 'Signing in…' : 'Sign in as admin'}
+      <Button type="submit" className="w-full" disabled={disabled || pending || state.ok}>
+        {pending || state.ok ? 'Signing in…' : 'Sign in as admin'}
       </Button>
     </form>
   );

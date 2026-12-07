@@ -68,7 +68,11 @@ export function HomeLanding() {
 
           <div className="dd-home-doorway absolute inset-0" aria-hidden="true">
             <div className="dd-home-doorway-wash absolute inset-y-0 right-0 w-full bg-[var(--dd-color-ink)] sm:w-[46%] lg:w-[44%]" />
-            <div className="absolute inset-y-[14%] right-[4%] aspect-[4/5] w-[min(78vw,22rem)] sm:right-[4%] sm:w-[min(38vw,26rem)] lg:right-[7%] lg:w-[min(34vw,28rem)]">
+            {/*
+              Paper doorway cutout is desktop-only. On mobile the ink wash is the
+              full-bleed mark; the large cutout read as a stuck white card over the hero.
+            */}
+            <div className="absolute inset-y-[14%] right-[4%] hidden aspect-[4/5] w-[min(38vw,26rem)] sm:block lg:right-[7%] lg:w-[min(34vw,28rem)]">
               <div className="absolute inset-[10%] rounded-t-[46%] rounded-b-[18%] bg-[var(--dd-color-paper)]" />
               <svg
                 className="dd-home-arrow absolute left-[36%] top-[44%] h-[20%] w-[48%]"
@@ -85,10 +89,10 @@ export function HomeLanding() {
                 />
               </svg>
             </div>
-            <div className="dd-home-mark-glow absolute bottom-[10%] right-[10%] h-36 w-36 rounded-full bg-[var(--dd-color-accent)]/25 blur-3xl sm:h-52 sm:w-52" />
+            <div className="dd-home-mark-glow absolute bottom-[18%] right-[8%] h-28 w-28 rounded-full bg-[var(--dd-color-accent)]/30 blur-3xl sm:bottom-[10%] sm:right-[10%] sm:h-52 sm:w-52 sm:bg-[var(--dd-color-accent)]/25" />
           </div>
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[var(--dd-content-max)] flex-1 flex-col justify-end px-5 pb-16 pt-28 sm:justify-center sm:px-8 sm:pb-20 sm:pt-24">
+          <div className="relative z-10 mx-auto flex w-full max-w-[var(--dd-content-max)] flex-1 flex-col justify-center px-5 pb-16 pt-28 sm:px-8 sm:pb-20 sm:pt-24">
             <div className="dd-home-hero-copy max-w-[20rem] sm:max-w-md lg:max-w-lg">
               <h1
                 id="home-brand"

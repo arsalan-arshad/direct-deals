@@ -8,20 +8,20 @@ Legend: `[Button]` · `( )` optional · `{dynamic}`
 
 ## S1. Landing page `/`
 
-Marketing page: brand-first hero + how-it-works. First viewport is one composition (Direct Deals name, one headline, one support line, CTAs, full-bleed doorway mark). Steps sit below.
+Marketing page: brand-first hero + how-it-works. First viewport is one composition (Direct Deals name, one headline, one support line, CTAs, full-bleed doorway atmosphere). Steps sit below.
 
 ```text
 ┌───────────────────────────────────────┐
 │ [logo] Direct Deals          [Sign in] │
 │                                       │
 │  Direct Deals          ║ doorway mark │
-│  Brand deals, straight ║ (full-bleed  │
-│  to creators.          ║  ink plane)  │
-│  Screened by Gatekeeper.              │
+│  Brand deals, straight ║ (sm+: paper  │
+│  to creators.          ║  cutout;     │
+│  Screened by Gatekeeper. mobile: ink) │
 │  Approved by you and your agency.     │
 │                                       │
-│  [See how it works]                   │
-│  [Creator / agency sign in]           │
+│  [See an example creator page]        │
+│  [Creators: create your page]         │
 ├───────────────────────────────────────┤
 │  How it works                         │
 │  1. Creator public page               │
@@ -34,6 +34,7 @@ Marketing page: brand-first hero + how-it-works. First viewport is one compositi
 - No demo links on the landing page.
 - Typography: Syne (display) + Source Sans 3 (body) via `next/font`; colours stay on `assets/tokens.css`.
 - Hero keeps the wordmark fully on the paper side on desktop; mobile hero is ink with paper text.
+- On mobile, the paper doorway cutout is hidden so it does not read as a stuck white card; the ink wash is the full-bleed mark.
 
 ## S2. Public creator page `/@handle`
 

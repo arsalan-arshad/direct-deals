@@ -294,3 +294,10 @@ Template:
 - **Decision:** Move auth and public not-found decisions into `proxy.ts` before render: `/dashboard` + `/onboarding` unauthenticated → **307** `/login?next=` (safe same-origin relative path only; onboarding must not send `next=/dashboard`); `/admin` unauthenticated → form **200**; `/admin/*` unauthenticated → **307** `/admin`; signed-in non-admin → styled **404**; demo/public/token/unknown-path misses → styled **404**. Because Cache Components can soft-200 a rewrite to `/_not-found` or a dynamic page (and overwrite demo `Cache-Control` with `s-maxage`), the proxy returns a **terminal HTML 404** matching `app/not-found.tsx` copy (with `noindex` meta + optional demo `X-Robots-Tag`). Page checks remain fallback only. `POST /api/briefs` for `pending_review`/unpublished → **404** `creator_not_found`; approved briefs-off → **403** `briefs_disabled`. Robots meta only via Next `metadata` API (plus demo `X-Robots-Tag` header).
 - **Consequences:** E2E/HTTP probes assert status codes with `maxRedirects: 0`. In-page `redirect`/`notFound` stay as defence in depth.
 
+## ADR-039: Hard navigate after admin Credentials (same-URL soft redirect)
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** `/admin` Credentials success called `signIn(..., { redirect: false })` then `redirect(postLoginPath(...))`. `postLoginPath` is usually `/admin` while the form already lives on `/admin`, so the App Router soft same-URL redirect no-ops: the session cookie is set but the login shell stays until a hard refresh. Magic-link completion goes through Auth.js `/api/auth/callback/*` (full document navigation) and is not affected the same way.
+- **Decision:** Admin Credentials server action returns `{ ok: true, redirectTo }` instead of `next/navigation` `redirect()`. The client form does `window.location.assign(redirectTo)` so the `/admin` layout remounts with the new session. Keep paper doorway cutout desktop-only on the landing hero (mobile uses the ink wash only) so the mark does not read as a stuck white card.
+- **Consequences:** Admin login always does a full page load after success. Magic-link path unchanged.
+
