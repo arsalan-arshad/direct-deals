@@ -18,7 +18,7 @@ Companion: [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md), project-store `railway-env-
    - `AUTH_URL=https://deals.arsalandev.studio`
    - `AUTH_INVITE_ONLY=false` (open self sign-up; `true` blocks magic-link **send** for unknown emails)
    - `PLATFORM_ADMIN_EMAILS` — Arsalan’s admin email(s)
-   - `PLATFORM_ADMIN_PASSWORD` — `openssl rand -base64 32` (Arsalan sets; admin email+password on `/login`; never invent)
+   - `PLATFORM_ADMIN_PASSWORD` — `openssl rand -base64 32` (Arsalan sets; admin email+password on `/admin` only; never invent)
    - `HASH_PEPPER` — long random string
    - `ADMIN_TOKEN` — `openssl rand -base64 32`
 3. Resend:

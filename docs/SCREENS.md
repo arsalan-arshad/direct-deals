@@ -199,20 +199,30 @@ Same layout as S2, plus:
 │ Email        [________________]       │
 │              [ Send magic link ]      │
 │ We'll email you a sign-in link.       │
-│ ───────────────────────────────────── │
-│ Platform admin                        │
+└───────────────────────────────────────┘
+```
+
+- Magic link **only** on `/login`. Platform-admin email+password lives on **`/admin`** (see admin gate below), not here.
+- If the visitor **already has a session**, `/login` does **not** show the form — redirect to `/admin` (platform admin), `/onboarding` (needs onboarding), or `/dashboard` (else). Honour a safe same-origin `?next=` when present.
+- Open self sign-up by default: any email may request a magic link. Verify screen always uses neutral copy (no email enumeration). Optional `AUTH_INVITE_ONLY=true` restores the pilot invite gate.
+- After a successful send (neutral path), the send/resend control is **disabled for 5 minutes** with a visible countdown (`Resend in m:ss`). The client stores the cooldown in `localStorage` keyed by email so a refresh does not bypass it; the server also enforces a per-email 5-minute bucket (plus the existing hourly IP `LOGIN_RATE_LIMIT_PER_IP_PER_HOUR`).
+- `/verify` offers **Resend magic link** for the last requested email (same cooldown). "Use a different email" returns to `/login`.
+- New users without a creator page or agency membership go to `/onboarding` (Creator or Agency).
+
+## S8b. Platform admin sign-in `/admin` (unauthenticated)
+
+```text
+┌───────────────────────────────────────┐
+│ Platform admin sign-in                │
 │ Admin email  [________________]       │
 │ Password     [________________]       │
 │              [ Sign in as admin ]     │
 └───────────────────────────────────────┘
 ```
 
-- If the visitor **already has a session**, `/login` does **not** show the forms — redirect to `/admin` (platform admin), `/onboarding` (needs onboarding), or `/dashboard` (else). Honour a safe same-origin `?next=` when present.
-- Open self sign-up by default: any email may request a magic link. Verify screen always uses neutral copy (no email enumeration). Optional `AUTH_INVITE_ONLY=true` restores the pilot invite gate.
-- After a successful send (neutral path), the send/resend control is **disabled for 5 minutes** with a visible countdown (`Resend in m:ss`). The client stores the cooldown in `localStorage` keyed by email so a refresh does not bypass it; the server also enforces a per-email 5-minute bucket (plus the existing hourly IP `LOGIN_RATE_LIMIT_PER_IP_PER_HOUR`).
-- `/verify` offers **Resend magic link** for the last requested email (same cooldown). "Use a different email" returns to `/login`.
-- **Platform admin** block: email + password (env `PLATFORM_ADMIN_PASSWORD`; Arsalan sets). Creators/agencies do not use passwords.
-- New users without a creator page or agency membership go to `/onboarding` (Creator or Agency).
+- Unauthenticated `/admin` shows email + password (env `PLATFORM_ADMIN_PASSWORD`; Arsalan sets). Same Credentials / allowlist flow as before — only the URL changed.
+- After success, enter the admin UI. Signed-in non-admins still get **HTTP 404** (no existence leak).
+- Creators/agencies do not use passwords; link them to `/login` for magic link.
 
 ## S9. Dashboard: briefs list `/dashboard`
 

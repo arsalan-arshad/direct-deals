@@ -21,7 +21,8 @@ export default async function AdminPagesPage({
   searchParams: SearchParams;
 }) {
   await connection();
-  await requireAdminPageSession('/admin/pages');
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
   const sp = await searchParams;
   const q = typeof sp.q === 'string' ? sp.q : undefined;
   const visibility = typeof sp.visibility === 'string' ? sp.visibility : undefined;

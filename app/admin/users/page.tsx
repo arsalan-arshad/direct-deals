@@ -15,7 +15,8 @@ export const metadata: Metadata = {
 
 export default async function AdminUsersPage() {
   await connection();
-  await requireAdminPageSession('/admin/users');
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
 
   let users: Awaited<ReturnType<typeof listAdminUsers>> = [];
   let agencies: Awaited<ReturnType<typeof listAdminAgencies>> = [];

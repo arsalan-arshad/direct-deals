@@ -23,7 +23,7 @@ Separate launch now; later merges into **CreatorOps** as the brand-deals module.
 | **Brand** | No | Public pages, brief form, clarify/status token links |
 | **Creator** | Magic link | Own page editor, briefs inbox, Accept/Decline |
 | **Agency** | Magic link | Roster, shared inbox, optional final approval |
-| **Platform admin** | Magic link + allowlist | `/admin` moderation (404 for everyone else) |
+| **Platform admin** | Email + password on `/admin` (+ allowlist) | `/admin` moderation (404 for signed-in non-admins) |
 
 Admins are emails in `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`). Optional `ADMIN_TOKEN` bearer for scripts.
 
@@ -62,6 +62,7 @@ See `.env.example` for the full list. Notable:
 | `AUTH_SECRET` / `AUTH_URL` | Auth.js (fail closed if missing) |
 | `AUTH_INVITE_ONLY` | Default `false` (open self sign-up) |
 | `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` | Platform admins |
+| `PLATFORM_ADMIN_PASSWORD` | Admin Credentials on `/admin` only (Arsalan sets) |
 | `ADMIN_TOKEN` | Optional bearer for admin/script APIs |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Real email; empty → console |
 | `RESEND_WEBHOOK_SECRET` | Bounce/complaint suppressions |
@@ -76,7 +77,7 @@ Migrations: `pnpm db:migrate` (also Railway `preDeployCommand`). Docs: [docs/RAI
 
 ## Admin
 
-`/admin` — overview, pages (approve/reject/suspend), users, briefs, demos, email log, audit. Non-admins get **404**.
+`/admin` — unauthenticated visitors see email+password sign-in; after success: overview, pages (approve/reject/suspend), users, briefs, demos, email log, audit. Signed-in non-admins get **404**. Creators/agencies use magic link on `/login` only.
 
 ## Docs for agents
 

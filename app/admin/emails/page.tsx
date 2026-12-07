@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function AdminEmailsPage() {
   await connection();
-  await requireAdminPageSession('/admin/emails');
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
 
   let rows: Awaited<ReturnType<typeof listAdminEmailLog>> = [];
   if (process.env.DATABASE_URL) {
