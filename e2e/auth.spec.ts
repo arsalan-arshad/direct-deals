@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('auth pages', () => {
-  test('login page renders and explains missing config in CI', async ({ page }) => {
+  test('login page is magic-link only (no admin credentials form)', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Sign in to Direct Deals' })).toBeVisible();
     await expect(page.getByTestId('magic-link-email')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Platform admin' })).toBeVisible();
-    await expect(page.getByTestId('admin-login-form')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Sign in as admin' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Platform admin' })).toHaveCount(0);
+    await expect(page.getByTestId('admin-login-form')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Sign in as admin' })).toHaveCount(0);
   });
 
   test('dashboard redirects unauthenticated users to login with next=', async ({
@@ -18,9 +18,16 @@ test.describe('auth pages', () => {
     await expect(page).toHaveURL(/\/login\?next=%2Fdashboard/);
   });
 
-  test('admin redirects unauthenticated users to login with next=', async ({ page }) => {
+  test('admin shows credentials form when unauthenticated (stays on /admin)', async ({
+    page,
+  }) => {
     await page.goto('/admin');
-    await expect(page).toHaveURL(/\/login\?next=/);
+    await expect(page).toHaveURL(/\/admin/);
+    await expect(
+      page.getByRole('heading', { name: 'Platform admin sign-in' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('admin-login-form')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in as admin' })).toBeVisible();
   });
 
   test('verify page uses neutral copy (no email enumeration)', async ({ page }) => {

@@ -23,7 +23,7 @@ Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to mid
 | GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. `proxy.ts` timing-safe token check; invalid/missing → hard HTTP 404 + `X-Robots-Tag` / `Cache-Control: private, no-store`. Always noindex. |
 | GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
 | GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
-| GET | `/login`, `/verify` | – | Magic-link sign-in for creators/agencies (open self sign-up; verify copy never reveals whether the email is known). `/login` also has platform-admin email+password. Signed-in visitors hitting `/login` redirect to `/admin`, `/onboarding`, or `/dashboard`. Send/resend UI cools down 5 minutes after a request; server enforces per-email cooldown + hourly IP login limit. |
+| GET | `/login`, `/verify` | – | Magic-link sign-in for creators/agencies only (open self sign-up; verify copy never reveals whether the email is known). No admin password form here. Signed-in visitors hitting `/login` redirect to `/admin`, `/onboarding`, or `/dashboard`. Send/resend UI cools down 5 minutes after a request; server enforces per-email cooldown + hourly IP login limit. |
 | GET | `/onboarding` | Session | New users choose Creator or Agency and create their page/agency |
 | GET | `/dashboard…` | Session | Creator/agency dashboard (redirects to `/onboarding` when setup incomplete) |
 
@@ -142,7 +142,7 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
 | GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
-| GET | `/admin…` | Platform admin session | Admin UI (Overview, Pages, Users, Briefs, Demos, Emails, Audit). Non-admins → **HTTP 404**. |
+| GET | `/admin…` | Platform admin session | Admin UI (Overview, Pages, Users, Briefs, Demos, Emails, Audit). Unauthenticated → Credentials email+password form on `/admin` (`PLATFORM_ADMIN_PASSWORD`). Signed-in non-admins → **HTTP 404**. |
 | POST | `/api/admin/pages/[creatorId]` | Admin session **or** `ADMIN_TOKEN` | Moderate page: `approve` / `reject`(+reason email) / `suspend` / `unpublish` / `set_visibility` / `verify_ownership`. Non-admins → 404. |
 | PATCH | `/api/admin/users/[userId]` | Admin session **or** `ADMIN_TOKEN` | `{ isPlatformAdmin?, disabled? }` |
 | DELETE | `/api/admin/briefs/[id]` | Admin session **or** `ADMIN_TOKEN` | Delete brief (+ cascade). |

@@ -21,7 +21,8 @@ export default async function AdminBriefsPage({
   searchParams: SearchParams;
 }) {
   await connection();
-  await requireAdminPageSession('/admin/briefs');
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
   const sp = await searchParams;
   const status = typeof sp.status === 'string' ? sp.status : undefined;
   const screeningState =

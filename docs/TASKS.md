@@ -75,7 +75,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 ## Phase 6: Auth
 
 - [x] Auth.js v5 + Drizzle adapter + Resend magic link (E1)
-- [x] Platform-admin Credentials login (`PLATFORM_ADMIN_PASSWORD`) + `/login` redirect when already signed in (ADR-036)
+- [x] Platform-admin Credentials login (`PLATFORM_ADMIN_PASSWORD`) on `/admin` only; `/login` magic-link only; `/login` redirect when already signed in (ADR-036 / ADR-037)
 - [x] Invite-only sign-in for pilots
 - [x] Session helpers; role resolution (creator owner, agency member/admin, platform admin)
 - [x] Protect `/dashboard/**`
@@ -94,7 +94,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 ## Phase 6c: Admin panel
 
-- [x] `/admin` session role gate (platform admin / ADMIN_EMAILS); non-admins → 404
+- [x] `/admin` session role gate (platform admin / ADMIN_EMAILS); unauthenticated → admin Credentials form; non-admins → 404
 - [x] Overview counts; Pages moderate (approve/reject/suspend/unpublish/verify); Users & agencies; Briefs; Demos create/rotate/consent/disable; Email log; Audit log
 - [x] Admin APIs: session-based; optional `ADMIN_TOKEN` bearer for scripts
 - [x] Page approved / rejected email templates (wired on moderate)
@@ -114,7 +114,7 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 
 - [x] `/privacy` and `/terms` (plain English); linked from home footer, login, brief consent, email footers
 - [x] Styled `not-found`; remove default root robots that duplicated index+noindex
-- [x] `/dashboard` and `/admin` unauthenticated → 307 `/login?next=…`
+- [x] `/dashboard` unauthenticated → 307 `/login?next=…`; `/admin` unauthenticated → Credentials form on `/admin`
 - [x] Home CTAs: example `/@alexsample`, creators `/login`
 - [x] `@alexsample` example banner + noindex; sitemap = live approved only (never pending/demo/example)
 - [x] HSTS `max-age=31536000; includeSubDomains`

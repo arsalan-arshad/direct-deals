@@ -1,5 +1,6 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
 import { useActionState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -15,11 +16,15 @@ export function AdminLoginForm({
   disabled: boolean;
   nextPath?: string;
 }) {
+  const pathname = usePathname();
   const [state, formAction, pending] = useActionState(signInPlatformAdmin, initialState);
+  const resolvedNext =
+    nextPath ??
+    (pathname && pathname.startsWith('/admin') ? pathname : '/admin');
 
   return (
     <form action={formAction} className="mt-6 space-y-4 text-left" data-testid="admin-login-form">
-      {nextPath ? <input type="hidden" name="next" value={nextPath} /> : null}
+      <input type="hidden" name="next" value={resolvedNext} />
       <div>
         <label
           htmlFor="admin_email"

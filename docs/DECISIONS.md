@@ -238,11 +238,11 @@ Template:
 - **Decision:** Prefer `CF-Connecting-IP`, else **last** `X-Forwarded-For` hop. Atomic `rate_limit_buckets` upsert returning count. Brief limits: 5/IP/hour (prod docs), ~20/creator/day, login IP limit, outbound email/recipient/day. No-go uses word-boundary regex and by default excludes brief message. Website check: `redirect: 'manual'`, ≤3 hops, DNS + private-IP check every hop, pin resolved IP. Strip emails/phones before LLM; document payload; `LLM_PROVIDER_PAID` TODO. Demo `?t=` sets httpOnly cookie and redirects clean. Rescreen API for owners/agency/admin.
 - **Consequences:** Railway: set `BRIEF_RATE_LIMIT_PER_IP=5` (or keep `…_PER_HOUR`), optional `LLM_PROVIDER_PAID`, `CRON_SECRET` (Section 5). E2E: 6th brief from same IP → 429 even with spoofed leftmost XFF when CF/last-hop is stable.
 
-## ADR-031: Admin panel at `/admin` with session 404 gate
+## ADR-031: Admin panel at `/admin` with session 404 gate (superseded in part by ADR-037)
 - **Date:** 5 Dec 2026
 - **Status:** accepted
 - **Context:** Self sign-up creates `pending_review` pages that need human approval; ops also need users/briefs/demos/email/audit visibility without exposing admin existence.
-- **Decision:** `/admin/**` requires Auth.js session with `users.is_platform_admin` (from `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS`); unauthenticated → `/login?next=…`; non-admin → **404**. Domain services in `src/modules/admin/`. APIs accept the same session **or** optional `ADMIN_TOKEN` bearer for scripts; non-admins get 404 on new admin APIs. Approve/reject send page-approved / page-rejected emails (console mailer when Resend empty).
+- **Decision:** `/admin/**` requires Auth.js session with `users.is_platform_admin` (from `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS`); unauthenticated originally → `/login?next=…` (**updated in ADR-037**: Credentials form on `/admin`); non-admin → **404**. Domain services in `src/modules/admin/`. APIs accept the same session **or** optional `ADMIN_TOKEN` bearer for scripts; non-admins get 404 on new admin APIs. Approve/reject send page-approved / page-rejected emails (console mailer when Resend empty).
 - **Consequences:** No new required env vars beyond existing admin emails + optional `ADMIN_TOKEN`. Rescreen UI calls the dashboard rescreen route (Section 3).
 
 ## ADR-030: Self sign-up + onboarding (replace invite-only default)
@@ -277,6 +277,13 @@ Template:
 - **Date:** 7 Dec 2026
 - **Status:** accepted
 - **Context:** Platform admins should not depend on magic-link delivery for ops access. Auth.js Credentials requires JWT sessions. Production still had `AUTH_INVITE_ONLY=true`, so Auth.js `signIn` callback blocked magic-link **send** (AccessDenied before Resend) for emails not on the product-user / `PLATFORM_ADMIN_EMAILS` allowlist — `/login` still showed the neutral “check your email” path.
-- **Decision:** Keep Resend magic link for creators/agencies. Add Credentials provider `admin-credentials` gated to `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` **or** existing `users.is_platform_admin`, verified against env `PLATFORM_ADMIN_PASSWORD` (Arsalan sets; empty → form fails closed). Switch Auth.js `session.strategy` to **`jwt`** (adapter still stores Auth.js users). `/login` redirects signed-in users to `/admin`, `/onboarding`, or `/dashboard` (honour safe `next=`). Align Railway `AUTH_INVITE_ONLY=false` with ADR-030.
+- **Decision:** Keep Resend magic link for creators/agencies. Add Credentials provider `admin-credentials` gated to `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` **or** existing `users.is_platform_admin`, verified against env `PLATFORM_ADMIN_PASSWORD` (Arsalan sets; empty → form fails closed). Switch Auth.js `session.strategy` to **`jwt`** (adapter still stores Auth.js users). `/login` redirects signed-in users to `/admin`, `/onboarding`, or `/dashboard` (honour safe `next=`). Align Railway `AUTH_INVITE_ONLY=false` with ADR-030. Form placement updated in ADR-037.
 - **Consequences:** New optional env `PLATFORM_ADMIN_PASSWORD` (generate with `openssl rand -base64 32`). Creators/agencies stay passwordless. Existing DB sessions are unused going forward (JWT cookies).
+
+## ADR-037: Admin Credentials form only on `/admin`
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** `/login` showed both magic link and a Platform admin email+password block. Creators/agencies should only see magic link; admin credentials belong on the admin surface.
+- **Decision:** Remove the admin Credentials UI and copy from `/login`. Unauthenticated `/admin` renders the same email+password form (`PLATFORM_ADMIN_PASSWORD` + allowlist / `is_platform_admin`). After success, enter the admin UI. Signed-in non-admins still **404**. Dashboard and other product routes keep redirecting unauthenticated users to `/login?next=…`.
+- **Consequences:** E2E expects no admin form on `/login` and credentials form on `/admin`. Docs / `.env.example` point admin password at `/admin` only.
 

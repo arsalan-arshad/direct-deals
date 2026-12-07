@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function AdminAuditPage() {
   await connection();
-  await requireAdminPageSession('/admin/audit');
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
 
   let rows: Awaited<ReturnType<typeof listAdminAuditLog>> = [];
   if (process.env.DATABASE_URL) {

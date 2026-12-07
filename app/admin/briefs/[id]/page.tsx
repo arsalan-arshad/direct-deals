@@ -21,7 +21,8 @@ export default async function AdminBriefDetailPage({
   params: Promise<{ id: string }>;
 }) {
   await connection();
-  await requireAdminPageSession();
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
   const { id } = await params;
 
   if (!process.env.DATABASE_URL) notFound();

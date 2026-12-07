@@ -64,7 +64,7 @@ export async function signInPlatformAdmin(
   if (process.env.DATABASE_URL) {
     try {
       const h = await headers();
-      const fakeReq = new Request('http://localhost/login', { headers: h });
+      const fakeReq = new Request('http://localhost/admin', { headers: h });
       const rawIp = getRequestIp(fakeReq) ?? 'unknown';
       const ipHash = hashWithPepper(rawIp, env.HASH_PEPPER);
       const ipHourly = await consumeRateLimit(getDb(), {

@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export default async function AdminOverviewPage() {
   await connection();
-  await requireAdminPageSession();
+  const admin = await requireAdminPageSession();
+  if (!admin) return null;
 
   let counts = {
     users: 0,
