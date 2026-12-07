@@ -273,3 +273,10 @@ Template:
 - **Decision:** After a successful (neutral) send, disable send/resend for **5 minutes** with a `Resend in m:ss` countdown on `/login` and `/verify`. Persist until-timestamp in `localStorage` keyed by normalised email. Server: per-email `rate_limit_buckets` limit **1 / `LOGIN_MAGIC_LINK_COOLDOWN_SECONDS`** (default 300) plus the existing hourly IP login bucket. Server action returns `{ ok, email, retryAfterMs }` instead of redirect so the client can write storage then navigate to `/verify`. Keep neutral copy (no email enumeration).
 - **Consequences:** Optional env `LOGIN_MAGIC_LINK_COOLDOWN_SECONDS`. Clearing storage does not bypass the per-email server gate. Shared-office IPs still share the hourly IP cap only (not a 5-minute IP lock).
 
+## ADR-036: Platform-admin password login + JWT sessions
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** Platform admins should not depend on magic-link delivery for ops access. Auth.js Credentials requires JWT sessions. Production still had `AUTH_INVITE_ONLY=true`, so Auth.js `signIn` callback blocked magic-link **send** (AccessDenied before Resend) for emails not on the product-user / `PLATFORM_ADMIN_EMAILS` allowlist — `/login` still showed the neutral “check your email” path.
+- **Decision:** Keep Resend magic link for creators/agencies. Add Credentials provider `admin-credentials` gated to `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` **or** existing `users.is_platform_admin`, verified against env `PLATFORM_ADMIN_PASSWORD` (Arsalan sets; empty → form fails closed). Switch Auth.js `session.strategy` to **`jwt`** (adapter still stores Auth.js users). `/login` redirects signed-in users to `/admin`, `/onboarding`, or `/dashboard` (honour safe `next=`). Align Railway `AUTH_INVITE_ONLY=false` with ADR-030.
+- **Consequences:** New optional env `PLATFORM_ADMIN_PASSWORD` (generate with `openssl rand -base64 32`). Creators/agencies stay passwordless. Existing DB sessions are unused going forward (JWT cookies).
+

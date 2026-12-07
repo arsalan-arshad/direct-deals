@@ -3,6 +3,10 @@ export {
   parsePlatformAdminEmails,
   isPlatformAdminEmail,
 } from './platform-admins';
+export {
+  canUsePlatformAdminCredentials,
+  platformAdminPasswordMatches,
+} from './admin-password';
 export { canEmailSignIn, type AuthDb, type CanSignInOptions } from './invite';
 export {
   resolveRolesForProductUser,

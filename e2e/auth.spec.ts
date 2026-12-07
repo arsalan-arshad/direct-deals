@@ -4,8 +4,11 @@ test.describe('auth pages', () => {
   test('login page renders and explains missing config in CI', async ({ page }) => {
     await page.goto('/login');
     await expect(page.getByRole('heading', { name: 'Sign in to Direct Deals' })).toBeVisible();
-    await expect(page.getByLabel('Email')).toBeVisible();
+    await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Send magic link' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Platform admin' })).toBeVisible();
+    await expect(page.getByTestId('admin-login-form')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign in as admin' })).toBeVisible();
   });
 
   test('dashboard redirects unauthenticated users to login with next=', async ({

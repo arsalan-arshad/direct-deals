@@ -1,12 +1,15 @@
 /**
- * Auth.js v5 (next-auth) — magic-link sign-in for creators / agency members.
- * Open self sign-up by default; optional AUTH_INVITE_ONLY for closed pilots.
+ * Auth.js v5 (next-auth) — magic-link for creators/agencies; Credentials for
+ * platform admins only. Open self sign-up by default; optional AUTH_INVITE_ONLY.
  * Fail closed when AUTH_SECRET / DATABASE_URL missing.
  */
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
+import { eq } from 'drizzle-orm';
 import NextAuth from 'next-auth';
 import type { NextAuthConfig } from 'next-auth';
+import Credentials from 'next-auth/providers/credentials';
 import Resend from 'next-auth/providers/resend';
+import { z } from 'zod';
 
 import { getDb } from '@/src/db/client';
 import {
@@ -17,8 +20,11 @@ import {
 } from '@/src/db/schema';
 import {
   canEmailSignIn,
+  canUsePlatformAdminCredentials,
   ensureProductUserLinked,
   findProductUserByAuthUserId,
+  findProductUserByEmail,
+  normaliseEmail,
   parsePlatformAdminEmails,
 } from '@/src/modules/auth';
 import { createMailer, sendWelcomeEmail } from '@/src/modules/email';
@@ -33,12 +39,12 @@ import { getEnv } from '@/src/server/env';
 /** Magic-link lifetime (docs/EMAILS.md `{expiryMinutes}`). */
 export const MAGIC_LINK_MAX_AGE_SECONDS = 30 * 60;
 
+/** Credentials provider id for platform-admin email+password. */
+export const ADMIN_CREDENTIALS_PROVIDER_ID = 'admin-credentials';
+
 function inviteOptionsFromEnv() {
   const env = getEnv();
-  const adminEmails = [
-    env.PLATFORM_ADMIN_EMAILS,
-    env.ADMIN_EMAILS,
-  ]
+  const adminEmails = [env.PLATFORM_ADMIN_EMAILS, env.ADMIN_EMAILS]
     .filter((v) => v && v.trim().length > 0)
     .join(',');
   return {
@@ -80,8 +86,76 @@ function buildProviders(): NextAuthConfig['providers'] {
           html: magicLinkHtml({ magicLinkUrl: url, expiryMinutes }),
         });
         if (!result.ok) {
+          console.info('[email:e1]', {
+            error: result.error ?? 'send_failed',
+            via: env.RESEND_API_KEY.trim() ? 'resend' : 'console',
+          });
           throw new Error('Failed to send magic link');
         }
+      },
+    }),
+    Credentials({
+      id: ADMIN_CREDENTIALS_PROVIDER_ID,
+      name: 'Platform admin',
+      credentials: {
+        email: { label: 'Email', type: 'email' },
+        password: { label: 'Password', type: 'password' },
+      },
+      async authorize(raw) {
+        if (!isAuthConfigured()) return null;
+
+        const parsed = z
+          .object({
+            email: z.string().trim().email().max(320),
+            password: z.string().min(1).max(200),
+          })
+          .safeParse(raw);
+        if (!parsed.success) return null;
+
+        const env = getEnv();
+        const configuredPassword = env.PLATFORM_ADMIN_PASSWORD;
+        if (!configuredPassword) return null;
+
+        const email = normaliseEmail(parsed.data.email);
+        const invite = inviteOptionsFromEnv();
+        const product = await findProductUserByEmail(getDb(), email);
+
+        const allowed = canUsePlatformAdminCredentials({
+          email,
+          password: parsed.data.password,
+          configuredPassword,
+          platformAdminEmails: invite.platformAdminEmails,
+          productIsPlatformAdmin: product?.isPlatformAdmin ?? null,
+        });
+        if (!allowed) return null;
+
+        const db = getDb();
+        const existing = await db
+          .select({ id: authUsers.id, email: authUsers.email })
+          .from(authUsers)
+          .where(eq(authUsers.email, email))
+          .limit(1);
+
+        let authUserId = existing[0]?.id;
+        if (!authUserId) {
+          const [created] = await db
+            .insert(authUsers)
+            .values({
+              email,
+              emailVerified: new Date(),
+            })
+            .returning({ id: authUsers.id, email: authUsers.email });
+          if (!created) return null;
+          authUserId = created.id;
+        }
+
+        await ensureProductUserLinked(
+          db,
+          { authUserId, email },
+          { ...invite, inviteOnly: false },
+        );
+
+        return { id: authUserId, email };
       },
     }),
   ];
@@ -101,8 +175,9 @@ const authConfig = {
   secret: authSecretForInit(),
   trustHost: true,
   adapter: buildAdapter(),
+  // JWT required for Credentials (platform-admin password). Adapter still stores users.
   session: {
-    strategy: isAuthConfigured() ? 'database' : 'jwt',
+    strategy: 'jwt',
     maxAge: 30 * 24 * 60 * 60,
   },
   pages: {
@@ -112,23 +187,46 @@ const authConfig = {
   },
   providers: buildProviders(),
   callbacks: {
-    async signIn({ user }) {
+    async signIn({ user, account }) {
       if (!isAuthConfigured()) return false;
       const email = user.email;
       if (!email) return false;
+      if (account?.provider === ADMIN_CREDENTIALS_PROVIDER_ID) {
+        return true;
+      }
       return canEmailSignIn(getDb(), email, inviteOptionsFromEnv());
     },
-    async session({ session, user }) {
-      if (session.user && user?.id) {
-        session.user.id = user.id;
-        try {
-          const product = await findProductUserByAuthUserId(getDb(), user.id);
-          if (product) {
-            session.productUserId = product.id;
-            session.isPlatformAdmin = product.isPlatformAdmin;
-          }
-        } catch {
-          // Session still valid for Auth.js user; product link may lag.
+    async jwt({ token, user }) {
+      const authUserId = user?.id ?? token.sub;
+      if (user?.email) {
+        token.email = user.email;
+      }
+      if (!authUserId || !isAuthConfigured()) {
+        return token;
+      }
+      token.sub = authUserId;
+      try {
+        const product = await findProductUserByAuthUserId(getDb(), authUserId);
+        if (product) {
+          token.productUserId = product.id;
+          token.isPlatformAdmin = product.isPlatformAdmin;
+        }
+      } catch {
+        // Token still valid; product link may lag.
+      }
+      return token;
+    },
+    async session({ session, token }) {
+      if (session.user && token.sub) {
+        session.user.id = token.sub;
+        if (typeof token.email === 'string') {
+          session.user.email = token.email;
+        }
+        if (typeof token.productUserId === 'string') {
+          session.productUserId = token.productUserId;
+        }
+        if (typeof token.isPlatformAdmin === 'boolean') {
+          session.isPlatformAdmin = token.isPlatformAdmin;
         }
       }
       return session;

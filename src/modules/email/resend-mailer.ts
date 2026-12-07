@@ -31,7 +31,21 @@ export function createResendMailer(options: ResendMailerOptions): Mailer {
           }),
         });
         if (!res.ok) {
-          return { ok: false, error: `resend_http_${res.status}` };
+          // Capture Resend error name/code only — never log recipient or body text.
+          const errBody: unknown = await res.json().catch(() => null);
+          const errName =
+            errBody &&
+            typeof errBody === 'object' &&
+            'name' in errBody &&
+            typeof (errBody as { name: unknown }).name === 'string'
+              ? (errBody as { name: string }).name
+              : null;
+          return {
+            ok: false,
+            error: errName
+              ? `resend_http_${res.status}_${errName}`
+              : `resend_http_${res.status}`,
+          };
         }
         const body: unknown = await res.json().catch(() => null);
         const id =

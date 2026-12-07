@@ -47,7 +47,7 @@ Full permission matrix: [docs/USER_ROLES_AND_FLOWS.md](docs/USER_ROLES_AND_FLOWS
 | UI | Tailwind CSS + shadcn/ui | Mobile-first (390px). |
 | DB | PostgreSQL on Railway | Local Postgres via Docker for dev. |
 | ORM | **Drizzle ORM + drizzle-kit** | Same as Gatekeeper and NextPart. See [docs/DECISIONS.md](docs/DECISIONS.md) ADR-006. |
-| Auth | Auth.js v5 (`next-auth`), Drizzle adapter, **email magic links** via Resend | Creators and agency members only. No passwords. |
+| Auth | Auth.js v5 (`next-auth`), Drizzle adapter, **email magic links** via Resend; **Credentials** for platform admins | Creators/agencies: magic link only. Platform admins: email + `PLATFORM_ADMIN_PASSWORD` (Arsalan sets; never invent). |
 | Email | Resend | Dev: log to console when `RESEND_API_KEY` is empty. |
 | AI | Gatekeeper-style `llm.ts`: Gemini Flash first, Groq failover, JSON mode | Behind a provider interface. Rate-limited and cached. |
 | Hosting | Railway | Custom domain `deals.arsalandev.studio`. |

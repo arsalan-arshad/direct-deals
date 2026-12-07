@@ -23,7 +23,7 @@ Instagram-style `/@handle` URLs: `proxy.ts` (Next.js 16 Node.js successor to mid
 | GET | `/demo/[slug]?t=token` | Demo token | Private demo/mockup page. `proxy.ts` timing-safe token check; invalid/missing → hard HTTP 404 + `X-Robots-Tag` / `Cache-Control: private, no-store`. Always noindex. |
 | GET | `/clarify/[token]` | Clarify token | Brand answers clarifying questions |
 | GET | `/brief-status/[token]` | Status token | Brand sees brief status (brand-safe wording) |
-| GET | `/login`, `/verify` | – | Magic-link sign-in (open self sign-up; verify copy never reveals whether the email is known). Send/resend UI cools down 5 minutes after a request; server enforces per-email cooldown + hourly IP login limit. |
+| GET | `/login`, `/verify` | – | Magic-link sign-in for creators/agencies (open self sign-up; verify copy never reveals whether the email is known). `/login` also has platform-admin email+password. Signed-in visitors hitting `/login` redirect to `/admin`, `/onboarding`, or `/dashboard`. Send/resend UI cools down 5 minutes after a request; server enforces per-email cooldown + hourly IP login limit. |
 | GET | `/onboarding` | Session | New users choose Creator or Agency and create their page/agency |
 | GET | `/dashboard…` | Session | Creator/agency dashboard (redirects to `/onboarding` when setup incomplete) |
 

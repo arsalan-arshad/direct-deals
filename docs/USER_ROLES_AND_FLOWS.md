@@ -8,7 +8,7 @@
 | **Creator** | Magic link | Owns their public page (`creators.owner_user_id`). Edits the page, sees and decides on briefs unless the agency is set as approver. |
 | **Agency member** | Magic link | Belongs to an agency (`agency_members`). Manages the pages of creators on the agency roster and sees their briefs. |
 | **Agency admin** | Magic link | Agency member who can add/remove members and change the agency's approval setting. |
-| **Platform admin** (Arsalan) | Magic link + allowlist | Creates demo pages, records consent, supports pilots. Not a public-facing role. |
+| **Platform admin** (Arsalan) | Email + password (`PLATFORM_ADMIN_PASSWORD`) + allowlist; magic link still works if allowlisted | Creates demo pages, records consent, supports pilots. Not a public-facing role. |
 
 A person can be both a creator and an agency member (for example an agency founder who is also talent).
 
