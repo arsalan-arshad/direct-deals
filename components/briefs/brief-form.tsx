@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import type { BudgetRangeOption } from '@/src/modules/briefs';
-import { maskEmail } from '@/src/modules/email';
+import { maskEmail } from '@/src/modules/email/mask-email';
 
 export type BriefFormPackage = {
   id: string;

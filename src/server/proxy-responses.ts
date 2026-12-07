@@ -5,7 +5,42 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
-import { safeInternalNextPath } from '@/src/server/post-login-path';
+import { safeNext } from '@/src/server/post-login-path';
+
+/**
+ * True when the request path is encoded/protocol-relative nonsense that must
+ * never soft-200 (e.g. `/%2F%2Fevil`, `/%5C%5Cevil`, `//evil`).
+ */
+export function isSuspiciousRequestPath(request: NextRequest): boolean {
+  const pathname = request.nextUrl.pathname;
+  let rawPath = pathname;
+  try {
+    rawPath = new URL(request.url).pathname;
+  } catch {
+    // keep pathname
+  }
+
+  if (pathname.startsWith('//') || pathname.includes('\\')) return true;
+  if (rawPath.startsWith('//') || rawPath.includes('\\')) return true;
+  // Encoded slash or backslash anywhere in the raw path
+  if (/%2f/i.test(rawPath) || /%5c/i.test(rawPath)) return true;
+
+  for (const candidate of [pathname, rawPath]) {
+    let decoded = candidate;
+    try {
+      for (let i = 0; i < 3; i++) {
+        const once = decodeURIComponent(decoded);
+        if (once === decoded) break;
+        decoded = once;
+      }
+    } catch {
+      return true;
+    }
+    if (decoded.startsWith('//') || decoded.includes('\\')) return true;
+  }
+
+  return false;
+}
 
 /**
  * Terminal styled 404 HTML (same copy as `app/not-found.tsx`).
@@ -115,7 +150,7 @@ export function styledNotFound(
  * Rejects `//`, absolute URLs, and anything not starting with `/`.
  */
 export function redirectToLogin(request: NextRequest, nextPath: string): NextResponse {
-  const safe = safeInternalNextPath(nextPath) ?? '/dashboard';
+  const safe = safeNext(nextPath) ?? '/dashboard';
   const login = request.nextUrl.clone();
   login.pathname = '/login';
   login.search = '';
@@ -123,14 +158,27 @@ export function redirectToLogin(request: NextRequest, nextPath: string): NextRes
   return NextResponse.redirect(login, 307);
 }
 
-/** 307 to an internal relative path (already validated by caller). */
+/** 307 to an internal relative path (validated via {@link safeNext}). */
 export function redirectInternal(request: NextRequest, pathname: string): NextResponse {
-  const safe = safeInternalNextPath(pathname);
+  const safe = safeNext(pathname);
   if (!safe) {
     return styledNotFound(request);
   }
   const target = request.nextUrl.clone();
   target.pathname = safe;
+  target.search = '';
+  return NextResponse.redirect(target, 307);
+}
+
+/**
+ * Signed-in GET /login → real HTTP 307 (not a soft-200 page redirect).
+ * Honour safe `?next=`; otherwise `/dashboard`.
+ */
+export function redirectSignedInFromLogin(request: NextRequest): NextResponse {
+  const rawNext = request.nextUrl.searchParams.get('next');
+  const targetPath = safeNext(rawNext) ?? '/dashboard';
+  const target = request.nextUrl.clone();
+  target.pathname = targetPath;
   target.search = '';
   return NextResponse.redirect(target, 307);
 }

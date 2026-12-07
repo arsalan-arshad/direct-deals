@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { NextRequest } from 'next/server';
 
-import { redirectToLogin, styledNotFound } from './proxy-responses';
+import {
+  isSuspiciousRequestPath,
+  redirectSignedInFromLogin,
+  redirectToLogin,
+  styledNotFound,
+} from './proxy-responses';
 
 describe('proxy-responses', () => {
   it('styledNotFound returns HTTP 404 HTML with Page not found', async () => {
@@ -14,6 +19,8 @@ describe('proxy-responses', () => {
     const body = await res.text();
     expect(body).toMatch(/Page not found/i);
     expect(body).toMatch(/noindex/);
+    // Exactly one robots meta in the terminal HTML body
+    expect(body.match(/name="robots"/gi)?.length ?? 0).toBe(1);
   });
 
   it('styledNotFound merges demo headers', () => {
@@ -43,5 +50,42 @@ describe('proxy-responses', () => {
     const location = res.headers.get('location') ?? '';
     expect(location).toContain('next=%2Fdashboard');
     expect(location).not.toContain('evil');
+  });
+
+  it('redirectSignedInFromLogin honours safe next with 307', () => {
+    const req = new NextRequest('http://localhost:3000/login?next=/dashboard/agency');
+    const res = redirectSignedInFromLogin(req);
+    expect(res.status).toBe(307);
+    expect(res.headers.get('location')).toMatch(/\/dashboard\/agency$/);
+  });
+
+  it('redirectSignedInFromLogin rejects evil next → /dashboard', () => {
+    for (const next of ['//evil.example', 'https://evil.example']) {
+      const req = new NextRequest(
+        `http://localhost:3000/login?next=${encodeURIComponent(next)}`,
+      );
+      const res = redirectSignedInFromLogin(req);
+      expect(res.status).toBe(307);
+      expect(res.headers.get('location')).toMatch(/\/dashboard\/?$/);
+      expect(res.headers.get('location') ?? '').not.toContain('evil');
+    }
+  });
+
+  it('isSuspiciousRequestPath catches encoded and protocol-relative paths', () => {
+    expect(
+      isSuspiciousRequestPath(new NextRequest('http://localhost:3000/%2F%2Fevil.example')),
+    ).toBe(true);
+    expect(
+      isSuspiciousRequestPath(new NextRequest('http://localhost:3000/%5C%5Cevil.example')),
+    ).toBe(true);
+    expect(isSuspiciousRequestPath(new NextRequest('http://localhost:3000//evil.example'))).toBe(
+      true,
+    );
+    expect(isSuspiciousRequestPath(new NextRequest('http://localhost:3000/dashboard'))).toBe(
+      false,
+    );
+    expect(isSuspiciousRequestPath(new NextRequest('http://localhost:3000/@alexsample'))).toBe(
+      false,
+    );
   });
 });

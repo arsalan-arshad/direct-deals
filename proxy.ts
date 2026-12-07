@@ -4,8 +4,9 @@
  * Rejects bare /handle unless reserved. Public visibility checked here so draft/demo/unknown
  * get a hard HTTP 404 before the Cache Components shell streams (docs/API_ROUTES.md §1–2).
  *
- * Auth gates for /dashboard, /onboarding, /admin also live here so redirect()/notFound()
- * inside postponed pages cannot soft-200. In-page checks remain as fallback only.
+ * Auth gates for /dashboard, /onboarding, /admin, /login also live here so
+ * redirect()/notFound() inside postponed pages cannot soft-200. In-page checks
+ * remain as fallback only. Encoded / protocol-relative paths get a hard styled 404.
  *
  * Demo routes: timing-safe token gate + X-Robots-Tag + Cache-Control (docs/DEMO_PAGES.md).
  *
@@ -27,7 +28,9 @@ import {
 import { demoResponseHeaders } from '@/src/modules/demo/headers';
 import { getProxySession, proxyNeedsOnboarding } from '@/src/server/proxy-auth';
 import {
+  isSuspiciousRequestPath,
   redirectInternal,
+  redirectSignedInFromLogin,
   redirectToLogin,
   styledNotFound,
 } from '@/src/server/proxy-responses';
@@ -84,6 +87,16 @@ async function gateDashboardAndOnboarding(
   }
 
   return NextResponse.next();
+}
+
+async function gateLogin(request: NextRequest, pathname: string): Promise<NextResponse | null> {
+  if (pathname !== '/login' && pathname !== '/login/') return null;
+
+  const session = await getProxySession();
+  if (!session) return NextResponse.next();
+
+  // Real HTTP 307 — Cache Components must not soft-200 a page-level redirect().
+  return redirectSignedInFromLogin(request);
 }
 
 async function gateAdmin(request: NextRequest, pathname: string): Promise<NextResponse | null> {
@@ -149,6 +162,11 @@ export async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const demoHeaders = demoResponseHeaders();
 
+  // Encoded / odd paths (/%2F%2F…, /%5C%5C…, //…) → terminal styled 404.
+  if (isSuspiciousRequestPath(request)) {
+    return styledNotFound(request);
+  }
+
   // Demo/mockup pages: hard styled 404 on missing/invalid token so Cache Components cannot soft-200.
   if (pathname === '/demo' || pathname.startsWith('/demo/')) {
     const slug = demoSlugFromPath(pathname);
@@ -195,6 +213,9 @@ export async function proxy(request: NextRequest) {
 
     return withDemoHeaders(NextResponse.next());
   }
+
+  const loginGate = await gateLogin(request, pathname);
+  if (loginGate) return loginGate;
 
   const dashboardGate = await gateDashboardAndOnboarding(request, pathname);
   if (dashboardGate) return dashboardGate;
@@ -246,9 +267,12 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Run on app paths; skip Next internals and files with an extension
-     * (icons, images, robots.txt, etc.).
+     * Run on app paths including /login. Skip Next internals and real static
+     * assets (ico/png/…); do NOT skip paths that merely contain a "." — e.g.
+     * /%2F%2Fevil.example must still hit the styled-404 gate.
      */
-    '/((?!_next/static|_next/image|.*\\..*).*)',
+    '/login',
+    '/login/:path*',
+    '/((?!_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|.*\\.(?:ico|png|jpg|jpeg|gif|svg|webp|css|js|map|txt|xml|woff2?|ttf|eot)$).*)',
   ],
 };

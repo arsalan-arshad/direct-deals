@@ -14,6 +14,7 @@ import { getDb } from '@/src/db/client';
 import { LOGIN_MAGIC_LINK_COOLDOWN_MS } from '@/src/lib/login-cooldown';
 import { isAuthConfigured, signIn } from '@/src/server/auth';
 import { getEnv } from '@/src/server/env';
+import { safeNext } from '@/src/server/post-login-path';
 import { getRequestIp } from '@/src/server/request-ip';
 
 export type LoginFormState = {
@@ -102,10 +103,12 @@ export async function requestMagicLink(
     }
   }
 
+  const redirectTo = safeNext(String(formData.get('next') ?? '')) ?? '/dashboard';
+
   try {
     await signIn('resend', {
       email,
-      redirectTo: '/dashboard',
+      redirectTo,
       redirect: false,
     });
   } catch (error) {

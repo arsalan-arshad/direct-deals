@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ResolvedRoles } from '@/src/modules/auth';
 
-import { postLoginPath, safeInternalNextPath } from './post-login-path';
+import { postLoginPath, safeNext } from './post-login-path';
 
 function roles(partial: Partial<ResolvedRoles>): ResolvedRoles {
   return {
@@ -17,13 +17,41 @@ function roles(partial: Partial<ResolvedRoles>): ResolvedRoles {
   };
 }
 
-describe('safeInternalNextPath', () => {
+describe('safeNext', () => {
   it('allows relative app paths only', () => {
-    expect(safeInternalNextPath('/dashboard')).toBe('/dashboard');
-    expect(safeInternalNextPath('/admin/pages')).toBe('/admin/pages');
-    expect(safeInternalNextPath('https://evil.example')).toBeNull();
-    expect(safeInternalNextPath('//evil.example')).toBeNull();
-    expect(safeInternalNextPath('\\evil')).toBeNull();
+    expect(safeNext('/dashboard')).toBe('/dashboard');
+    expect(safeNext('/admin/pages')).toBe('/admin/pages');
+    expect(safeNext('/dashboard/agency')).toBe('/dashboard/agency');
+    expect(safeNext('/onboarding')).toBe('/onboarding');
+  });
+
+  it('rejects absolute URLs and protocol-relative paths', () => {
+    expect(safeNext('https://evil.example')).toBeNull();
+    expect(safeNext('http://evil.example/x')).toBeNull();
+    expect(safeNext('//evil.example')).toBeNull();
+    expect(safeNext('javascript:alert(1)')).toBeNull();
+  });
+
+  it('rejects backslash and encoded slash/backslash variants', () => {
+    expect(safeNext('\\evil')).toBeNull();
+    expect(safeNext('/\\evil')).toBeNull();
+    expect(safeNext('/%2F%2Fevil.example')).toBeNull();
+    expect(safeNext('/%2f%2fevil.example')).toBeNull();
+    expect(safeNext('/%5C%5Cevil.example')).toBeNull();
+    expect(safeNext('/%5cevil')).toBeNull();
+  });
+
+  it('rejects after decode when path becomes protocol-relative', () => {
+    // Single-decoded // already caught; double-encoded //evil
+    expect(safeNext('/%252F%252Fevil.example')).toBeNull();
+  });
+
+  it('returns null for empty / missing', () => {
+    expect(safeNext(null)).toBeNull();
+    expect(safeNext(undefined)).toBeNull();
+    expect(safeNext('')).toBeNull();
+    expect(safeNext('   ')).toBeNull();
+    expect(safeNext('dashboard')).toBeNull();
   });
 });
 
@@ -69,6 +97,16 @@ describe('postLoginPath', () => {
       postLoginPath({
         isPlatformAdmin: false,
         roles: roles({ ownedCreatorIds: ['c1'] }),
+      }),
+    ).toBe('/dashboard');
+  });
+
+  it('ignores unsafe next and falls through', () => {
+    expect(
+      postLoginPath({
+        isPlatformAdmin: false,
+        roles: roles({ ownedCreatorIds: ['c1'] }),
+        next: '//evil.example',
       }),
     ).toBe('/dashboard');
   });
