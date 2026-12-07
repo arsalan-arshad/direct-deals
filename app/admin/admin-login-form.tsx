@@ -68,7 +68,7 @@ export function AdminLoginForm({
         />
       </div>
 
-      {state.message ? (
+      {!state.ok && state.message ? (
         <p
           role="alert"
           className="text-sm text-[var(--dd-color-ink-soft)]"

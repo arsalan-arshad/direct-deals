@@ -10,13 +10,12 @@ import {
   hashWithPepper,
   loginIpBucketKey,
 } from '@/src/modules/briefs';
-import { resolveRolesForProductUser } from '@/src/modules/auth';
 import {
   ADMIN_CREDENTIALS_PROVIDER_ID,
-  auth,
   isAuthConfigured,
   signIn,
 } from '@/src/server/auth';
+import { signInResultLooksLikeError } from '@/src/server/admin-sign-in-result';
 import { getEnv } from '@/src/server/env';
 import { postLoginPath, safeNext } from '@/src/server/post-login-path';
 import { getRequestIp } from '@/src/server/request-ip';
@@ -84,12 +83,20 @@ export async function signInPlatformAdmin(
     }
   }
 
+  // Credentials authorize() already gated allowlist + password. Do not call
+  // auth() afterwards: next-auth getSession reads the *incoming* Cookie header,
+  // not cookies().set() from this same action — so a just-minted JWT is invisible
+  // here, which falsely returned "Invalid email or password" while the Set-Cookie
+  // still reached the browser (refresh then showed admin).
   try {
-    await signIn(ADMIN_CREDENTIALS_PROVIDER_ID, {
+    const signInResult = await signIn(ADMIN_CREDENTIALS_PROVIDER_ID, {
       email: parsed.data.email.toLowerCase(),
       password: parsed.data.password,
       redirect: false,
     });
+    if (signInResultLooksLikeError(signInResult)) {
+      return { ok: false, message: 'Invalid email or password.' };
+    }
   } catch (error) {
     if (error instanceof AuthError) {
       return { ok: false, message: 'Invalid email or password.' };
@@ -97,25 +104,12 @@ export async function signInPlatformAdmin(
     throw error;
   }
 
-  const session = await auth();
-  if (!session?.user?.id || !session.isPlatformAdmin) {
-    return { ok: false, message: 'Invalid email or password.' };
-  }
-
-  let roles = null;
-  if (session.productUserId) {
-    roles = await resolveRolesForProductUser(getDb(), session.productUserId);
-  }
-
-  // Do not call next/navigation redirect() here: postLoginPath is often `/admin`
-  // while the form already lives on `/admin`, so a soft same-URL redirect no-ops
-  // and the login shell stays until a hard refresh. Return the path for a
-  // full document navigation from the client instead.
+  // isPlatformAdmin is known from authorize(); roles unused for admin postLoginPath.
   return {
     ok: true,
     redirectTo: postLoginPath({
       isPlatformAdmin: true,
-      roles,
+      roles: null,
       next: safeNext(parsed.data.next),
     }),
   };
