@@ -266,3 +266,10 @@ Template:
 - **Decision:** Set `preDeployCommand = ["pnpm db:migrate"]` in `railway.toml`. Guard `getCreatorEditor` so missing-column/table errors return `unavailable` (friendly editor UI / 503) instead of an unhandled Server Component throw. Vitest locks the toml field name and the error classifier. Apply any missed migrate via `railway ssh --service web -- pnpm db:migrate` (private DB host).
 - **Consequences:** Future schema deploys migrate before traffic. Edit page no longer hard-crashes on schema lag. Ops docs and ADR-018 wording updated.
 
+## ADR-035: Magic-link 5-minute resend cooldown
+- **Date:** 7 Dec 2026
+- **Status:** accepted
+- **Context:** `/login` allowed immediate re-requests of magic links; UI-only disable would be trivial to bypass. Existing `LOGIN_RATE_LIMIT_PER_IP_PER_HOUR` (10/hour) is too coarse for a polite resend UX.
+- **Decision:** After a successful (neutral) send, disable send/resend for **5 minutes** with a `Resend in m:ss` countdown on `/login` and `/verify`. Persist until-timestamp in `localStorage` keyed by normalised email. Server: per-email `rate_limit_buckets` limit **1 / `LOGIN_MAGIC_LINK_COOLDOWN_SECONDS`** (default 300) plus the existing hourly IP login bucket. Server action returns `{ ok, email, retryAfterMs }` instead of redirect so the client can write storage then navigate to `/verify`. Keep neutral copy (no email enumeration).
+- **Consequences:** Optional env `LOGIN_MAGIC_LINK_COOLDOWN_SECONDS`. Clearing storage does not bypass the per-email server gate. Shared-office IPs still share the hourly IP cap only (not a 5-minute IP lock).
+

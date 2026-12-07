@@ -27,4 +27,45 @@ test.describe('auth pages', () => {
       'If this email can sign in, we sent a link',
     );
   });
+
+  test('login submit stays disabled with countdown when cooldown is stored', async ({
+    page,
+  }) => {
+    const email = 'creator@example.com';
+    const until = Date.now() + 4 * 60 * 1000 + 32 * 1000;
+
+    await page.addInitScript(
+      ({ email: storedEmail, untilMs }) => {
+        window.localStorage.setItem(`dd:login_cooldown:${storedEmail}`, String(untilMs));
+        window.localStorage.setItem('dd:login_last_email', storedEmail);
+      },
+      { email, untilMs: until },
+    );
+
+    await page.goto('/login');
+    await page.getByLabel('Email').fill(email);
+
+    const button = page.getByTestId('login-submit');
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText(/Resend in 4:\d{2}/);
+  });
+
+  test('verify resend shows countdown from stored cooldown', async ({ page }) => {
+    const email = 'creator@example.com';
+    const until = Date.now() + 3 * 60 * 1000 + 5 * 1000;
+
+    await page.addInitScript(
+      ({ email: storedEmail, untilMs }) => {
+        window.localStorage.setItem(`dd:login_cooldown:${storedEmail}`, String(untilMs));
+        window.localStorage.setItem('dd:login_last_email', storedEmail);
+      },
+      { email, untilMs: until },
+    );
+
+    await page.goto('/verify');
+    const button = page.getByTestId('verify-resend');
+    await expect(button).toBeVisible();
+    await expect(button).toBeDisabled();
+    await expect(button).toHaveText(/Resend in 3:\d{2}/);
+  });
 });

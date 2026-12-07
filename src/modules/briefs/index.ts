@@ -29,6 +29,7 @@ export {
   briefEmailCreatorBucketKey,
   briefCreatorDailyBucketKey,
   loginIpBucketKey,
+  loginEmailBucketKey,
   outboundEmailRecipientDailyBucketKey,
   type RateLimitResult,
 } from './rate-limit';

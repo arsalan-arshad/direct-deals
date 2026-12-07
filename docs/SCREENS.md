@@ -203,6 +203,8 @@ Same layout as S2, plus:
 ```
 
 - Open self sign-up by default: any email may request a magic link. Verify screen always uses neutral copy (no email enumeration). Optional `AUTH_INVITE_ONLY=true` restores the pilot invite gate.
+- After a successful send (neutral path), the send/resend control is **disabled for 5 minutes** with a visible countdown (`Resend in m:ss`). The client stores the cooldown in `localStorage` keyed by email so a refresh does not bypass it; the server also enforces a per-email 5-minute bucket (plus the existing hourly IP `LOGIN_RATE_LIMIT_PER_IP_PER_HOUR`).
+- `/verify` offers **Resend magic link** for the last requested email (same cooldown). "Use a different email" returns to `/login`.
 - New users without a creator page or agency membership go to `/onboarding` (Creator or Agency).
 
 ## S9. Dashboard: briefs list `/dashboard`
