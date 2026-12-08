@@ -108,9 +108,7 @@ export async function listDashboardBriefs(input: {
     .limit(200);
 
   const showCreatorFilter =
-    roles.isPlatformAdmin ||
-    roles.agencyCreatorIds.length > 0 ||
-    roles.ownedCreatorIds.length > 1;
+    roles.agencyCreatorIds.length > 0 || roles.ownedCreatorIds.length > 1;
 
   return {
     ok: true,

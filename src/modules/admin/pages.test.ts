@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { adminPageActionSchema } from './pages';
+import {
+  adminPageActionSchema,
+  nextBriefsEnabledAfterAction,
+} from './pages';
 
 describe('adminPageActionSchema', () => {
   it('requires reason for reject', () => {
@@ -19,5 +22,35 @@ describe('adminPageActionSchema', () => {
         visibility: 'unlisted',
       }).success,
     ).toBe(true);
+  });
+});
+
+describe('nextBriefsEnabledAfterAction', () => {
+  it('suspend → approve restores briefsEnabled', () => {
+    const suspended = nextBriefsEnabledAfterAction({ action: 'suspend' }, true);
+    expect(suspended).toBe(false);
+    const approved = nextBriefsEnabledAfterAction(
+      { action: 'approve', markOwnershipVerified: true },
+      suspended,
+    );
+    expect(approved).toBe(true);
+  });
+
+  it('approve restores even when already false', () => {
+    expect(
+      nextBriefsEnabledAfterAction(
+        { action: 'approve', markOwnershipVerified: true },
+        false,
+      ),
+    ).toBe(true);
+  });
+
+  it('demo_private forces briefs off', () => {
+    expect(
+      nextBriefsEnabledAfterAction(
+        { action: 'set_visibility', visibility: 'demo_private' },
+        true,
+      ),
+    ).toBe(false);
   });
 });

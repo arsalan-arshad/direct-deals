@@ -34,14 +34,17 @@ describe('visibleCreatorIdsForUser', () => {
     expect(v.creatorIds.sort()).toEqual(['c1', 'c2']);
   });
 
-  it('marks platform admin as seeAll', () => {
-    const v = visibleCreatorIdsForUser(roles({ isPlatformAdmin: true }));
-    expect(v.seeAll).toBe(true);
+  it('does not grant seeAll to platform admin (admins use /admin/briefs)', () => {
+    const v = visibleCreatorIdsForUser(
+      roles({ isPlatformAdmin: true, ownedCreatorIds: ['c1'] }),
+    );
+    expect(v.seeAll).toBe(false);
+    expect(v.creatorIds).toEqual(['c1']);
   });
 });
 
 describe('canViewCreatorBriefs', () => {
-  it('allows owner, agency member, admin', () => {
+  it('allows owner and agency member; not bare platform admin', () => {
     expect(
       canViewCreatorBriefs(roles({ ownedCreatorIds: ['c1'] }), 'c1'),
     ).toBe(true);
@@ -50,7 +53,7 @@ describe('canViewCreatorBriefs', () => {
     ).toBe(true);
     expect(
       canViewCreatorBriefs(roles({ isPlatformAdmin: true }), 'c9'),
-    ).toBe(true);
+    ).toBe(false);
     expect(canViewCreatorBriefs(roles({}), 'c1')).toBe(false);
   });
 });
