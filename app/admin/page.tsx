@@ -86,6 +86,16 @@ export default async function AdminOverviewPage() {
           Gemini: {llm.providers.gemini} ({llm.models.gemini}) · Groq:{' '}
           {llm.providers.groq} ({llm.models.groq})
         </p>
+        {llm.lastSuccessAt ? (
+          <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
+            Last success: {llm.lastSuccessSummary ?? 'ok'} ·{' '}
+            {new Date(llm.lastSuccessAt).toLocaleString()}
+          </p>
+        ) : (
+          <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
+            No LLM successes recorded yet in this process.
+          </p>
+        )}
         {llm.lastFailureAt ? (
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
             Last failure: {llm.lastFailureSummary ?? 'unknown'} ·{' '}

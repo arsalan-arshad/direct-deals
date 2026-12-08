@@ -44,7 +44,7 @@ const envSchema = z.object({
   GROQ_MODEL: z.string().optional().default('openai/gpt-oss-120b'),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   GATEKEEPER_DAILY_LIMIT_PER_CREATOR: z.coerce.number().int().nonnegative().default(200),
-  SCREENING_PROMPT_VERSION: z.string().default('dd-screen-2026-12-04-v1'),
+  SCREENING_PROMPT_VERSION: z.string().default('dd-screen-2026-12-08-v2'),
   WEBSITE_CHECK_TIMEOUT_MS: z.coerce.number().int().positive().default(5000),
 
   HASH_PEPPER: z.string().optional().default(''),

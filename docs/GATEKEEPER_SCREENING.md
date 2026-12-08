@@ -16,7 +16,7 @@ Patterns worth porting from Gatekeeper (see its repo `apps/api/src/judge.ts`, `l
 | Separate **public** and **private** reasons | `summary` (shown to creator/agency) and `internal_notes` (never shown to brands). |
 | Never invent facts or use placeholders in output | Same. |
 | `PROMPT_VERSION` stored/keyed with results | `screening_runs.prompt_version`. |
-| Gemini first → Groq failover, JSON mode, timeouts | Same provider wrapper; Gemini `responseJsonSchema` + Groq `json_schema` when supported (else `json_object`), with Zod schema text in the system prompt. |
+| Gemini first → Groq failover, JSON mode, timeouts | Same provider wrapper; Gemini retries transient 503/429/timeout (~1s, ~3s) then Groq. Gemini `responseJsonSchema`; Groq defaults to `json_object` (+ schema in prompt) for gpt-oss, `json_schema` only when known-good, with HTTP 400 → `json_object` fallback. |
 | Idempotent outbound email ledger | `outbound_emails`. |
 | Deterministic sender verification | Brand legitimacy checks (website, email domain). |
 
@@ -119,14 +119,14 @@ flowchart TD
 
 | Check | How | Output |
 |---|---|---|
-| `website_reachable` | GET the brand website with a 5s timeout, follow redirects, identify by User-Agent `DirectDealsBot`. | `pass` (2xx), `warn` (blocked/timeout), `fail` (DNS/4xx/5xx) |
+| `website_reachable` | HEAD then GET with ~5s timeout, follow ≤3 redirects, browser-like User-Agent. DNS resolve + block private IPs every hop (fetch uses hostname so TLS/SNI works). | `pass` (2xx/followed 3xx), `warn` (blocked/timeout/401/403/429), `fail` (DNS/other 4xx/5xx) |
 | `website_parked` | Look for known parking signals in the HTML/title (for example "parked", "domain is for sale", registrar parking templates). | `pass` / `warn` / `unknown` |
 | `email_domain_match` | Compare contact email domain with website host (registrable domain). | `pass` (same), `warn` (different, not free-mail), `unknown` |
 | `free_mail` | Contact email domain in a free-mail list (gmail, outlook, yahoo, hotmail, icloud …). | `warn` if true (small brands often use free mail; do not treat as fake alone) |
 | `no_go_match` | Case-insensitive keyword match of the creator's no-go categories against brand name, website host, product URL, message. | `fail` with matched categories, else `pass` |
 | `budget_fit` | If the package has an internal `budget_floor_minor` and the budget range has numeric bounds in the same currency. | `pass` (range max ≥ floor), `fail` (range max < floor), `unknown` (no floor, "prefer not to say", currency mismatch) |
 
-Safety for fetching websites (SSRF): allow only `http`/`https`, resolve DNS and block private/loopback/link-local IPs, limit response size (for example 1 MB), no cookies, short timeout. Do not execute JavaScript.
+Safety for fetching websites (SSRF): allow only `http`/`https`, resolve DNS and block private/loopback/link-local IPs every redirect hop, limit response size (for example 1 MB), no cookies, short timeout. Do not execute JavaScript. Log a short machine `reason` (status / dns / timeout) without HTML bodies.
 
 ## 5. Scoring rubric
 
@@ -162,7 +162,7 @@ Final score **0–100**, made of four weighted parts. The LLM proposes part scor
 
 ### 6.1 System prompt: screening (draft v1)
 
-Store in `src/modules/gatekeeper/prompts/screening.system.md`. Version: `dd-screen-2026-12-04-v1`.
+Store in `src/modules/gatekeeper/prompts/screening.system.md`. Version: `dd-screen-2026-12-08-v2`.
 
 ```text
 You are Gatekeeper, an AI front door that screens brand deal briefs sent to a creator.

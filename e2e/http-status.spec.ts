@@ -101,6 +101,22 @@ test.describe('HTTP status codes', () => {
     expect(location).toContain('next=%2Fdashboard%2Fbriefs%2F');
   });
 
+  test('signed-in /dashboard/briefs/unowned → hard HTTP 404', async ({ request }) => {
+    const cookie = await createAlexSampleSessionCookie();
+    if (!cookie) {
+      test.skip();
+      return;
+    }
+
+    const res = await request.get('/dashboard/briefs/00000000-0000-4000-8000-000000000099', {
+      maxRedirects: 0,
+      headers: { Cookie: `${cookie.name}=${cookie.value}` },
+    });
+    expect(res.status()).toBe(404);
+    const body = await res.text();
+    expect(body).toMatch(/Page not found/i);
+  });
+
   test('unauthenticated /admin → 200 with admin sign-in form HTML', async ({ request }) => {
     const res = await request.get('/admin', { maxRedirects: 0 });
     expect(res.status()).toBe(200);

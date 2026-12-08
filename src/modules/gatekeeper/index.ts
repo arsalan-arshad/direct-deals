@@ -54,6 +54,7 @@ export {
   adminReasonFromStoredError,
   formatProviderFailuresForAdmin,
   getLastLlmFailure,
+  getLastLlmSuccess,
   parseScreeningError,
   type LlmProviderFailure,
   type ScreeningErrorDetail,

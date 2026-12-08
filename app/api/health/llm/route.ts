@@ -41,6 +41,8 @@ export async function GET(request: Request) {
       lastFailureAt: status.lastFailureAt,
       lastFailureSummary: status.lastFailureSummary,
       lastFailureSource: status.lastFailureSource,
+      lastSuccessAt: status.lastSuccessAt,
+      lastSuccessSummary: status.lastSuccessSummary,
       message: 'No LLM API keys configured',
     });
   }
@@ -51,6 +53,8 @@ export async function GET(request: Request) {
     groqApiKey: env.GROQ_API_KEY,
     groqModel: env.GROQ_MODEL,
     timeoutMs: Math.min(env.LLM_TIMEOUT_MS, 5000),
+    // Health probes must not overwrite screening "last failure" in admin status.
+    recordFailures: false,
   });
 
   const probe = await client.completeJson({
@@ -77,6 +81,8 @@ export async function GET(request: Request) {
     lastFailureAt: refreshed.lastFailureAt,
     lastFailureSummary: refreshed.lastFailureSummary,
     lastFailureSource: refreshed.lastFailureSource,
+    lastSuccessAt: refreshed.lastSuccessAt,
+    lastSuccessSummary: refreshed.lastSuccessSummary,
     error: probe.ok ? null : probe.error,
     providerFailures: probe.ok ? null : (probe.providerFailures ?? null),
   });

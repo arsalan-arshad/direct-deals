@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 export function AdminBriefActions({ briefId }: { briefId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [action, setAction] = useState<'rescreen' | 'delete' | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   return (
@@ -17,18 +18,27 @@ export function AdminBriefActions({ briefId }: { briefId: string }) {
         size="sm"
         variant="outline"
         disabled={pending}
+        data-testid="admin-rescreen-button"
         onClick={() => {
           setMessage(null);
+          setAction('rescreen');
           startTransition(async () => {
-            const res = await fetch(`/api/dashboard/briefs/${briefId}/rescreen`, {
+            const res = await fetch(`/api/admin/briefs/${briefId}/rescreen`, {
               method: 'POST',
             });
-            setMessage(res.ok ? 'Rescreen queued.' : 'Rescreen failed (may be rate limited).');
+            setMessage(
+              res.ok
+                ? 'Rescreen complete.'
+                : res.status === 429
+                  ? 'Too many re-screens. Try again later.'
+                  : 'Rescreen failed.',
+            );
+            setAction(null);
             router.refresh();
           });
         }}
       >
-        Rescreen
+        {pending && action === 'rescreen' ? 'Re-screening…' : 'Rescreen'}
       </Button>
       <Button
         type="button"
@@ -37,6 +47,7 @@ export function AdminBriefActions({ briefId }: { briefId: string }) {
         disabled={pending}
         onClick={() => {
           if (!window.confirm('Delete this brief and related data?')) return;
+          setAction('delete');
           startTransition(async () => {
             const res = await fetch(`/api/admin/briefs/${briefId}`, { method: 'DELETE' });
             if (res.ok) {
@@ -44,13 +55,18 @@ export function AdminBriefActions({ briefId }: { briefId: string }) {
               router.refresh();
             } else {
               setMessage('Delete failed.');
+              setAction(null);
             }
           });
         }}
       >
-        Delete
+        {pending && action === 'delete' ? 'Deleting…' : 'Delete'}
       </Button>
-      {message ? <p className="w-full text-sm text-[var(--dd-color-ink-soft)]">{message}</p> : null}
+      {message ? (
+        <p className="w-full text-sm text-[var(--dd-color-ink-soft)]" role="status">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

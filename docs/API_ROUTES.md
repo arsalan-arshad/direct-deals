@@ -91,7 +91,7 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 | GET | `/api/dashboard/briefs/[id]` | Creator, agency member | Brief detail incl. latest screening run, clarifications, internal note. Contact details only if `status = accepted`. |
 | POST | `/api/dashboard/briefs/[id]/decision` | Approver (see approval_mode) | `{ "decision": "accepted" \| "declined", "declineReasonCategory"?: "…" }` |
 | PATCH | `/api/dashboard/briefs/[id]/note` | Creator, agency member | `{ "internalNote": "…" }` |
-| POST | `/api/dashboard/briefs/[id]/rescreen` | Creator, agency member | Manual re-screen if screening failed (`needs_review`). Rate-limited. |
+| POST | `/api/dashboard/briefs/[id]/rescreen` | Creator, agency member (owner-scoped) | Manual re-screen if screening failed (`needs_review`). Rate-limited. Platform admins use `/api/admin/briefs/[id]/rescreen` for others' briefs. |
 
 ### Decision endpoint behaviour
 
@@ -148,6 +148,7 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | POST | `/api/admin/pages/[creatorId]` | Admin session **or** `ADMIN_TOKEN` | Moderate page: `approve` / `reject`(+reason email) / `suspend` / `unpublish` / `set_visibility` / `verify_ownership`. Non-admins → 404. |
 | PATCH | `/api/admin/users/[userId]` | Admin session **or** `ADMIN_TOKEN` | `{ isPlatformAdmin?, disabled? }` |
 | DELETE | `/api/admin/briefs/[id]` | Admin session **or** `ADMIN_TOKEN` | Delete brief (+ cascade). |
+| POST | `/api/admin/briefs/[id]/rescreen` | Admin session **or** `ADMIN_TOKEN` | Re-screen any brief (`pending` / `needs_review` / `screened`). Audit-logged (`admin_rescreen`). Rate-limited. |
 | POST | `/api/admin/demos` | Admin session **or** `ADMIN_TOKEN` | Create `demo_private` page; returns raw `token` + `demoUrl` once. |
 | POST | `/api/admin/demos/[creatorId]/disable` | Admin session **or** `ADMIN_TOKEN` | Disable demo (draft + clear token). |
 | POST | `/api/admin/demo/[creatorId]/rotate-token` | `Authorization: Bearer $ADMIN_TOKEN` **or** Auth.js session with `users.is_platform_admin` | New demo token; old link stops working. Response includes raw `token` + `demoUrl` once. |

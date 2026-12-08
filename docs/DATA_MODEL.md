@@ -335,7 +335,7 @@ One row per Gatekeeper run (initial, and one re-screen after clarifications).
 | `id` | uuid PK | |
 | `brief_id` | uuid FK | |
 | `run_number` | int | 1 or 2. |
-| `prompt_version` | text | For example `dd-screen-2026-12-04-v1`. |
+| `prompt_version` | text | For example `dd-screen-2026-12-08-v2`. |
 | `provider` | text | `gemini`, `groq`, `none` (deterministic only). |
 | `model` | text | |
 | `deterministic_checks` | jsonb | Output of pre-checks. |

@@ -49,6 +49,12 @@ export {
   type RunScreeningResult,
 } from './screen';
 export {
+  AUTO_RESCREEN_DELAYS_MS,
+  AUTO_RESCREEN_MAX_ATTEMPTS,
+  runAutoRescreenAttempts,
+  shouldQueueAutoRescreen,
+} from './auto-rescreen';
+export {
   clarifyAnswersSchema,
   getClarifyPageByToken,
   submitClarifyAnswers,

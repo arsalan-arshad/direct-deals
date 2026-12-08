@@ -105,9 +105,10 @@ Tick items as they are done (`[x]`). Work top to bottom unless blocked. Each pha
 - [x] Atomic rate-limit counters; brief IP 5/hour; per-creator ~20/day; login IP limit + per-email magic-link 5-min cooldown; outbound email recipient/day cap
 - [x] Thanks/under-review email only after validation + rate limits
 - [x] No-go: word-boundary match; drop over-broad keywords; default skip free-text message
-- [x] Website SSRF: manual ≤3 redirects; re-resolve + block private IPs every hop; pin IP
+- [x] Website SSRF: manual ≤3 redirects; re-resolve + block private IPs every hop; HEAD→GET; browser-like UA (hostname fetch for TLS)
 - [x] LLM privacy: strip emails/phones; document exact payload; `LLM_PROVIDER_PAID` flag + TODO
 - [x] `POST /api/dashboard/briefs/[id]/rescreen` + Rescreen button for `needs_review`
+- [x] `POST /api/admin/briefs/[id]/rescreen` (platform admin, audit-logged) + Gemini retry / Groq json_object / auto-rescreen
 - [x] Demo `?t=` → httpOnly cookie + redirect to clean URL
 
 ## Phase 6e: Pages, SEO, 404s

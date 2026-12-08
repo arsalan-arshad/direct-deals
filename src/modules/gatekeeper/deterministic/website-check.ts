@@ -2,9 +2,9 @@
  * SSRF-safe brand website reachability + parked-page heuristics
  * (docs/GATEKEEPER_SCREENING.md §4).
  *
- * Does not auto-follow redirects. Manually follows ≤3 hops, re-resolves DNS
- * and blocks private/loopback/link-local/metadata IPs every hop, pins the
- * resolved IP for the fetch when possible.
+ * Pre-resolves DNS and blocks private/loopback/link-local/metadata IPs every
+ * hop, then fetches the original hostname (TLS/SNI works). Manual redirect
+ * following (≤3). HEAD first, then GET for body/parked signals.
  */
 import { lookup } from 'node:dns/promises';
 import { isIP } from 'node:net';
@@ -13,7 +13,9 @@ import type { CheckResult } from '../types';
 
 const MAX_BODY_BYTES = 1_048_576; // 1 MB
 const MAX_REDIRECTS = 3;
-const USER_AGENT = 'DirectDealsBot/1.0 (+https://deals.arsalandev.studio)';
+/** Browser-like UA — many CDNs block custom bot agents. */
+const USER_AGENT =
+  'Mozilla/5.0 (compatible; DirectDealsBot/1.1; +https://deals.arsalandev.studio) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const PARKED_SIGNALS = [
   'parked',
@@ -41,6 +43,8 @@ const BLOCKED_HOSTNAMES = new Set([
 export type WebsiteCheckResult = {
   reachable: CheckResult;
   parked: CheckResult;
+  /** Safe machine reason for logs (no HTML body). */
+  reason?: string;
 };
 
 function isPrivateIpv4(ip: string): boolean {
@@ -148,16 +152,46 @@ async function readLimitedBody(
   return merged.toString('utf8');
 }
 
-function rewriteUrlToPinnedIp(url: URL, ip: string): { href: string; hostHeader: string } {
-  const pinned = new URL(url.toString());
-  const hostHeader = url.host; // includes port when present
-  pinned.hostname = ip;
-  return { href: pinned.toString(), hostHeader };
+function logWebsiteCheck(event: string, meta: Record<string, unknown>): void {
+  console.info('[gatekeeper:website]', event, meta);
+}
+
+function failResult(reason: string): WebsiteCheckResult {
+  logWebsiteCheck('unreachable', { reason });
+  return { reachable: 'fail', parked: 'unknown', reason };
+}
+
+function warnResult(reason: string): WebsiteCheckResult {
+  logWebsiteCheck('warn', { reason });
+  return { reachable: 'warn', parked: 'unknown', reason };
+}
+
+async function fetchHop(
+  fetchImpl: typeof fetch,
+  url: URL,
+  method: 'HEAD' | 'GET',
+  remainingMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), remainingMs);
+  try {
+    return await fetchImpl(url.toString(), {
+      method,
+      redirect: 'manual',
+      signal: controller.signal,
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+      },
+    });
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
  * Fetch brand website with SSRF guards. Manual redirect following (≤3),
- * re-check + pin IP every hop. Never uses fetch auto-redirect.
+ * re-check DNS every hop. Uses hostname URL (not IP pin) so HTTPS/SNI works.
  */
 export async function checkWebsite(
   url: string,
@@ -170,11 +204,11 @@ export async function checkWebsite(
   try {
     current = new URL(url);
   } catch {
-    return { reachable: 'fail', parked: 'unknown' };
+    return failResult('invalid_url');
   }
 
   if (current.protocol !== 'http:' && current.protocol !== 'https:') {
-    return { reachable: 'fail', parked: 'unknown' };
+    return failResult('blocked_scheme');
   }
 
   const fetchImpl = options.fetchImpl ?? fetch;
@@ -183,76 +217,120 @@ export async function checkWebsite(
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
     const remaining = deadline - Date.now();
     if (remaining <= 0) {
-      return { reachable: 'warn', parked: 'unknown' };
+      return warnResult('timeout');
     }
 
-    let pinnedIp: string;
     try {
-      pinnedIp = await resolvePublicIp(current.hostname);
-    } catch {
-      return { reachable: 'fail', parked: 'unknown' };
+      await resolvePublicIp(current.hostname);
+    } catch (err) {
+      const code = err instanceof Error ? err.message : 'dns_error';
+      return failResult(code);
     }
 
-    const { href, hostHeader } = rewriteUrlToPinnedIp(current, pinnedIp);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), remaining);
-
+    let response: Response;
+    let usedGet = false;
     try {
-      const response = await fetchImpl(href, {
-        method: 'GET',
-        redirect: 'manual',
-        signal: controller.signal,
-        headers: {
-          'User-Agent': USER_AGENT,
-          Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
-          Host: hostHeader,
-        },
-      });
-
-      if ([301, 302, 303, 307, 308].includes(response.status)) {
-        const location = response.headers.get('location');
-        if (!location || hop === MAX_REDIRECTS) {
-          return { reachable: 'fail', parked: 'unknown' };
-        }
-        let next: URL;
-        try {
-          next = new URL(location, current);
-        } catch {
-          return { reachable: 'fail', parked: 'unknown' };
-        }
-        if (next.protocol !== 'http:' && next.protocol !== 'https:') {
-          return { reachable: 'fail', parked: 'unknown' };
-        }
-        current = next;
-        continue;
+      // HEAD first (cheap reachability); fall back to GET when HEAD is refused
+      // or returns a hard 4xx that many CDNs reserve for HEAD-only.
+      response = await fetchHop(fetchImpl, current, 'HEAD', remaining);
+      const headNeedsGet =
+        response.status === 405 ||
+        response.status === 501 ||
+        response.status === 400 ||
+        response.status === 404 ||
+        response.status === 403;
+      if (headNeedsGet && ![301, 302, 303, 307, 308].includes(response.status)) {
+        const remainingAfterHead = deadline - Date.now();
+        if (remainingAfterHead <= 0) return warnResult('timeout');
+        response = await fetchHop(fetchImpl, current, 'GET', remainingAfterHead);
+        usedGet = true;
       }
-
-      if (response.status >= 500) {
-        return { reachable: 'fail', parked: 'unknown' };
-      }
-      if (response.status >= 400) {
-        if (response.status === 401 || response.status === 403 || response.status === 429) {
-          return { reachable: 'warn', parked: 'unknown' };
-        }
-        return { reachable: 'fail', parked: 'unknown' };
-      }
-
-      const body = await readLimitedBody(response, MAX_BODY_BYTES);
-      const title = extractTitle(body);
-      return {
-        reachable: 'pass',
-        parked: detectParked(body.slice(0, 50_000), title),
-      };
     } catch (err) {
       const name = err instanceof Error ? err.name : '';
       if (name === 'AbortError' || name === 'TimeoutError') {
-        return { reachable: 'warn', parked: 'unknown' };
+        return warnResult('timeout');
       }
-      return { reachable: 'fail', parked: 'unknown' };
-    } finally {
-      clearTimeout(timer);
+      const message = err instanceof Error ? err.message.slice(0, 80) : 'network_error';
+      return failResult(`network:${message}`);
     }
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get('location');
+      if (!location || hop === MAX_REDIRECTS) {
+        // Redirect without a usable next hop — treat as reachable if 3xx itself
+        // (CDN soft-landing) but we cannot verify the destination.
+        if (!location) {
+          return {
+            reachable: 'pass',
+            parked: 'unknown',
+            reason: `http_${response.status}_no_location`,
+          };
+        }
+        return failResult('redirect_limit');
+      }
+      let next: URL;
+      try {
+        next = new URL(location, current);
+      } catch {
+        return failResult('redirect_invalid');
+      }
+      if (next.protocol !== 'http:' && next.protocol !== 'https:') {
+        return failResult('redirect_blocked_scheme');
+      }
+      current = next;
+      continue;
+    }
+
+    if (response.status >= 500) {
+      return failResult(`http_${response.status}`);
+    }
+    if (response.status >= 400) {
+      if (
+        response.status === 401 ||
+        response.status === 403 ||
+        response.status === 429
+      ) {
+        return warnResult(`http_${response.status}`);
+      }
+      return failResult(`http_${response.status}`);
+    }
+
+    // 2xx — reachable. Prefer existing GET body; otherwise fetch GET for parked.
+    if (response.status >= 200 && response.status < 300) {
+      let body = '';
+      try {
+        if (usedGet) {
+          body = await readLimitedBody(response, MAX_BODY_BYTES);
+        } else {
+          const remainingForGet = deadline - Date.now();
+          if (remainingForGet > 0) {
+            const getRes = await fetchHop(fetchImpl, current, 'GET', remainingForGet);
+            if (getRes.status >= 200 && getRes.status < 300) {
+              body = await readLimitedBody(getRes, MAX_BODY_BYTES);
+            }
+          }
+        }
+      } catch {
+        // Reachability already confirmed via 2xx; parked stays unknown.
+      }
+      const title = extractTitle(body);
+      const parked = body
+        ? detectParked(body.slice(0, 50_000), title)
+        : ('unknown' as CheckResult);
+      logWebsiteCheck('reachable', {
+        reason: `http_${response.status}`,
+        parked,
+        host: current.hostname,
+      });
+      return {
+        reachable: 'pass',
+        parked,
+        reason: `http_${response.status}`,
+      };
+    }
+
+    return failResult(`http_${response.status}`);
   }
 
-  return { reachable: 'fail', parked: 'unknown' };
+  return failResult('redirect_limit');
 }
