@@ -50,6 +50,7 @@ export async function POST(request: Request, context: RouteContext) {
     action: parsed.data,
     mailer,
     appOrigin: env.NEXT_PUBLIC_APP_URL,
+    pepper: env.HASH_PEPPER,
   });
 
   if (!result.ok) {
