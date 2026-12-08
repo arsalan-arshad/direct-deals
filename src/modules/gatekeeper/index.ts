@@ -10,6 +10,7 @@ import { runDeterministicChecks } from './deterministic/run-checks';
 import { createLlmClient } from './llm';
 import {
   buildScreeningErrorFromFailures,
+  recordLlmFailure,
   serializeScreeningError,
   type LlmProviderFailure,
 } from './llm-errors';
@@ -18,6 +19,7 @@ import {
   screeningResultSchema,
   zodErrorSummary,
 } from './schema';
+import { screeningResultJsonSchema } from './schema-json';
 import { applyPostChecks, needsReviewFallback } from './scoring';
 import type {
   ScreenBriefDeps,
@@ -31,6 +33,11 @@ export type { DeterministicChecks, Recommendation, ScreeningResult } from './typ
 export { createLlmClient, DEFAULT_GEMINI_MODEL, DEFAULT_GROQ_MODEL } from './llm';
 export { createMemoryScreeningCache, hashScreeningCacheKey } from './cache';
 export { screeningResultSchema, BANDS } from './schema';
+export {
+  SCREENING_RESULT_EXAMPLE,
+  screeningResultJsonSchema,
+  screeningResultSchemaPromptBlock,
+} from './schema-json';
 export { applyPostChecks, needsReviewFallback } from './scoring';
 export { runDeterministicChecks } from './deterministic/run-checks';
 export { matchNoGoCategories } from './deterministic/no-go-match';
@@ -51,7 +58,8 @@ export {
   type LlmProviderFailure,
   type ScreeningErrorDetail,
 } from './llm-errors';
-export { getLlmConfigStatus } from './llm-status';
+export { getLlmConfigStatus, mergeLlmConfigStatus } from './llm-status';
+export type { LlmConfigStatus } from './llm-status';
 
 export type ScreenBriefOptions = ScreenBriefDeps & {
   /** Numeric budget bounds for deterministic budget_fit (not sent to LLM as numbers beyond floor). */
@@ -188,13 +196,18 @@ export async function screenBrief(
   }
 
   const system = loadScreeningSystemPrompt();
+  const responseSchema = screeningResultJsonSchema();
   let provider: ScreeningOutcome['provider'] = 'none';
   let model: string | null = null;
   let schemaValid = false;
   let adjusted = false;
 
-  // First LLM attempt
-  let llmResponse = await deps.llm.completeJson({ system, user: userMessage });
+  // First LLM attempt (structured output when the provider supports it)
+  let llmResponse = await deps.llm.completeJson({
+    system,
+    user: userMessage,
+    responseSchema,
+  });
   provider = llmResponse.provider;
   model = llmResponse.ok ? llmResponse.model : llmResponse.model;
 
@@ -224,12 +237,14 @@ export async function screenBrief(
   let parsed = tryParseScreeningResult(llmResponse.text, logger, cacheKey);
 
   if (!parsed.success) {
+    // One repair retry: validation errors → corrected JSON only.
     const zodSummary = parsed.validationSummary;
     const correction = correctionMessage(zodSummary);
     llmResponse = await deps.llm.completeJson({
       system,
       user: userMessage,
       correction,
+      responseSchema,
     });
     provider = llmResponse.provider;
     model = llmResponse.ok ? llmResponse.model : llmResponse.model;
@@ -256,17 +271,17 @@ export async function screenBrief(
       validationError: validationSummary,
       rawResponseLength: llmResponse.ok ? llmResponse.text.length : 0,
     });
+    const schemaFailure: LlmProviderFailure = {
+      provider: provider === 'none' ? 'none' : provider,
+      model,
+      code: 'schema_invalid',
+      message: validationSummary,
+      kind: 'schema',
+      at: new Date().toISOString(),
+    };
+    recordLlmFailure([schemaFailure]);
     const detail = buildScreeningErrorFromFailures(
-      [
-        {
-          provider: provider === 'none' ? 'none' : provider,
-          model,
-          code: 'schema_invalid',
-          message: validationSummary,
-          kind: 'schema',
-          at: new Date().toISOString(),
-        },
-      ],
+      [schemaFailure],
       'schema_invalid',
     );
     const fallback = needsReviewFallback(deterministic, detail.message);

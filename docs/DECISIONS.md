@@ -322,3 +322,10 @@ Template:
 - **Context:** ADR-025 deferred photo object storage; paste URL alone is weak for pilots.
 - **Decision:** Optional Cloudflare R2 via S3-compatible signed PUT. Authenticated `POST /api/creators/[id]/photo-upload` returns `{ uploadUrl, publicUrl }` for jpeg/png/webp ≤ ~2MB. Browser may resize/compress with canvas before PUT. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`. When unset → `503 not_configured` and paste-URL field remains. Store the public R2 URL on `creators.photo_url`.
 - **Consequences:** Arsalan must create an R2 bucket + API token and set the five Railway vars (plus a public base URL / custom domain) before upload works in production. No secrets committed.
+
+## ADR-043: Gatekeeper structured output + dashboard inbox scope
+- **Date:** 8 Dec 2026
+- **Status:** accepted
+- **Context:** Live providers returned JSON that still failed `screeningResultSchema` (missing `parts` / `checks` objects). Admin LLM status showed "No LLM failures" because `schema_invalid` never hit `recordLlmFailure` and the in-process counter reset on deploy. Re-approving a suspended page left `briefsEnabled=false` (live 403). Platform admin `/dashboard` listed every brief. Literal `//evil.example` still 308-collapsed before proxy.
+- **Decision:** Append Zod-derived JSON Schema + compact example to the screening system prompt (`schema-json.ts`). Gemini uses `responseJsonSchema`; Groq uses `json_schema` when the model supports it else `json_object`. One repair retry with validation errors. Record every failure kind including `schema_invalid`. Admin LLM box + `/api/health/llm` merge memory with latest failed `screening_runs`. Approve restores `briefsEnabled=true`. `/dashboard` inbox scopes like "Your pages" (admins use `/admin/briefs`). `/api/health/llm` accepts Bearer `ADMIN_TOKEN` **or** platform-admin session. pnpm patch on Next 16.5.0 so `skipProxyUrlNormalize` also skips the resolve-routes `//` → 308.
+- **Consequences:** Fresh briefs should get real scores when keys are valid. Prompt version bumped to `dd-screen-2026-12-08-v2`. Revisit the Next patch when upgrading Next.

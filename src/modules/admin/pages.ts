@@ -99,8 +99,30 @@ export async function listAdminPages(
 }
 
 export type ModeratePageResult =
-  | { ok: true; visibility: string }
+  | { ok: true; visibility: string; briefsEnabled: boolean }
   | { ok: false; code: 'not_found' | 'validation_error'; message: string };
+
+/**
+ * Next briefsEnabled after a moderation action.
+ * Suspend turns briefs off; approve restores them so live pages accept briefs again.
+ */
+export function nextBriefsEnabledAfterAction(
+  action: AdminPageAction,
+  currentBriefsEnabled: boolean,
+): boolean {
+  switch (action.action) {
+    case 'approve':
+      return true;
+    case 'suspend':
+      return false;
+    case 'set_visibility':
+      if (action.visibility === 'demo_private') return false;
+      if (action.briefsEnabled !== undefined) return action.briefsEnabled;
+      return currentBriefsEnabled;
+    default:
+      return currentBriefsEnabled;
+  }
+}
 
 export async function moderateCreatorPage(input: {
   db: AdminDb;
@@ -132,7 +154,7 @@ export async function moderateCreatorPage(input: {
 
   const now = new Date();
   let nextVisibility = page.visibility;
-  let nextBriefs = page.briefsEnabled;
+  const nextBriefs = nextBriefsEnabledAfterAction(action, page.briefsEnabled);
   const patch: Record<string, unknown> = { updatedAt: now };
 
   switch (action.action) {
@@ -140,6 +162,7 @@ export async function moderateCreatorPage(input: {
       nextVisibility = 'live';
       patch.visibility = 'live';
       patch.reviewRejectionReason = null;
+      patch.briefsEnabled = nextBriefs;
       if (action.markOwnershipVerified) {
         patch.ownershipVerifiedAt = now;
         patch.ownershipVerifiedBy = actorUserId;
@@ -152,9 +175,8 @@ export async function moderateCreatorPage(input: {
       break;
     case 'suspend':
       nextVisibility = 'draft';
-      nextBriefs = false;
       patch.visibility = 'draft';
-      patch.briefsEnabled = false;
+      patch.briefsEnabled = nextBriefs;
       break;
     case 'unpublish':
       nextVisibility = 'unlisted';
@@ -163,12 +185,10 @@ export async function moderateCreatorPage(input: {
     case 'set_visibility':
       nextVisibility = action.visibility;
       patch.visibility = action.visibility;
-      if (action.briefsEnabled !== undefined) {
-        nextBriefs = action.briefsEnabled;
-        patch.briefsEnabled = action.briefsEnabled;
+      if (nextBriefs !== page.briefsEnabled || action.briefsEnabled !== undefined) {
+        patch.briefsEnabled = nextBriefs;
       }
       if (action.visibility === 'demo_private') {
-        nextBriefs = false;
         patch.briefsEnabled = false;
       }
       break;
@@ -277,5 +297,9 @@ export async function moderateCreatorPage(input: {
     }
   }
 
-  return { ok: true, visibility: String(patch.visibility ?? page.visibility) };
+  return {
+    ok: true,
+    visibility: String(patch.visibility ?? page.visibility),
+    briefsEnabled: nextBriefs,
+  };
 }

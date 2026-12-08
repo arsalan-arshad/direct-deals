@@ -16,7 +16,7 @@ Patterns worth porting from Gatekeeper (see its repo `apps/api/src/judge.ts`, `l
 | Separate **public** and **private** reasons | `summary` (shown to creator/agency) and `internal_notes` (never shown to brands). |
 | Never invent facts or use placeholders in output | Same. |
 | `PROMPT_VERSION` stored/keyed with results | `screening_runs.prompt_version`. |
-| Gemini first → Groq failover, JSON mode, timeouts | Same provider wrapper. |
+| Gemini first → Groq failover, JSON mode, timeouts | Same provider wrapper; Gemini `responseJsonSchema` + Groq `json_schema` when supported (else `json_object`), with Zod schema text in the system prompt. |
 | Idempotent outbound email ledger | `outbound_emails`. |
 | Deterministic sender verification | Brand legitimacy checks (website, email domain). |
 

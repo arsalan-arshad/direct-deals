@@ -1,5 +1,6 @@
 /**
  * LLM config status for admin overview / health (no keys exposed).
+ * Process-local last failure; callers may merge a DB-backed failure after deploy.
  */
 import { getLastLlmFailure } from './llm-errors';
 
@@ -15,6 +16,8 @@ export type LlmConfigStatus = {
   anyKeyPresent: boolean;
   lastFailureAt: string | null;
   lastFailureSummary: string | null;
+  /** Where lastFailure* came from (process memory or screening history). */
+  lastFailureSource: 'memory' | 'database' | null;
 };
 
 export function getLlmConfigStatus(input: {
@@ -35,5 +38,24 @@ export function getLlmConfigStatus(input: {
     anyKeyPresent: gemini === 'present' || groq === 'present',
     lastFailureAt: last?.at ?? null,
     lastFailureSummary: last?.summary ?? null,
+    lastFailureSource: last ? 'memory' : null,
+  };
+}
+
+/**
+ * Prefer in-process failure; otherwise use a DB/history failure so status
+ * survives deploys (in-memory counter resets).
+ */
+export function mergeLlmConfigStatus(
+  base: LlmConfigStatus,
+  dbFailure: { at: string; summary: string } | null | undefined,
+): LlmConfigStatus {
+  if (base.lastFailureAt) return base;
+  if (!dbFailure) return base;
+  return {
+    ...base,
+    lastFailureAt: dbFailure.at,
+    lastFailureSummary: dbFailure.summary,
+    lastFailureSource: 'database',
   };
 }

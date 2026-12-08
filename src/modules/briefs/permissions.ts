@@ -17,17 +17,15 @@ export type DecideCapability = {
 };
 
 /**
- * Creator IDs the user may list briefs for.
- * Platform admin: empty array means "no roster filter" (caller loads all).
+ * Creator IDs the user may list briefs for on `/dashboard`.
+ * Always scoped to pages the user owns or is an agency member of
+ * (same roster as "Your pages"). Platform admins use `/admin/briefs`.
  */
 export function visibleCreatorIdsForUser(roles: ResolvedRoles): {
   creatorIds: string[];
-  /** When true, caller should not filter by creator id (admin sees all). */
+  /** Always false for the creator dashboard inbox. */
   seeAll: boolean;
 } {
-  if (roles.isPlatformAdmin) {
-    return { creatorIds: [], seeAll: true };
-  }
   const creatorIds = [
     ...new Set([...roles.ownedCreatorIds, ...roles.agencyCreatorIds]),
   ];
@@ -38,7 +36,7 @@ export function canViewCreatorBriefs(
   roles: ResolvedRoles,
   creatorId: string,
 ): boolean {
-  if (roles.isPlatformAdmin) return true;
+  // Dashboard inbox/detail: owned or agency roster only (admins → /admin/briefs).
   return (
     roles.ownedCreatorIds.includes(creatorId) ||
     roles.agencyCreatorIds.includes(creatorId)

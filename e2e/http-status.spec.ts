@@ -63,17 +63,10 @@ test.describe('HTTP status codes', () => {
       expect(countRobotsMeta(body), url).toBe(1);
     }
 
-    // Next.js resolve-routes 308-normalizes literal `//` before proxy runs; follow to the
-    // collapsed path and assert our terminal styled 404 (one robots meta).
+    // With skipProxyUrlNormalize + Next patch, literal `//evil.example` reaches proxy
+    // and returns a terminal styled 404 (no same-origin 308 collapse).
     const doubleSlash = `${origin}//evil.example`;
-    const probe = await request.get(doubleSlash, { maxRedirects: 0 });
-    expect([308, 404]).toContain(probe.status());
-    const finalRes =
-      probe.status() === 404
-        ? probe
-        : await request.get(new URL(probe.headers()['location'] ?? '/evil.example', origin).href, {
-            maxRedirects: 0,
-          });
+    const finalRes = await request.get(doubleSlash, { maxRedirects: 0 });
     expect(finalRes.status()).toBe(404);
     expect(finalRes.headers()['content-type'] ?? '').toMatch(/text\/html/i);
     const body = await finalRes.text();
