@@ -88,4 +88,10 @@ describe('proxy-responses', () => {
       false,
     );
   });
+
+  it('treats raw //evil path hop as suspicious even if pathname collapses', () => {
+    // Some URL parsers normalise pathname to /evil.example; still 404 directly.
+    const req = new NextRequest('http://localhost:3000//evil.example/phish');
+    expect(isSuspiciousRequestPath(req)).toBe(true);
+  });
 });

@@ -10,20 +10,31 @@ import { safeNext } from '@/src/server/post-login-path';
 /**
  * True when the request path is encoded/protocol-relative nonsense that must
  * never soft-200 (e.g. `/%2F%2Fevil`, `/%5C%5Cevil`, `//evil`).
+ *
+ * Note: URL parsers often collapse `http://host//evil` pathname to `/evil`,
+ * so we also inspect the raw href after the origin for a leading `//` path hop
+ * and return a terminal 404 (no same-origin 308).
  */
 export function isSuspiciousRequestPath(request: NextRequest): boolean {
   const pathname = request.nextUrl.pathname;
   let rawPath = pathname;
+  let rawHref = request.url;
   try {
-    rawPath = new URL(request.url).pathname;
+    const u = new URL(request.url);
+    rawPath = u.pathname;
+    rawHref = request.url;
+    // Path hop: origin followed by `//…` (protocol-relative open redirect).
+    const afterOrigin = rawHref.slice(u.origin.length);
+    if (afterOrigin.startsWith('//') || /^\/{2,}/.test(afterOrigin)) return true;
   } catch {
     // keep pathname
   }
 
   if (pathname.startsWith('//') || pathname.includes('\\')) return true;
   if (rawPath.startsWith('//') || rawPath.includes('\\')) return true;
-  // Encoded slash or backslash anywhere in the raw path
+  // Encoded slash or backslash anywhere in the raw path / href
   if (/%2f/i.test(rawPath) || /%5c/i.test(rawPath)) return true;
+  if (/%2f/i.test(rawHref) || /%5c/i.test(rawHref)) return true;
 
   for (const candidate of [pathname, rawPath]) {
     let decoded = candidate;
