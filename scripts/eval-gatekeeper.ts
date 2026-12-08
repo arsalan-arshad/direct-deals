@@ -144,6 +144,30 @@ async function main() {
       websiteCheckTimeoutMs: 2000,
     });
 
+    // Live outputs must validate against screeningResultSchema when the model returns JSON.
+    if (outcome.result) {
+      const schemaCheck = screeningResultSchema.safeParse(outcome.result);
+      if (!schemaCheck.success) {
+        rows.push({
+          id: c.id,
+          expected: c.expectedRecommendation,
+          got: 'schema_invalid',
+          match: false,
+          mode: 'live',
+        });
+        continue;
+      }
+    } else if (outcome.finalRecommendation !== 'needs_review') {
+      rows.push({
+        id: c.id,
+        expected: c.expectedRecommendation,
+        got: 'schema_invalid',
+        match: false,
+        mode: 'live',
+      });
+      continue;
+    }
+
     // Force fixture deterministic post-check alignment for no-go cases when live
     // website checks diverge — recommendation still comes from LLM+post-checks.
     const got =

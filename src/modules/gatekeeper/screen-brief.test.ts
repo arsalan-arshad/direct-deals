@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EVAL_CASES } from './__fixtures__/eval-cases';
 import { screenBrief } from './index';
+import {
+  clearLastLlmFailureForTests,
+  getLastLlmFailure,
+} from './llm-errors';
 import type { LlmClient, ScreeningInput } from './types';
+
+afterEach(() => {
+  clearLastLlmFailureForTests();
+});
 
 function mockLlm(json: unknown): LlmClient {
   return {
@@ -117,8 +125,52 @@ describe('screenBrief', () => {
         new Response('<html><title>ok</title></html>', { status: 200 }),
     });
     expect(completeJson).toHaveBeenCalledTimes(2);
+    expect(completeJson.mock.calls[0]?.[0]?.responseSchema).toBeTruthy();
     expect(outcome.finalRecommendation).toBe('needs_review');
     expect(outcome.schemaValid).toBe(false);
+    expect(outcome.errorDetail?.code).toBe('schema_invalid');
+    expect(getLastLlmFailure()?.summary).toBeTruthy();
+  });
+
+  it('repairs missing checks/parts on one retry with a realistic response', async () => {
+    const { SCREENING_RESULT_EXAMPLE } = await import('./schema-json');
+    const incomplete = {
+      score: 82,
+      recommendation: 'strong',
+      summary: 'Serious, fits, budget OK',
+      // Missing parts + checks — the live failure mode.
+      clarifying_questions: [],
+      flags: [],
+      internal_notes: 'incomplete',
+    };
+    const completeJson = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        provider: 'gemini',
+        model: 'gemini-test',
+        text: JSON.stringify(incomplete),
+        latencyMs: 5,
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        provider: 'gemini',
+        model: 'gemini-test',
+        text: JSON.stringify(SCREENING_RESULT_EXAMPLE),
+        latencyMs: 8,
+      });
+
+    const outcome = await screenBrief(baseInput, {
+      llm: { completeJson },
+      fetchWebsite: async () =>
+        new Response('<html><title>ok</title></html>', { status: 200 }),
+    });
+    expect(completeJson).toHaveBeenCalledTimes(2);
+    const repair = completeJson.mock.calls[1]?.[0];
+    expect(repair?.correction).toMatch(/parts|checks|invalid/i);
+    expect(outcome.schemaValid).toBe(true);
+    expect(outcome.finalScore).toBe(SCREENING_RESULT_EXAMPLE.score);
+    expect(outcome.finalRecommendation).toBe('strong');
   });
 
   it('caps clarifying questions and respects allowClarifyingQuestions=false', async () => {

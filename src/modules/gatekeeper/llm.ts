@@ -87,11 +87,52 @@ function logFailure(
   recordLlmFailure([failure]);
 }
 
+/** Models known to accept Groq `response_format: json_schema`. */
+export function groqSupportsJsonSchema(model: string): boolean {
+  const m = model.trim().toLowerCase();
+  return (
+    m.startsWith('openai/gpt-oss') ||
+    m.startsWith('qwen/qwen3') ||
+    m.includes('muse-spark')
+  );
+}
+
+function geminiGenerationConfig(responseSchema?: Record<string, unknown>) {
+  const base: Record<string, unknown> = {
+    responseMimeType: 'application/json',
+    temperature: 0.2,
+    maxOutputTokens: 1024,
+  };
+  if (responseSchema) {
+    // Prefer JSON Schema field so Zod's toJSONSchema output works as-is.
+    base.responseJsonSchema = responseSchema;
+  }
+  return base;
+}
+
+function groqResponseFormat(
+  model: string,
+  responseSchema?: Record<string, unknown>,
+): Record<string, unknown> {
+  if (responseSchema && groqSupportsJsonSchema(model)) {
+    return {
+      type: 'json_schema',
+      json_schema: {
+        name: 'screening_result',
+        strict: true,
+        schema: responseSchema,
+      },
+    };
+  }
+  return { type: 'json_object' };
+}
+
 async function callGemini(
   config: LlmConfig,
   system: string,
   user: string,
   correction?: string,
+  responseSchema?: Record<string, unknown>,
 ): Promise<LlmJsonResponse> {
   const model = config.geminiModel.trim() || DEFAULT_GEMINI_MODEL;
   const started = Date.now();
@@ -114,11 +155,7 @@ async function callGemini(
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: 'user', parts }],
-          generationConfig: {
-            responseMimeType: 'application/json',
-            temperature: 0.2,
-            maxOutputTokens: 1024,
-          },
+          generationConfig: geminiGenerationConfig(responseSchema),
         }),
       },
       config.timeoutMs,
@@ -202,25 +239,15 @@ async function callGemini(
   }
 }
 
-async function callGroq(
+async function callGroqOnce(
   config: LlmConfig,
-  system: string,
-  user: string,
-  correction?: string,
+  model: string,
+  messages: Array<{ role: string; content: string }>,
+  responseFormat: Record<string, unknown>,
+  started: number,
+  at: string,
 ): Promise<LlmJsonResponse> {
-  const model = config.groqModel.trim() || DEFAULT_GROQ_MODEL;
-  const started = Date.now();
   const fetchImpl = config.fetchImpl ?? fetch;
-  const at = new Date().toISOString();
-
-  const messages: Array<{ role: string; content: string }> = [
-    { role: 'system', content: system },
-    { role: 'user', content: user },
-  ];
-  if (correction) {
-    messages.push({ role: 'user', content: correction });
-  }
-
   try {
     const response = await fetchWithTimeout(
       'https://api.groq.com/openai/v1/chat/completions',
@@ -235,7 +262,7 @@ async function callGroq(
           messages,
           temperature: 0.2,
           max_tokens: 1024,
-          response_format: { type: 'json_object' },
+          response_format: responseFormat,
         }),
       },
       config.timeoutMs,
@@ -252,7 +279,6 @@ async function callGroq(
         at,
         ...classified,
       };
-      logFailure(config, failure);
       return {
         ok: false,
         provider: 'groq',
@@ -276,7 +302,6 @@ async function callGroq(
         kind: 'empty',
         at,
       };
-      logFailure(config, failure);
       return {
         ok: false,
         provider: 'groq',
@@ -304,7 +329,6 @@ async function callGroq(
       kind: isTimeout ? 'timeout' : 'network',
       at,
     };
-    logFailure(config, failure);
     return {
       ok: false,
       provider: 'groq',
@@ -314,6 +338,50 @@ async function callGroq(
       providerFailures: [failure],
     };
   }
+}
+
+async function callGroq(
+  config: LlmConfig,
+  system: string,
+  user: string,
+  correction?: string,
+  responseSchema?: Record<string, unknown>,
+): Promise<LlmJsonResponse> {
+  const model = config.groqModel.trim() || DEFAULT_GROQ_MODEL;
+  const started = Date.now();
+  const at = new Date().toISOString();
+
+  const messages: Array<{ role: string; content: string }> = [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ];
+  if (correction) {
+    messages.push({ role: 'user', content: correction });
+  }
+
+  const preferred = groqResponseFormat(model, responseSchema);
+  let result = await callGroqOnce(config, model, messages, preferred, started, at);
+
+  // If json_schema is rejected, fall back to json_object (shape still in prompt).
+  if (
+    !result.ok &&
+    preferred.type === 'json_schema' &&
+    result.providerFailures?.[0]?.httpStatus === 400
+  ) {
+    result = await callGroqOnce(
+      config,
+      model,
+      messages,
+      { type: 'json_object' },
+      started,
+      at,
+    );
+  }
+
+  if (!result.ok && result.providerFailures?.[0]) {
+    logFailure(config, result.providerFailures[0]);
+  }
+  return result;
 }
 
 /**
@@ -326,7 +394,7 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   const hasGroq = config.groqApiKey.trim().length > 0;
 
   return {
-    async completeJson({ system, user, correction }) {
+    async completeJson({ system, user, correction, responseSchema }) {
       if (!hasGemini && !hasGroq) {
         const at = new Date().toISOString();
         const failure: LlmProviderFailure = {
@@ -351,11 +419,23 @@ export function createLlmClient(config: LlmConfig): LlmClient {
       const failures: LlmProviderFailure[] = [];
 
       if (hasGemini) {
-        const gemini = await callGemini(config, system, user, correction);
+        const gemini = await callGemini(
+          config,
+          system,
+          user,
+          correction,
+          responseSchema,
+        );
         if (gemini.ok) return gemini;
         if (gemini.providerFailures) failures.push(...gemini.providerFailures);
         if (hasGroq) {
-          const groq = await callGroq(config, system, user, correction);
+          const groq = await callGroq(
+            config,
+            system,
+            user,
+            correction,
+            responseSchema,
+          );
           if (groq.ok) return groq;
           if (groq.providerFailures) failures.push(...groq.providerFailures);
           // Re-record combined (individual already logged).
@@ -372,7 +452,7 @@ export function createLlmClient(config: LlmConfig): LlmClient {
         return { ...gemini, providerFailures: failures };
       }
 
-      return callGroq(config, system, user, correction);
+      return callGroq(config, system, user, correction, responseSchema);
     },
   };
 }

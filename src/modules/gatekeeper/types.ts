@@ -126,6 +126,11 @@ export type LlmClient = {
     system: string;
     user: string;
     correction?: string;
+    /**
+     * When set, ask the provider for structured JSON matching this schema
+     * (Gemini responseJsonSchema; Groq json_schema when supported).
+     */
+    responseSchema?: Record<string, unknown>;
   }) => Promise<LlmJsonResponse>;
 };
 

@@ -36,6 +36,40 @@ describe('createLlmClient', () => {
     expect(getLastLlmFailure()?.summary).toMatch(/key absent/i);
   });
 
+  it('sends Gemini responseJsonSchema and Groq json_schema when provided', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+        }),
+        { status: 200 },
+      ),
+    );
+    const client = createLlmClient({
+      geminiApiKey: 'gem-key',
+      geminiModel: DEFAULT_GEMINI_MODEL,
+      groqApiKey: '',
+      groqModel: DEFAULT_GROQ_MODEL,
+      timeoutMs: 2000,
+      fetchImpl: fetchImpl as unknown as typeof fetch,
+    });
+    const schema = {
+      type: 'object',
+      properties: { ok: { type: 'boolean' } },
+      required: ['ok'],
+    };
+    await client.completeJson({
+      system: 's',
+      user: 'u',
+      responseSchema: schema,
+    });
+    const body = JSON.parse(String(fetchImpl.mock.calls[0]?.[1]?.body ?? '{}')) as {
+      generationConfig?: { responseJsonSchema?: unknown; responseMimeType?: string };
+    };
+    expect(body.generationConfig?.responseMimeType).toBe('application/json');
+    expect(body.generationConfig?.responseJsonSchema).toEqual(schema);
+  });
+
   it('aggregates Gemini then Groq failures', async () => {
     const fetchImpl = vi
       .fn()
