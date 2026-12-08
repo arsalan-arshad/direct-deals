@@ -88,6 +88,7 @@ export function PageEditor({
   const [displayName, setDisplayName] = useState(initial.displayName);
   const [bio, setBio] = useState(initial.bio ?? '');
   const [photoUrl, setPhotoUrl] = useState(initial.photoUrl ?? '');
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [locationLabel, setLocationLabel] = useState(
     initial.locationLabel ?? '',
   );
@@ -421,17 +422,87 @@ export function PageEditor({
               />
             </Field>
             <Field
-              label="Photo URL"
+              label="Photo"
               htmlFor="photoUrl"
-              hint="Paste an image URL (upload storage TBD)."
+              hint="Upload JPEG/PNG/WebP (max 2 MB) or paste a URL / path."
             >
               <input
+                id="photoFile"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="block w-full text-sm text-[var(--dd-color-ink-soft)] file:mr-3 file:rounded-[var(--dd-radius-sm)] file:border-0 file:bg-[var(--dd-color-ink)] file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-[var(--dd-color-surface)]"
+                disabled={pending || photoUploading}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = '';
+                  if (!file) return;
+                  void (async () => {
+                    setError(null);
+                    setMessage(null);
+                    setPhotoUploading(true);
+                    try {
+                      const prepared = await preparePhotoFile(file);
+                      const signed = await fetch(
+                        `/api/creators/${initial.id}/photo-upload`,
+                        {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            contentType: prepared.contentType,
+                            contentLength: prepared.blob.size,
+                          }),
+                        },
+                      );
+                      const signedJson = (await signed.json()) as {
+                        ok?: boolean;
+                        uploadUrl?: string;
+                        publicUrl?: string;
+                        headers?: { 'Content-Type'?: string };
+                        error?: { message?: string };
+                      };
+                      if (!signed.ok || !signedJson.uploadUrl || !signedJson.publicUrl) {
+                        setError(
+                          signedJson.error?.message ??
+                            'Photo upload is not available. Paste a URL instead.',
+                        );
+                        return;
+                      }
+                      const put = await fetch(signedJson.uploadUrl, {
+                        method: 'PUT',
+                        headers: {
+                          'Content-Type':
+                            signedJson.headers?.['Content-Type'] ??
+                            prepared.contentType,
+                        },
+                        body: prepared.blob,
+                      });
+                      if (!put.ok) {
+                        setError('Upload to storage failed. Try again or paste a URL.');
+                        return;
+                      }
+                      setPhotoUrl(signedJson.publicUrl);
+                      setMessage('Photo uploaded. Save profile to publish it.');
+                    } catch {
+                      setError('Photo upload failed. Paste a URL instead.');
+                    } finally {
+                      setPhotoUploading(false);
+                    }
+                  })();
+                }}
+              />
+              <input
                 id="photoUrl"
-                className={inputClass}
+                className={`${inputClass} mt-2`}
                 value={photoUrl}
                 onChange={(e) => setPhotoUrl(e.target.value)}
                 placeholder="https://… or /path"
+                disabled={photoUploading}
               />
+              {photoUploading ? (
+                <p className="mt-1 text-xs text-[var(--dd-color-muted)]">
+                  Uploading…
+                </p>
+              ) : null}
             </Field>
             <Field label="Location" htmlFor="location">
               <input
@@ -996,4 +1067,61 @@ function EditorActions({
       </Button>
     </div>
   );
+}
+
+const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+const MAX_PHOTO_EDGE = 1280;
+
+/**
+ * Browser-side resize/compress when easy (canvas). Falls back to original blob
+ * when the type is already small enough or canvas is unavailable.
+ */
+async function preparePhotoFile(
+  file: File,
+): Promise<{ blob: Blob; contentType: 'image/jpeg' | 'image/png' | 'image/webp' }> {
+  const allowed = new Set(['image/jpeg', 'image/png', 'image/webp']);
+  if (!allowed.has(file.type)) {
+    throw new Error('invalid_type');
+  }
+  const contentType = file.type as 'image/jpeg' | 'image/png' | 'image/webp';
+
+  if (file.size <= MAX_PHOTO_BYTES && typeof createImageBitmap !== 'function') {
+    return { blob: file, contentType };
+  }
+
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_PHOTO_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close();
+      if (file.size > MAX_PHOTO_BYTES) throw new Error('too_large');
+      return { blob: file, contentType };
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const mime = contentType === 'image/png' ? 'image/png' : 'image/jpeg';
+    const quality = mime === 'image/jpeg' ? 0.85 : undefined;
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), mime, quality),
+    );
+    if (!blob) {
+      if (file.size > MAX_PHOTO_BYTES) throw new Error('too_large');
+      return { blob: file, contentType };
+    }
+    if (blob.size > MAX_PHOTO_BYTES) throw new Error('too_large');
+    return {
+      blob,
+      contentType: mime === 'image/png' ? 'image/png' : 'image/jpeg',
+    };
+  } catch (err) {
+    if (file.size > MAX_PHOTO_BYTES) throw err instanceof Error ? err : new Error('too_large');
+    return { blob: file, contentType };
+  }
 }

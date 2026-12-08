@@ -72,6 +72,16 @@ const envSchema = z.object({
   CRON_SECRET: z.string().optional().default(''),
 
   STATS_STALE_AFTER_DAYS: z.coerce.number().int().positive().default(30),
+
+  /**
+   * Cloudflare R2 (S3-compatible) for profile photo uploads.
+   * All empty → paste-URL fallback only (ADR-025 / ADR-042).
+   */
+  R2_ACCOUNT_ID: z.string().optional().default(''),
+  R2_ACCESS_KEY_ID: z.string().optional().default(''),
+  R2_SECRET_ACCESS_KEY: z.string().optional().default(''),
+  R2_BUCKET: z.string().optional().default(''),
+  R2_PUBLIC_BASE_URL: z.string().optional().default(''),
 });
 
 /** Effective per-IP brief limit (alias BRIEF_RATE_LIMIT_PER_IP wins when set). */

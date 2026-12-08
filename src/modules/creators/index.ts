@@ -72,6 +72,19 @@ export {
 } from './list-editable';
 
 export {
+  PHOTO_UPLOAD_CONTENT_TYPES,
+  PHOTO_UPLOAD_MAX_BYTES,
+  buildPhotoObjectKey,
+  createCreatorPhotoUploadUrl,
+  isR2Configured,
+  photoUploadRequestSchema,
+  publicUrlForKey,
+  type CreatePhotoUploadResult,
+  type PhotoUploadContentType,
+  type R2Config,
+} from './photo-upload';
+
+export {
   PUBLIC_PAGE_VISIBILITIES,
   buildDemoCreatorPageView,
   buildPublicCreatorPageView,
