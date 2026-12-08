@@ -308,3 +308,10 @@ Template:
 - **Decision:** Trust Credentials `authorize()` (allowlist + password). On non-`AuthError` success (and no `?error=` in the returned URL), return `{ ok: true, redirectTo: postLoginPath({ isPlatformAdmin: true, … }) }` without calling `auth()`. Keep the client hard navigate. Show the error alert only when `!ok`.
 - **Consequences:** Successful admin login never paints the invalid-credentials message. CI E2E sets fictional `PLATFORM_ADMIN_EMAILS` + `PLATFORM_ADMIN_PASSWORD` and asserts no error flash.
 
+
+## ADR-041: Gatekeeper failure visibility + current LLM model defaults
+- **Date:** 8 Dec 2026
+- **Status:** accepted
+- **Context:** Live screening always ended in `needs_review` / "Screening unavailable" with no score. Failures (missing keys, retired models, auth errors) were collapsed into a generic string; admins could not see why. Defaults still pinned `gemini-2.0-flash` (retired 1 Jun 2026) and `llama-3.3-70b-versatile` (retired for free/dev 16 Aug 2026).
+- **Decision:** Persist structured `screening_runs.error` JSON `{ code, message, at, providers[] }` (no keys/prompts). Log each provider failure with provider/model/HTTP/kind. Admin brief detail shows a short reason (e.g. `Gemini: 401 …; Groq: key absent`). `/admin` overview shows LLM key present/absent + last failure from the same helper as `/api/health/llm`. Boot warns when both keys are empty. Defaults: `gemini-3.5-flash-lite` and `openai/gpt-oss-120b`. Never cache failed screening outcomes.
+- **Consequences:** With valid Railway keys + current model ids, briefs get real scores; otherwise admins see the exact reason. Arsalan must set `GEMINI_API_KEY` and/or `GROQ_API_KEY` (and may override `GEMINI_MODEL` / `GROQ_MODEL`).

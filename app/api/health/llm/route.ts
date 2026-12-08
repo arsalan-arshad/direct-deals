@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { createLlmClient } from '@/src/modules/gatekeeper';
+import { createLlmClient, getLlmConfigStatus } from '@/src/modules/gatekeeper';
 import { jsonError } from '@/src/server/api-error';
 import { getEnv } from '@/src/server/env';
 
@@ -21,13 +21,20 @@ export async function GET(request: Request) {
     return jsonError(401, 'unauthenticated', 'Invalid admin token.');
   }
 
-  const hasGemini = env.GEMINI_API_KEY.trim().length > 0;
-  const hasGroq = env.GROQ_API_KEY.trim().length > 0;
+  const status = getLlmConfigStatus({
+    geminiApiKey: env.GEMINI_API_KEY,
+    groqApiKey: env.GROQ_API_KEY,
+    geminiModel: env.GEMINI_MODEL,
+    groqModel: env.GROQ_MODEL,
+  });
 
-  if (!hasGemini && !hasGroq) {
+  if (!status.anyKeyPresent) {
     return NextResponse.json({
       ok: false,
-      providers: { gemini: 'absent', groq: 'absent' },
+      providers: status.providers,
+      models: status.models,
+      lastFailureAt: status.lastFailureAt,
+      lastFailureSummary: status.lastFailureSummary,
       message: 'No LLM API keys configured',
     });
   }
@@ -45,15 +52,24 @@ export async function GET(request: Request) {
     user: '{"task":"health_probe"}',
   });
 
+  const refreshed = getLlmConfigStatus({
+    geminiApiKey: env.GEMINI_API_KEY,
+    groqApiKey: env.GROQ_API_KEY,
+    geminiModel: env.GEMINI_MODEL,
+    groqModel: env.GROQ_MODEL,
+  });
+
   return NextResponse.json({
     ok: probe.ok,
     provider: probe.provider,
     model: probe.ok ? probe.model : probe.model,
     latencyMs: probe.latencyMs,
-    providersConfigured: {
-      gemini: hasGemini ? 'present' : 'absent',
-      groq: hasGroq ? 'present' : 'absent',
-    },
+    providers: refreshed.providers,
+    providersConfigured: refreshed.providers,
+    models: refreshed.models,
+    lastFailureAt: refreshed.lastFailureAt,
+    lastFailureSummary: refreshed.lastFailureSummary,
     error: probe.ok ? null : probe.error,
+    providerFailures: probe.ok ? null : (probe.providerFailures ?? null),
   });
 }

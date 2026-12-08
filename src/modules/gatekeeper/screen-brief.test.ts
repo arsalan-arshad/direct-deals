@@ -41,7 +41,24 @@ describe('screenBrief', () => {
     expect(outcome.finalRecommendation).toBe('needs_review');
     expect(outcome.schemaValid).toBe(false);
     expect(outcome.provider).toBe('none');
-    expect(outcome.error).toBe('llm_keys_absent');
+    expect(outcome.error).toMatch(/llm_keys_absent/);
+    expect(outcome.errorDetail?.code).toBe('llm_keys_absent');
+  });
+
+  it('does not cache needs_review failures across calls', async () => {
+    const { createMemoryScreeningCache } = await import('./cache');
+    const cache = createMemoryScreeningCache();
+    const llm = absentLlm();
+    const deps = {
+      llm,
+      cache,
+      fetchWebsite: async () =>
+        new Response('<html><title>ok</title></html>', { status: 200 }),
+      websiteCheckTimeoutMs: 1000,
+    };
+    await screenBrief(baseInput, deps);
+    await screenBrief(baseInput, deps);
+    expect(llm.completeJson).toHaveBeenCalledTimes(2);
   });
 
   it('validates LLM JSON and applies post-checks', async () => {

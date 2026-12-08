@@ -37,9 +37,11 @@ const envSchema = z.object({
   RESEND_WEBHOOK_SECRET: z.string().optional().default(''),
 
   GEMINI_API_KEY: z.string().optional().default(''),
-  GEMINI_MODEL: z.string().optional().default('gemini-2.0-flash'),
+  /** gemini-2.0-flash retired 1 Jun 2026 — default gemini-3.5-flash-lite. */
+  GEMINI_MODEL: z.string().optional().default('gemini-3.5-flash-lite'),
   GROQ_API_KEY: z.string().optional().default(''),
-  GROQ_MODEL: z.string().optional().default('llama-3.3-70b-versatile'),
+  /** llama-3.3-70b-versatile retired for free/dev 16 Aug 2026 — default openai/gpt-oss-120b. */
+  GROQ_MODEL: z.string().optional().default('openai/gpt-oss-120b'),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
   GATEKEEPER_DAILY_LIMIT_PER_CREATOR: z.coerce.number().int().nonnegative().default(200),
   SCREENING_PROMPT_VERSION: z.string().default('dd-screen-2026-12-04-v1'),
@@ -80,6 +82,26 @@ export function briefRateLimitPerIp(env: Env): number {
 export type Env = z.infer<typeof envSchema>;
 
 let cached: Env | undefined;
+let warnedMissingLlmKeys = false;
+
+/** Warn once when both LLM keys are empty (screening will always needs_review). */
+export function warnIfLlmKeysMissing(env: Env): void {
+  if (warnedMissingLlmKeys) return;
+  const gemini = env.GEMINI_API_KEY.trim().length > 0;
+  const groq = env.GROQ_API_KEY.trim().length > 0;
+  if (!gemini && !groq) {
+    warnedMissingLlmKeys = true;
+    console.warn(
+      '[env] GEMINI_API_KEY and GROQ_API_KEY are both empty — Gatekeeper screening will be unavailable (needs_review).',
+    );
+  }
+}
+
+/** Test helper to reset memoised env. */
+export function resetEnvCacheForTests(): void {
+  cached = undefined;
+  warnedMissingLlmKeys = false;
+}
 
 export function getEnv(): Env {
   if (cached) return cached;
@@ -91,5 +113,6 @@ export function getEnv(): Env {
     throw new Error(`Invalid environment: ${message}`);
   }
   cached = parsed.data;
+  warnIfLlmKeysMissing(cached);
   return cached;
 }

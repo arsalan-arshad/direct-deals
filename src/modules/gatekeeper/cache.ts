@@ -1,5 +1,6 @@
 /**
  * Simple in-memory 24h cache for identical screening inputs.
+ * Failed / needs_review outcomes are never cached (rescreen must re-run LLM).
  */
 import { createHash } from 'node:crypto';
 
@@ -20,6 +21,15 @@ export function hashScreeningCacheKey(
     .digest('hex');
 }
 
+function isCacheableOutcome(value: ScreeningOutcome): boolean {
+  // Never cache failures — rescreen / key fixes must re-call the LLM.
+  if (value.error || value.errorDetail) return false;
+  if (!value.schemaValid) return false;
+  if (value.finalRecommendation === 'needs_review') return false;
+  if (value.finalScore == null) return false;
+  return true;
+}
+
 export function createMemoryScreeningCache(ttlMs = DEFAULT_TTL_MS): {
   get: (key: string) => ScreeningOutcome | undefined;
   set: (key: string, value: ScreeningOutcome) => void;
@@ -37,6 +47,7 @@ export function createMemoryScreeningCache(ttlMs = DEFAULT_TTL_MS): {
       return entry.value;
     },
     set(key, value) {
+      if (!isCacheableOutcome(value)) return;
       store.set(key, { value, expiresAt: Date.now() + ttlMs });
     },
   };
