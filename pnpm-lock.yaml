@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  next@16.5.0: 30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45
+
 importers:
 
   .:
@@ -208,10 +211,10 @@ importers:
         version: 0.544.0(react@19.3.1)
       next:
         specifier: 16.5.0
-        version: 16.5.0(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.5.0(patch_hash=30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45)(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-auth:
         specifier: 5.0.0-beta.32
-        version: 5.0.0-beta.32(next@16.5.0(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 5.0.0-beta.32(next@16.5.0(patch_hash=30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45)(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       postgres:
         specifier: ^4.2.0
         version: 4.2.0
@@ -6337,13 +6340,13 @@ snapshots:
 
   natural-compare@1.4.0: {}
 
-  next-auth@5.0.0-beta.32(next@16.5.0(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-auth@5.0.0-beta.32(next@16.5.0(patch_hash=30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45)(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
       '@auth/core': 0.41.3
-      next: 16.5.0(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next: 16.5.0(patch_hash=30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45)(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
 
-  next@16.5.0(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.5.0(patch_hash=30ce392d73e5b8dbe093521becac059f93f2d2bca62a1bb93185e86c02086b45)(@babel/core@7.29.17)(@playwright/test@1.65.2)(@types/node@22.20.7)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.5.0
       '@next/safe-image-optimization': 0.0.5

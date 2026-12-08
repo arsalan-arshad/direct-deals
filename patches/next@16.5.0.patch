@@ -1,0 +1,28 @@
+diff --git a/dist/server/base-server.js b/dist/server/base-server.js
+index 577bfa9de11c727ba2158e01365761e5af4ffa44..fb61d88e2490d8742748ca373b092d18bc109ba7 100644
+--- a/dist/server/base-server.js
++++ b/dist/server/base-server.js
+@@ -591,7 +591,7 @@ class Server {
+             // hello/world or backslashes to forward slashes, this does not
+             // handle trailing slash as that is handled the same as a next.config.js
+             // redirect
+-            if (urlNoQuery == null ? void 0 : urlNoQuery.match(/(\\|\/\/)/)) {
++            if ((urlNoQuery == null ? void 0 : urlNoQuery.match(/(\\|\/\/)/)) && !this.nextConfig.skipProxyUrlNormalize) {
+                 const cleanUrl = (0, _utils.normalizeRepeatedSlashes)(req.url);
+                 res.redirect(cleanUrl, 308).body(cleanUrl).send();
+                 return;
+diff --git a/dist/server/lib/router-utils/resolve-routes.js b/dist/server/lib/router-utils/resolve-routes.js
+index ef0af01cf83f1981e4d571d2e9a77478814bcf4c..ed2c4ec44761ea6e58b71842712ec93f657520db 100644
+--- a/dist/server/lib/router-utils/resolve-routes.js
++++ b/dist/server/lib/router-utils/resolve-routes.js
+@@ -104,7 +104,9 @@ function getResolveRoutes(fsChecker, config, getAssetPrefix, opts, renderServer,
+         // hello/world or backslashes to forward slashes, this does not
+         // handle trailing slash as that is handled the same as a next.config.js
+         // redirect
+-        if (urlNoQuery == null ? void 0 : urlNoQuery.match(/(\\|\/\/)/)) {
++        // When skipProxyUrlNormalize is set, let Proxy see raw // paths and return 404
++        // instead of a same-origin 308 collapse (open-redirect probe hardening).
++        if ((urlNoQuery == null ? void 0 : urlNoQuery.match(/(\\|\/\/)/)) && !config.skipProxyUrlNormalize) {
+             parsedUrl = (0, _parseurl.parseUrl)((0, _utils2.normalizeRepeatedSlashes)(req.url));
+             return {
+                 parsedUrl,

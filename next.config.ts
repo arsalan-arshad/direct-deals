@@ -6,8 +6,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Let proxy.ts see raw paths like `//evil.example` / `/%2F%2F…` instead of a
-  // pre-proxy 308 normalize, so we can return a terminal styled 404.
+  // Let proxy.ts see raw paths like `//evil.example` / `/%2F%2F…` and return a
+  // terminal styled 404. Paired with patches/next@16.5.0.patch so resolve-routes
+  // does not 308-collapse `//` before Proxy when this flag is on.
   skipProxyUrlNormalize: true,
   // Playwright and local tooling often use 127.0.0.1 while `next dev` binds localhost.
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
