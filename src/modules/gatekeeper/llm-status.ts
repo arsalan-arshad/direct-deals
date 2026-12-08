@@ -2,7 +2,7 @@
  * LLM config status for admin overview / health (no keys exposed).
  * Process-local last failure; callers may merge a DB-backed failure after deploy.
  */
-import { getLastLlmFailure } from './llm-errors';
+import { getLastLlmFailure, getLastLlmSuccess } from './llm-errors';
 
 export type LlmConfigStatus = {
   providers: {
@@ -18,6 +18,8 @@ export type LlmConfigStatus = {
   lastFailureSummary: string | null;
   /** Where lastFailure* came from (process memory or screening history). */
   lastFailureSource: 'memory' | 'database' | null;
+  lastSuccessAt: string | null;
+  lastSuccessSummary: string | null;
 };
 
 export function getLlmConfigStatus(input: {
@@ -29,6 +31,7 @@ export function getLlmConfigStatus(input: {
   const gemini = input.geminiApiKey.trim().length > 0 ? 'present' : 'absent';
   const groq = input.groqApiKey.trim().length > 0 ? 'present' : 'absent';
   const last = getLastLlmFailure();
+  const success = getLastLlmSuccess();
   return {
     providers: { gemini, groq },
     models: {
@@ -39,6 +42,10 @@ export function getLlmConfigStatus(input: {
     lastFailureAt: last?.at ?? null,
     lastFailureSummary: last?.summary ?? null,
     lastFailureSource: last ? 'memory' : null,
+    lastSuccessAt: success?.at ?? null,
+    lastSuccessSummary: success
+      ? `${success.provider}${success.model ? ` (${success.model})` : ''}`
+      : null,
   };
 }
 

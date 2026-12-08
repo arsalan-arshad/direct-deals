@@ -16,8 +16,15 @@
 import type { NextRequest } from 'next/server';
 import { NextResponse } from 'next/server';
 
+import { eq } from 'drizzle-orm';
+
 import { getDb } from '@/src/db/client';
-import { getBrandStatusByToken, getClarifyPageByToken } from '@/src/modules/briefs';
+import { briefs } from '@/src/db/schema';
+import {
+  canViewCreatorBriefs,
+  getBrandStatusByToken,
+  getClarifyPageByToken,
+} from '@/src/modules/briefs';
 import { decidePublicRouting } from '@/src/modules/creators/public-routing';
 import { getPublicCreatorRouteGate } from '@/src/modules/creators/public-visibility';
 import { isValidDemoAccess } from '@/src/modules/demo/access';
@@ -34,6 +41,9 @@ import {
   redirectToLogin,
   styledNotFound,
 } from '@/src/server/proxy-responses';
+
+const DASHBOARD_BRIEF_ID_RE =
+  /^\/dashboard\/briefs\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i;
 
 function withDemoHeaders(response: NextResponse): NextResponse {
   const headers = demoResponseHeaders();
@@ -65,6 +75,37 @@ function tokenFromPath(pathname: string, prefix: string): string | null {
   }
 }
 
+async function gateDashboardBriefOwnership(
+  request: NextRequest,
+  pathname: string,
+  session: Awaited<ReturnType<typeof getProxySession>>,
+): Promise<NextResponse | null> {
+  const match = pathname.match(DASHBOARD_BRIEF_ID_RE);
+  if (!match) return null;
+
+  // Missing/invalid session already handled by dashboard gate.
+  if (!session?.roles || !process.env.DATABASE_URL) {
+    return styledNotFound(request);
+  }
+
+  const briefId = match[1]!;
+  try {
+    const rows = await getDb()
+      .select({ creatorId: briefs.creatorId })
+      .from(briefs)
+      .where(eq(briefs.id, briefId))
+      .limit(1);
+    const brief = rows[0];
+    if (!brief || !canViewCreatorBriefs(session.roles, brief.creatorId)) {
+      // Hard HTTP 404 — page-level notFound() soft-200s under Cache Components.
+      return styledNotFound(request);
+    }
+  } catch {
+    return styledNotFound(request);
+  }
+  return null;
+}
+
 async function gateDashboardAndOnboarding(
   request: NextRequest,
   pathname: string,
@@ -84,6 +125,11 @@ async function gateDashboardAndOnboarding(
   }
   if (isOnboarding && !needsSetup) {
     return redirectInternal(request, '/dashboard');
+  }
+
+  if (isDashboard) {
+    const briefGate = await gateDashboardBriefOwnership(request, pathname, session);
+    if (briefGate) return briefGate;
   }
 
   return NextResponse.next();

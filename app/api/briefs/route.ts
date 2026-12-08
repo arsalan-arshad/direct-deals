@@ -8,7 +8,9 @@ import {
   briefSubmitSchema,
   consumeRateLimit,
   hashWithPepper,
+  runAutoRescreenAttempts,
   runBriefScreening,
+  shouldQueueAutoRescreen,
   submitBrief,
 } from '@/src/modules/briefs';
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
@@ -169,25 +171,40 @@ export async function POST(request: Request) {
 
   const briefId = result.briefId;
   after(async () => {
+    const llmConfig = {
+      geminiApiKey: env.GEMINI_API_KEY,
+      geminiModel: env.GEMINI_MODEL,
+      groqApiKey: env.GROQ_API_KEY,
+      groqModel: env.GROQ_MODEL,
+      timeoutMs: env.LLM_TIMEOUT_MS,
+      promptVersion: env.SCREENING_PROMPT_VERSION,
+      websiteCheckTimeoutMs: env.WEBSITE_CHECK_TIMEOUT_MS,
+      dailyLimitPerCreator: env.GATEKEEPER_DAILY_LIMIT_PER_CREATOR,
+    };
     try {
-      await runBriefScreening({
+      const screening = await runBriefScreening({
         db: getDb(),
         briefId,
-        llmConfig: {
-          geminiApiKey: env.GEMINI_API_KEY,
-          geminiModel: env.GEMINI_MODEL,
-          groqApiKey: env.GROQ_API_KEY,
-          groqModel: env.GROQ_MODEL,
-          timeoutMs: env.LLM_TIMEOUT_MS,
-          promptVersion: env.SCREENING_PROMPT_VERSION,
-          websiteCheckTimeoutMs: env.WEBSITE_CHECK_TIMEOUT_MS,
-          dailyLimitPerCreator: env.GATEKEEPER_DAILY_LIMIT_PER_CREATOR,
-        },
+        llmConfig,
         mailer,
         pepper: env.HASH_PEPPER,
         appOrigin: origin,
         allowClarifyingQuestions: true,
       });
+      if (
+        screening.ok &&
+        screening.screeningState === 'needs_review' &&
+        shouldQueueAutoRescreen(screening.outcome)
+      ) {
+        await runAutoRescreenAttempts({
+          db: getDb(),
+          briefId,
+          llmConfig,
+          mailer,
+          pepper: env.HASH_PEPPER,
+          appOrigin: origin,
+        });
+      }
     } catch (err) {
       const message = err instanceof Error ? err.message : 'screening_failed';
       console.info('[gatekeeper]', { briefId, error: message });

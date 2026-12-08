@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button';
 export function PageModerationActions({ creatorId }: { creatorId: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
+  const [active, setActive] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
 
-  function run(body: Record<string, unknown>) {
+  function run(actionKey: string, body: Record<string, unknown>) {
     setError(null);
+    setActive(actionKey);
     startTransition(async () => {
       const res = await fetch(`/api/admin/pages/${creatorId}`, {
         method: 'POST',
@@ -22,6 +24,7 @@ export function PageModerationActions({ creatorId }: { creatorId: string }) {
       const data = (await res.json().catch(() => ({}))) as {
         error?: { message?: string };
       };
+      setActive(null);
       if (!res.ok) {
         setError(data.error?.message ?? 'Action failed');
         return;
@@ -36,36 +39,36 @@ export function PageModerationActions({ creatorId }: { creatorId: string }) {
         type="button"
         size="sm"
         disabled={pending}
-        onClick={() => run({ action: 'approve' })}
+        onClick={() => run('approve', { action: 'approve' })}
       >
-        Approve
+        {pending && active === 'approve' ? 'Approving…' : 'Approve'}
       </Button>
       <Button
         type="button"
         size="sm"
         variant="outline"
         disabled={pending}
-        onClick={() => run({ action: 'unpublish' })}
+        onClick={() => run('unpublish', { action: 'unpublish' })}
       >
-        Unpublish
+        {pending && active === 'unpublish' ? 'Working…' : 'Unpublish'}
       </Button>
       <Button
         type="button"
         size="sm"
         variant="outline"
         disabled={pending}
-        onClick={() => run({ action: 'suspend' })}
+        onClick={() => run('suspend', { action: 'suspend' })}
       >
-        Suspend
+        {pending && active === 'suspend' ? 'Working…' : 'Suspend'}
       </Button>
       <Button
         type="button"
         size="sm"
         variant="outline"
         disabled={pending}
-        onClick={() => run({ action: 'verify_ownership', verified: true })}
+        onClick={() => run('verify', { action: 'verify_ownership', verified: true })}
       >
-        Mark verified
+        {pending && active === 'verify' ? 'Saving…' : 'Mark verified'}
       </Button>
       <div className="flex flex-wrap items-end gap-2">
         <label className="text-xs text-[var(--dd-color-muted)]">
@@ -81,9 +84,9 @@ export function PageModerationActions({ creatorId }: { creatorId: string }) {
           size="sm"
           variant="outline"
           disabled={pending || !reason.trim()}
-          onClick={() => run({ action: 'reject', reason: reason.trim() })}
+          onClick={() => run('reject', { action: 'reject', reason: reason.trim() })}
         >
-          Reject
+          {pending && active === 'reject' ? 'Rejecting…' : 'Reject'}
         </Button>
       </div>
       {error ? (

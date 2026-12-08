@@ -40,6 +40,13 @@ let lastLlmFailure: {
   providers: LlmProviderFailure[];
 } | null = null;
 
+/** Last successful screening/provider call (excludes health probes that opt out). */
+let lastLlmSuccess: {
+  at: string;
+  provider: string;
+  model: string | null;
+} | null = null;
+
 export function recordLlmFailure(failures: LlmProviderFailure[]): void {
   if (failures.length === 0) return;
   const summary = formatProviderFailuresForAdmin(failures);
@@ -47,6 +54,18 @@ export function recordLlmFailure(failures: LlmProviderFailure[]): void {
     at: failures[failures.length - 1]?.at ?? new Date().toISOString(),
     summary,
     providers: failures,
+  };
+}
+
+export function recordLlmSuccess(input: {
+  provider: string;
+  model: string | null;
+  at?: string;
+}): void {
+  lastLlmSuccess = {
+    at: input.at ?? new Date().toISOString(),
+    provider: input.provider,
+    model: input.model,
   };
 }
 
@@ -58,9 +77,18 @@ export function getLastLlmFailure(): {
   return { at: lastLlmFailure.at, summary: lastLlmFailure.summary };
 }
 
+export function getLastLlmSuccess(): {
+  at: string;
+  provider: string;
+  model: string | null;
+} | null {
+  return lastLlmSuccess;
+}
+
 /** Test helper. */
 export function clearLastLlmFailureForTests(): void {
   lastLlmFailure = null;
+  lastLlmSuccess = null;
 }
 
 export function classifyHttpFailure(

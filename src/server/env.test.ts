@@ -16,6 +16,7 @@ describe('getEnv', () => {
     expect(env.LOGIN_MAGIC_LINK_COOLDOWN_SECONDS).toBe(300);
     expect(env.GEMINI_MODEL).toBe('gemini-3.5-flash-lite');
     expect(env.GROQ_MODEL).toBe('openai/gpt-oss-120b');
+    expect(env.SCREENING_PROMPT_VERSION).toBe('dd-screen-2026-12-08-v2');
   });
 
   it('warns once when both LLM keys are empty', async () => {

@@ -537,7 +537,7 @@ async function seed() {
         await db.insert(screeningRuns).values({
           briefId: strong.id,
           runNumber: 1,
-          promptVersion: process.env.SCREENING_PROMPT_VERSION ?? 'dd-screen-2026-12-04-v1',
+          promptVersion: process.env.SCREENING_PROMPT_VERSION ?? 'dd-screen-2026-12-08-v2',
           provider: 'none',
           deterministicChecks: { brand_website: 'pass', no_go_match: 'pass', budget_fit: 'pass' },
           score: 78,
@@ -550,7 +550,7 @@ async function seed() {
         await db.insert(screeningRuns).values({
           briefId: weak.id,
           runNumber: 1,
-          promptVersion: process.env.SCREENING_PROMPT_VERSION ?? 'dd-screen-2026-12-04-v1',
+          promptVersion: process.env.SCREENING_PROMPT_VERSION ?? 'dd-screen-2026-12-08-v2',
           provider: 'none',
           deterministicChecks: { brand_website: 'warn', no_go_match: 'fail', budget_fit: 'unknown' },
           score: 22,

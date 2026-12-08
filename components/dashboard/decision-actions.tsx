@@ -76,14 +76,14 @@ export function DecisionActions({
             disabled={pending}
             onClick={() => setConfirm('declined')}
           >
-            Decline
+            {pending ? 'Working…' : 'Decline'}
           </Button>
           <Button
             type="button"
             disabled={pending}
             onClick={() => setConfirm('accepted')}
           >
-            Accept
+            {pending ? 'Working…' : 'Accept'}
           </Button>
         </div>
       ) : null}
