@@ -12,29 +12,33 @@ import { safeNext } from '@/src/server/post-login-path';
  * never soft-200 (e.g. `/%2F%2Fevil`, `/%5C%5Cevil`, `//evil`).
  *
  * Note: URL parsers often collapse `http://host//evil` pathname to `/evil`,
- * so we also inspect the raw href after the origin for a leading `//` path hop
- * and return a terminal 404 (no same-origin 308).
+ * so we also inspect the raw path after the origin for a leading `//` hop and
+ * return a terminal 404 (no same-origin 308). Encoded-slash checks apply to
+ * the pathname only — never the query (e.g. `/login?next=%2Fonboarding`).
  */
 export function isSuspiciousRequestPath(request: NextRequest): boolean {
   const pathname = request.nextUrl.pathname;
   let rawPath = pathname;
-  let rawHref = request.url;
   try {
     const u = new URL(request.url);
     rawPath = u.pathname;
-    rawHref = request.url;
-    // Path hop: origin followed by `//…` (protocol-relative open redirect).
-    const afterOrigin = rawHref.slice(u.origin.length);
-    if (afterOrigin.startsWith('//') || /^\/{2,}/.test(afterOrigin)) return true;
+    // Path hop only: origin + `//…` (ignore `?next=//evil` in the query).
+    const afterOrigin = request.url.slice(u.origin.length);
+    const pathAndQuery = afterOrigin.split('?', 1)[0] ?? afterOrigin;
+    if (pathAndQuery.startsWith('//') || /^\/{2,}/.test(pathAndQuery)) {
+      return true;
+    }
+    // Encoded slash/backslash in the raw path segment before `?` / `#`.
+    const rawPathSegment = pathAndQuery;
+    if (/%2f/i.test(rawPathSegment) || /%5c/i.test(rawPathSegment)) return true;
   } catch {
     // keep pathname
   }
 
   if (pathname.startsWith('//') || pathname.includes('\\')) return true;
   if (rawPath.startsWith('//') || rawPath.includes('\\')) return true;
-  // Encoded slash or backslash anywhere in the raw path / href
+  // Encoded slash or backslash in the parsed pathname
   if (/%2f/i.test(rawPath) || /%5c/i.test(rawPath)) return true;
-  if (/%2f/i.test(rawHref) || /%5c/i.test(rawHref)) return true;
 
   for (const candidate of [pathname, rawPath]) {
     let decoded = candidate;

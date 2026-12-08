@@ -94,4 +94,19 @@ describe('proxy-responses', () => {
     const req = new NextRequest('http://localhost:3000//evil.example/phish');
     expect(isSuspiciousRequestPath(req)).toBe(true);
   });
+
+  it('does not treat safe next= query values as suspicious paths', () => {
+    expect(
+      isSuspiciousRequestPath(
+        new NextRequest('http://localhost:3000/login?next=%2Fonboarding'),
+      ),
+    ).toBe(false);
+    expect(
+      isSuspiciousRequestPath(
+        new NextRequest(
+          `http://localhost:3000/login?next=${encodeURIComponent('//evil.example')}`,
+        ),
+      ),
+    ).toBe(false);
+  });
 });
