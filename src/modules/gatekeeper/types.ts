@@ -3,6 +3,10 @@
  * Domain module: no Next.js imports.
  */
 
+import type { LlmProviderFailure, ScreeningErrorDetail } from './llm-errors';
+
+export type { LlmProviderFailure, ScreeningErrorDetail };
+
 export type CheckResult = 'pass' | 'warn' | 'fail' | 'unknown';
 
 export type Recommendation =
@@ -93,7 +97,10 @@ export type ScreeningOutcome = {
   adjusted: boolean;
   clarifyingQuestions: string[];
   latencyMs: number;
+  /** Serialized ScreeningErrorDetail JSON, or legacy plain code. */
   error: string | null;
+  /** Parsed structured failure (admin UI); null when screening succeeded. */
+  errorDetail: ScreeningErrorDetail | null;
   cacheHit: boolean;
 };
 
@@ -111,6 +118,7 @@ export type LlmJsonResponse =
       model: string | null;
       error: string;
       latencyMs: number;
+      providerFailures?: LlmProviderFailure[];
     };
 
 export type LlmClient = {

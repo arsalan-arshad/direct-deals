@@ -8,6 +8,11 @@ import { buildScreeningUserMessage } from './build-prompt';
 import { createMemoryScreeningCache, hashScreeningCacheKey } from './cache';
 import { runDeterministicChecks } from './deterministic/run-checks';
 import { createLlmClient } from './llm';
+import {
+  buildScreeningErrorFromFailures,
+  serializeScreeningError,
+  type LlmProviderFailure,
+} from './llm-errors';
 import { correctionMessage, loadScreeningSystemPrompt } from './prompts/load';
 import {
   screeningResultSchema,
@@ -38,6 +43,15 @@ export {
 } from './deterministic/email-domain';
 export { checkWebsite, isBlockedIp } from './deterministic/website-check';
 export { DEFAULT_SCREENING_PROMPT_VERSION } from './version';
+export {
+  adminReasonFromStoredError,
+  formatProviderFailuresForAdmin,
+  getLastLlmFailure,
+  parseScreeningError,
+  type LlmProviderFailure,
+  type ScreeningErrorDetail,
+} from './llm-errors';
+export { getLlmConfigStatus } from './llm-status';
 
 export type ScreenBriefOptions = ScreenBriefDeps & {
   /** Numeric budget bounds for deterministic budget_fit (not sent to LLM as numbers beyond floor). */
@@ -59,10 +73,83 @@ function parseJsonLoose(text: string): unknown {
   }
 }
 
+type ParseAttempt =
+  | { success: true; data: ReturnType<typeof screeningResultSchema.parse> }
+  | { success: false; validationSummary: string };
+
+function tryParseScreeningResult(
+  text: string,
+  logger: { warn: (event: string, meta?: Record<string, unknown>) => void },
+  cacheKey: string,
+): ParseAttempt {
+  try {
+    const parsed = screeningResultSchema.safeParse(parseJsonLoose(text));
+    if (parsed.success) return { success: true, data: parsed.data };
+    const validationSummary = zodErrorSummary(parsed.error);
+    logger.warn('screening_schema_invalid_attempt', {
+      inputHash: cacheKey.slice(0, 12),
+      validationError: validationSummary,
+      rawResponseLength: text.length,
+    });
+    return { success: false, validationSummary };
+  } catch {
+    logger.warn('screening_json_parse_failed', {
+      inputHash: cacheKey.slice(0, 12),
+      rawResponseLength: text.length,
+    });
+    return { success: false, validationSummary: 'invalid_json' };
+  }
+}
+
 function noopLogger() {
   return {
     info: () => undefined,
     warn: () => undefined,
+  };
+}
+
+function outcomeFromLlmFailure(input: {
+  promptVersion: string;
+  provider: ScreeningOutcome['provider'];
+  model: string | null;
+  deterministic: ScreeningOutcome['deterministic'];
+  failures: LlmProviderFailure[];
+  legacyError: string;
+  started: number;
+}): ScreeningOutcome {
+  const detail =
+    input.failures.length > 0
+      ? buildScreeningErrorFromFailures(input.failures, input.legacyError)
+      : buildScreeningErrorFromFailures(
+          [
+            {
+              provider: 'none',
+              model: null,
+              code: input.legacyError,
+              message: input.legacyError,
+              kind: 'unknown',
+              at: new Date().toISOString(),
+            },
+          ],
+          input.legacyError,
+        );
+  const fallback = needsReviewFallback(input.deterministic, detail.message);
+  return {
+    promptVersion: input.promptVersion,
+    provider: input.provider,
+    model: input.model,
+    deterministic: input.deterministic,
+    result: null,
+    finalScore: null,
+    finalRecommendation: 'needs_review',
+    finalSummary: fallback.summary,
+    schemaValid: false,
+    adjusted: false,
+    clarifyingQuestions: [],
+    latencyMs: Date.now() - input.started,
+    error: serializeScreeningError(detail),
+    errorDetail: detail,
+    cacheHit: false,
   };
 }
 
@@ -104,7 +191,6 @@ export async function screenBrief(
   let provider: ScreeningOutcome['provider'] = 'none';
   let model: string | null = null;
   let schemaValid = false;
-  let error: string | null = null;
   let adjusted = false;
 
   // First LLM attempt
@@ -116,32 +202,30 @@ export async function screenBrief(
     logger.warn('screening_llm_unavailable', {
       error: llmResponse.error,
       provider: llmResponse.provider,
+      failures: llmResponse.providerFailures?.map((f) => ({
+        provider: f.provider,
+        code: f.code,
+        kind: f.kind,
+        httpStatus: f.httpStatus ?? null,
+      })),
       inputHash: cacheKey.slice(0, 12),
     });
-    const fallback = needsReviewFallback(deterministic, llmResponse.error);
-    const outcome: ScreeningOutcome = {
+    return outcomeFromLlmFailure({
       promptVersion,
       provider,
       model,
       deterministic,
-      result: null,
-      finalScore: null,
-      finalRecommendation: 'needs_review',
-      finalSummary: fallback.summary,
-      schemaValid: false,
-      adjusted: false,
-      clarifyingQuestions: [],
-      latencyMs: Date.now() - started,
-      error: llmResponse.error,
-      cacheHit: false,
-    };
-    return outcome;
+      failures: llmResponse.providerFailures ?? [],
+      legacyError: llmResponse.error,
+      started,
+    });
   }
 
-  let parsed = screeningResultSchema.safeParse(parseJsonLoose(llmResponse.text));
+  let parsed = tryParseScreeningResult(llmResponse.text, logger, cacheKey);
 
   if (!parsed.success) {
-    const correction = correctionMessage(zodErrorSummary(parsed.error));
+    const zodSummary = parsed.validationSummary;
+    const correction = correctionMessage(zodSummary);
     llmResponse = await deps.llm.completeJson({
       system,
       user: userMessage,
@@ -151,36 +235,41 @@ export async function screenBrief(
     model = llmResponse.ok ? llmResponse.model : llmResponse.model;
 
     if (!llmResponse.ok) {
-      error = llmResponse.error;
-      const fallback = needsReviewFallback(deterministic, error);
-      return {
+      return outcomeFromLlmFailure({
         promptVersion,
         provider,
         model,
         deterministic,
-        result: null,
-        finalScore: null,
-        finalRecommendation: 'needs_review',
-        finalSummary: fallback.summary,
-        schemaValid: false,
-        adjusted: false,
-        clarifyingQuestions: [],
-        latencyMs: Date.now() - started,
-        error,
-        cacheHit: false,
-      };
+        failures: llmResponse.providerFailures ?? [],
+        legacyError: llmResponse.error,
+        started,
+      });
     }
 
-    parsed = screeningResultSchema.safeParse(parseJsonLoose(llmResponse.text));
+    parsed = tryParseScreeningResult(llmResponse.text, logger, cacheKey);
   }
 
   if (!parsed.success) {
-    error = `schema_invalid:${zodErrorSummary(parsed.error)}`;
+    const validationSummary = parsed.validationSummary;
     logger.warn('screening_schema_invalid', {
       inputHash: cacheKey.slice(0, 12),
-      error,
+      validationError: validationSummary,
+      rawResponseLength: llmResponse.ok ? llmResponse.text.length : 0,
     });
-    const fallback = needsReviewFallback(deterministic, error);
+    const detail = buildScreeningErrorFromFailures(
+      [
+        {
+          provider: provider === 'none' ? 'none' : provider,
+          model,
+          code: 'schema_invalid',
+          message: validationSummary,
+          kind: 'schema',
+          at: new Date().toISOString(),
+        },
+      ],
+      'schema_invalid',
+    );
+    const fallback = needsReviewFallback(deterministic, detail.message);
     return {
       promptVersion,
       provider,
@@ -194,7 +283,8 @@ export async function screenBrief(
       adjusted: false,
       clarifyingQuestions: [],
       latencyMs: Date.now() - started,
-      error,
+      error: serializeScreeningError(detail),
+      errorDetail: detail,
       cacheHit: false,
     };
   }
@@ -224,6 +314,7 @@ export async function screenBrief(
     clarifyingQuestions,
     latencyMs: Date.now() - started,
     error: null,
+    errorDetail: null,
     cacheHit: false,
   };
 
@@ -237,7 +328,10 @@ export async function screenBrief(
     latencyMs: outcome.latencyMs,
     inputHash: cacheKey.slice(0, 12),
     // Never log brief text or emails — only a short hash of the cache key salt.
-    briefIdSalt: createHash('sha256').update(input.brief.brandName).digest('hex').slice(0, 8),
+    briefIdSalt: createHash('sha256')
+      .update(input.brief.brandName)
+      .digest('hex')
+      .slice(0, 8),
   });
 
   if (cache) {

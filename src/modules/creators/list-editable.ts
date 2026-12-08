@@ -23,37 +23,21 @@ export async function listEditableCreators(input: {
 }): Promise<EditableCreator[]> {
   const { db, roles } = input;
 
-  let rows: Array<{
-    id: string;
-    displayName: string;
-    handle: string;
-    visibility: string;
-  }>;
-
-  if (roles.isPlatformAdmin) {
-    rows = await db
-      .select({
-        id: creators.id,
-        displayName: creators.displayName,
-        handle: creators.handle,
-        visibility: creators.visibility,
-      })
-      .from(creators);
-  } else {
-    const creatorIds = [
-      ...new Set([...roles.ownedCreatorIds, ...roles.agencyCreatorIds]),
-    ];
-    if (creatorIds.length === 0) return [];
-    rows = await db
-      .select({
-        id: creators.id,
-        displayName: creators.displayName,
-        handle: creators.handle,
-        visibility: creators.visibility,
-      })
-      .from(creators)
-      .where(inArray(creators.id, creatorIds));
-  }
+  // Creator dashboard list = owned + agency roster only.
+  // Platform admins still manage everyone from /admin — never dump all pages here.
+  const creatorIds = [
+    ...new Set([...roles.ownedCreatorIds, ...roles.agencyCreatorIds]),
+  ];
+  if (creatorIds.length === 0) return [];
+  const rows = await db
+    .select({
+      id: creators.id,
+      displayName: creators.displayName,
+      handle: creators.handle,
+      visibility: creators.visibility,
+    })
+    .from(creators)
+    .where(inArray(creators.id, creatorIds));
 
   const agencyIds = roles.agencyMemberships.map((m) => m.agencyId);
   const canEditFlags = new Map<string, boolean | null>();

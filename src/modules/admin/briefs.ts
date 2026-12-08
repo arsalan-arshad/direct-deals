@@ -10,6 +10,7 @@ import {
   creators,
   screeningRuns,
 } from '@/src/db/schema';
+import { adminReasonFromStoredError } from '@/src/modules/gatekeeper';
 
 import type { AdminDb } from './overview';
 
@@ -70,6 +71,12 @@ export type AdminBriefDetail = AdminBriefListItem & {
     summary: string | null;
     result: unknown;
     promptVersion: string | null;
+    /** Raw screening_runs.error (JSON or legacy code). */
+    error: string | null;
+    /** Admin-only short reason, e.g. "Gemini: 401 invalid key; Groq: key absent". */
+    errorReason: string | null;
+    provider: string | null;
+    model: string | null;
     createdAt: Date;
   }>;
 };
@@ -111,13 +118,22 @@ export async function getAdminBriefDetail(
       summary: screeningRuns.summary,
       result: screeningRuns.result,
       promptVersion: screeningRuns.promptVersion,
+      error: screeningRuns.error,
+      provider: screeningRuns.provider,
+      model: screeningRuns.model,
       createdAt: screeningRuns.createdAt,
     })
     .from(screeningRuns)
     .where(eq(screeningRuns.briefId, briefId))
     .orderBy(desc(screeningRuns.runNumber));
 
-  return { ...row, screeningRuns: runs };
+  return {
+    ...row,
+    screeningRuns: runs.map((run) => ({
+      ...run,
+      errorReason: adminReasonFromStoredError(run.error),
+    })),
+  };
 }
 
 export async function deleteAdminBrief(

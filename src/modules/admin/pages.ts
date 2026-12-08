@@ -109,6 +109,8 @@ export async function moderateCreatorPage(input: {
   action: AdminPageAction;
   mailer?: Mailer;
   appOrigin?: string;
+  /** Required to claim outbound_emails (pepper hash). Empty → skip email. */
+  pepper?: string;
 }): Promise<ModeratePageResult> {
   const { db, creatorId, actorUserId, action } = input;
 
@@ -198,7 +200,30 @@ export async function moderateCreatorPage(input: {
     },
   });
 
-  if (action.action === 'reject' && page.ownerUserId && input.mailer) {
+  const pepper = input.pepper ?? '';
+  const origin = input.appOrigin ?? 'https://deals.arsalandev.studio';
+
+  if (pepper) {
+    const {
+      clearPageApprovedLedgerForCreator,
+      clearPageRejectedLedgerForCreator,
+    } = await import('@/src/modules/email/send-page-moderation-email');
+    // Suspend clears prior approve ledger so a later re-approve can email again.
+    if (action.action === 'suspend') {
+      await clearPageApprovedLedgerForCreator(db, creatorId);
+    }
+    // Approve clears prior reject ledger so a later reject can email again.
+    if (action.action === 'approve') {
+      await clearPageRejectedLedgerForCreator(db, creatorId);
+    }
+  }
+
+  if (
+    action.action === 'reject' &&
+    page.ownerUserId &&
+    input.mailer &&
+    pepper
+  ) {
     const owner = await db
       .select({ email: users.email })
       .from(users)
@@ -206,28 +231,29 @@ export async function moderateCreatorPage(input: {
       .limit(1);
     const email = owner[0]?.email;
     if (email) {
-      const { pageRejectedHtml, pageRejectedSubject, pageRejectedText } =
-        await import('@/src/modules/email/templates/page-rejected');
-      await input.mailer.send({
-        to: email,
-        subject: pageRejectedSubject(page.displayName),
-        text: pageRejectedText({
-          displayName: page.displayName,
-          handle: page.handle,
-          reason: action.reason,
-          appOrigin: input.appOrigin ?? 'https://deals.arsalandev.studio',
-        }),
-        html: pageRejectedHtml({
-          displayName: page.displayName,
-          handle: page.handle,
-          reason: action.reason,
-          appOrigin: input.appOrigin ?? 'https://deals.arsalandev.studio',
-        }),
+      const { sendPageRejectedEmail } = await import(
+        '@/src/modules/email/send-page-moderation-email'
+      );
+      await sendPageRejectedEmail({
+        db,
+        mailer: input.mailer,
+        pepper,
+        creatorId,
+        recipientEmail: email,
+        displayName: page.displayName,
+        handle: page.handle,
+        reason: action.reason,
+        appOrigin: origin,
       });
     }
   }
 
-  if (action.action === 'approve' && page.ownerUserId && input.mailer) {
+  if (
+    action.action === 'approve' &&
+    page.ownerUserId &&
+    input.mailer &&
+    pepper
+  ) {
     const owner = await db
       .select({ email: users.email })
       .from(users)
@@ -235,22 +261,18 @@ export async function moderateCreatorPage(input: {
       .limit(1);
     const email = owner[0]?.email;
     if (email) {
-      const { pageApprovedHtml, pageApprovedSubject, pageApprovedText } =
-        await import('@/src/modules/email/templates/page-approved');
-      const origin = input.appOrigin ?? 'https://deals.arsalandev.studio';
-      await input.mailer.send({
-        to: email,
-        subject: pageApprovedSubject(page.displayName),
-        text: pageApprovedText({
-          displayName: page.displayName,
-          handle: page.handle,
-          pageUrl: `${origin}/@${page.handle}`,
-        }),
-        html: pageApprovedHtml({
-          displayName: page.displayName,
-          handle: page.handle,
-          pageUrl: `${origin}/@${page.handle}`,
-        }),
+      const { sendPageApprovedEmail } = await import(
+        '@/src/modules/email/send-page-moderation-email'
+      );
+      await sendPageApprovedEmail({
+        db,
+        mailer: input.mailer,
+        pepper,
+        creatorId,
+        recipientEmail: email,
+        displayName: page.displayName,
+        handle: page.handle,
+        pageUrl: `${origin.replace(/\/$/, '')}/@${page.handle}`,
       });
     }
   }

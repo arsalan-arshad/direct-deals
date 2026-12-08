@@ -30,7 +30,7 @@ Sender: `Direct Deals <noreply@deals.arsalandev.studio>` (verify the domain or s
 
 ## 2. Rules
 
-- **Idempotent:** claim `(brief_id, email_type, recipient_hash)` in `outbound_emails` before sending.
+- **Idempotent:** claim `(brief_id, email_type, recipient_hash)` in `outbound_emails` before sending. Creator-scoped types (`page_approved`, `page_rejected`, invites, welcome, stats_reminder) claim on `(creator_id, email_type, recipient_hash)` with `brief_id` null. Double-click Approve/Reject must not double-send; suspend clears prior `page_approved` ledger rows so a later re-approve can send again.
 - **Suppressions:** never send to addresses in `email_suppressions` (except auth magic links, which follow Auth.js behaviour). Populate via `POST /api/webhooks/resend` (Resend bounce/complaint events); store **peppered email hashes** only. Requires `RESEND_WEBHOOK_SECRET` from the Resend webhook details page (`whsec_…`) — do not invent.
 - **No PII in logs.** Log email type, brief id, provider message id, and masked recipient (`maskEmail`) only.
 - **Brand-safe wording:** brands never see Gatekeeper scores, checks, no-go matches or internal notes.

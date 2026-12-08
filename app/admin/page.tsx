@@ -3,6 +3,8 @@ import { connection } from 'next/server';
 
 import { getDb } from '@/src/db/client';
 import { getAdminOverview } from '@/src/modules/admin';
+import { getLlmConfigStatus } from '@/src/modules/gatekeeper';
+import { getEnv } from '@/src/server/env';
 import { requireAdminPageSession } from '@/src/server/require-admin';
 
 export const instant = false;
@@ -36,6 +38,14 @@ export default async function AdminOverviewPage() {
     }
   }
 
+  const env = getEnv();
+  const llm = getLlmConfigStatus({
+    geminiApiKey: env.GEMINI_API_KEY,
+    groqApiKey: env.GROQ_API_KEY,
+    geminiModel: env.GEMINI_MODEL,
+    groqModel: env.GROQ_MODEL,
+  });
+
   const cards = [
     { label: 'Users', value: counts.users },
     { label: 'Creator pages', value: counts.creators },
@@ -63,6 +73,29 @@ export default async function AdminOverviewPage() {
           </li>
         ))}
       </ul>
+
+      <section
+        className="mt-8 rounded-[var(--dd-radius-md)] border border-[var(--dd-color-border)] bg-[var(--dd-color-surface)] px-4 py-4"
+        data-testid="admin-llm-status"
+      >
+        <h2 className="text-sm font-semibold tracking-wide text-[var(--dd-color-muted)] uppercase">
+          Gatekeeper LLM
+        </h2>
+        <p className="mt-2 text-sm text-[var(--dd-color-ink)]">
+          Gemini: {llm.providers.gemini} ({llm.models.gemini}) · Groq:{' '}
+          {llm.providers.groq} ({llm.models.groq})
+        </p>
+        {llm.lastFailureAt ? (
+          <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
+            Last failure: {llm.lastFailureSummary ?? 'unknown'} ·{' '}
+            {new Date(llm.lastFailureAt).toLocaleString()}
+          </p>
+        ) : (
+          <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
+            No LLM failures recorded in this process yet.
+          </p>
+        )}
+      </section>
     </main>
   );
 }

@@ -107,6 +107,7 @@ All require a session. Authorisation is checked in the service layer (`src/modul
 |---|---|---|---|
 | GET | `/api/creators/[id]` | Owner, agency (if can edit) | Editor data |
 | PATCH | `/api/creators/[id]/profile` | Owner, agency | Bio, photo, book-me-for, location |
+| POST | `/api/creators/[id]/photo-upload` | Owner, agency (if can edit) | Mint Cloudflare R2 signed PUT URL for jpg/png/webp ≤ 2MB; returns `uploadUrl` + `publicUrl`. `503 not_configured` when R2 env unset (paste-URL fallback). |
 | PUT | `/api/creators/[id]/stats` | Owner, agency | Replace/update platform stats; sets `stat_updated_at` |
 | PUT | `/api/creators/[id]/past-brands` | Owner, agency | Ordered list |
 | POST/PATCH/DELETE | `/api/creators/[id]/packages[…]` | Owner, agency | Packages CRUD incl. display mode |

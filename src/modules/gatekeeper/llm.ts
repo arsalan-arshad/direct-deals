@@ -2,6 +2,12 @@
  * Gemini → Groq failover LLM client (JSON mode, timeout).
  * Domain module: no Next.js imports. Works with empty keys (returns provider none).
  */
+import {
+  classifyHttpFailure,
+  recordLlmFailure,
+  sanitizeProviderMessage,
+  type LlmProviderFailure,
+} from './llm-errors';
 import type { LlmClient, LlmJsonResponse } from './types';
 
 export type LlmConfig = {
@@ -11,10 +17,14 @@ export type LlmConfig = {
   groqModel: string;
   timeoutMs: number;
   fetchImpl?: typeof fetch;
+  /** Optional logger for provider failures (no keys / prompts). */
+  onProviderFailure?: (failure: LlmProviderFailure) => void;
 };
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
-const DEFAULT_GROQ_MODEL = 'llama-3.3-70b-versatile';
+/** Current Gemini Developer API Flash-Lite (gemini-2.0-flash retired 1 Jun 2026). */
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+/** Groq free/dev replacement for llama-3.3-70b-versatile (retired 16 Aug 2026). */
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
 
 function stripJsonFences(text: string): string {
   const trimmed = text.trim();
@@ -37,6 +47,46 @@ async function fetchWithTimeout(
   }
 }
 
+async function readErrorBody(response: Response): Promise<string> {
+  try {
+    const text = await response.text();
+    // Prefer JSON error.message / error.status when present.
+    try {
+      const json = JSON.parse(text) as {
+        error?: { message?: string; status?: string; code?: number | string };
+        message?: string;
+      };
+      const msg =
+        json.error?.message ??
+        json.message ??
+        (typeof json.error?.status === 'string' ? json.error.status : null);
+      if (msg) return sanitizeProviderMessage(String(msg));
+    } catch {
+      // not JSON
+    }
+    return sanitizeProviderMessage(text);
+  } catch {
+    return '';
+  }
+}
+
+function logFailure(
+  config: LlmConfig,
+  failure: LlmProviderFailure,
+): void {
+  const tag = `[gatekeeper:llm] provider_failure`;
+  console.warn(tag, {
+    provider: failure.provider,
+    model: failure.model,
+    code: failure.code,
+    kind: failure.kind,
+    httpStatus: failure.httpStatus ?? null,
+    message: failure.message,
+  });
+  config.onProviderFailure?.(failure);
+  recordLlmFailure([failure]);
+}
+
 async function callGemini(
   config: LlmConfig,
   system: string,
@@ -46,6 +96,7 @@ async function callGemini(
   const model = config.geminiModel.trim() || DEFAULT_GEMINI_MODEL;
   const started = Date.now();
   const fetchImpl = config.fetchImpl ?? fetch;
+  const at = new Date().toISOString();
 
   const parts = [{ text: user }];
   if (correction) {
@@ -75,22 +126,23 @@ async function callGemini(
     );
 
     const latencyMs = Date.now() - started;
-    if (response.status === 429 || response.status >= 500) {
-      return {
-        ok: false,
-        provider: 'gemini',
-        model,
-        error: `gemini_http_${response.status}`,
-        latencyMs,
-      };
-    }
     if (!response.ok) {
+      const bodySnippet = await readErrorBody(response);
+      const classified = classifyHttpFailure('gemini', response.status, bodySnippet);
+      const failure: LlmProviderFailure = {
+        provider: 'gemini',
+        model,
+        at,
+        ...classified,
+      };
+      logFailure(config, failure);
       return {
         ok: false,
         provider: 'gemini',
         model,
-        error: `gemini_http_${response.status}`,
+        error: failure.code,
         latencyMs,
+        providerFailures: [failure],
       };
     }
 
@@ -102,12 +154,22 @@ async function callGemini(
       .join('')
       .trim();
     if (!text) {
+      const failure: LlmProviderFailure = {
+        provider: 'gemini',
+        model,
+        code: 'gemini_empty',
+        message: 'Empty model response',
+        kind: 'empty',
+        at,
+      };
+      logFailure(config, failure);
       return {
         ok: false,
         provider: 'gemini',
         model,
         error: 'gemini_empty',
         latencyMs,
+        providerFailures: [failure],
       };
     }
     return {
@@ -119,12 +181,23 @@ async function callGemini(
     };
   } catch (err) {
     const name = err instanceof Error ? err.name : '';
+    const isTimeout = name === 'AbortError';
+    const failure: LlmProviderFailure = {
+      provider: 'gemini',
+      model,
+      code: isTimeout ? 'gemini_timeout' : 'gemini_network',
+      message: isTimeout ? 'Request timed out' : 'Network error',
+      kind: isTimeout ? 'timeout' : 'network',
+      at,
+    };
+    logFailure(config, failure);
     return {
       ok: false,
       provider: 'gemini',
       model,
-      error: name === 'AbortError' ? 'gemini_timeout' : 'gemini_network',
+      error: failure.code,
       latencyMs: Date.now() - started,
+      providerFailures: [failure],
     };
   }
 }
@@ -138,6 +211,7 @@ async function callGroq(
   const model = config.groqModel.trim() || DEFAULT_GROQ_MODEL;
   const started = Date.now();
   const fetchImpl = config.fetchImpl ?? fetch;
+  const at = new Date().toISOString();
 
   const messages: Array<{ role: string; content: string }> = [
     { role: 'system', content: system },
@@ -170,12 +244,22 @@ async function callGroq(
 
     const latencyMs = Date.now() - started;
     if (!response.ok) {
+      const bodySnippet = await readErrorBody(response);
+      const classified = classifyHttpFailure('groq', response.status, bodySnippet);
+      const failure: LlmProviderFailure = {
+        provider: 'groq',
+        model,
+        at,
+        ...classified,
+      };
+      logFailure(config, failure);
       return {
         ok: false,
         provider: 'groq',
         model,
-        error: `groq_http_${response.status}`,
+        error: failure.code,
         latencyMs,
+        providerFailures: [failure],
       };
     }
 
@@ -184,12 +268,22 @@ async function callGroq(
     };
     const text = data.choices?.[0]?.message?.content?.trim();
     if (!text) {
+      const failure: LlmProviderFailure = {
+        provider: 'groq',
+        model,
+        code: 'groq_empty',
+        message: 'Empty model response',
+        kind: 'empty',
+        at,
+      };
+      logFailure(config, failure);
       return {
         ok: false,
         provider: 'groq',
         model,
         error: 'groq_empty',
         latencyMs,
+        providerFailures: [failure],
       };
     }
     return {
@@ -201,19 +295,31 @@ async function callGroq(
     };
   } catch (err) {
     const name = err instanceof Error ? err.name : '';
+    const isTimeout = name === 'AbortError';
+    const failure: LlmProviderFailure = {
+      provider: 'groq',
+      model,
+      code: isTimeout ? 'groq_timeout' : 'groq_network',
+      message: isTimeout ? 'Request timed out' : 'Network error',
+      kind: isTimeout ? 'timeout' : 'network',
+      at,
+    };
+    logFailure(config, failure);
     return {
       ok: false,
       provider: 'groq',
       model,
-      error: name === 'AbortError' ? 'groq_timeout' : 'groq_network',
+      error: failure.code,
       latencyMs: Date.now() - started,
+      providerFailures: [failure],
     };
   }
 }
 
 /**
  * Create an LLM client. Empty keys → completeJson returns ok:false / provider none
- * without making network calls (graceful skip).
+ * without making network calls (graceful skip). When both providers fail, returns
+ * combined providerFailures (never silently drops the first failure).
  */
 export function createLlmClient(config: LlmConfig): LlmClient {
   const hasGemini = config.geminiApiKey.trim().length > 0;
@@ -222,23 +328,48 @@ export function createLlmClient(config: LlmConfig): LlmClient {
   return {
     async completeJson({ system, user, correction }) {
       if (!hasGemini && !hasGroq) {
+        const at = new Date().toISOString();
+        const failure: LlmProviderFailure = {
+          provider: 'none',
+          model: null,
+          code: 'llm_keys_absent',
+          message: 'GEMINI_API_KEY and GROQ_API_KEY are both empty',
+          kind: 'keys_absent',
+          at,
+        };
+        logFailure(config, failure);
         return {
           ok: false,
           provider: 'none',
           model: null,
           error: 'llm_keys_absent',
           latencyMs: 0,
+          providerFailures: [failure],
         };
       }
+
+      const failures: LlmProviderFailure[] = [];
 
       if (hasGemini) {
         const gemini = await callGemini(config, system, user, correction);
         if (gemini.ok) return gemini;
-        // Failover on timeout / 429 / 5xx / network; also try Groq on other Gemini errors.
+        if (gemini.providerFailures) failures.push(...gemini.providerFailures);
         if (hasGroq) {
-          return callGroq(config, system, user, correction);
+          const groq = await callGroq(config, system, user, correction);
+          if (groq.ok) return groq;
+          if (groq.providerFailures) failures.push(...groq.providerFailures);
+          // Re-record combined (individual already logged).
+          recordLlmFailure(failures);
+          return {
+            ok: false,
+            provider: 'none',
+            model: null,
+            error: failures.map((f) => f.code).join('+') || 'llm_unavailable',
+            latencyMs: (gemini.latencyMs ?? 0) + (groq.latencyMs ?? 0),
+            providerFailures: failures,
+          };
         }
-        return gemini;
+        return { ...gemini, providerFailures: failures };
       }
 
       return callGroq(config, system, user, correction);

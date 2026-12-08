@@ -191,9 +191,9 @@ Template:
 
 ## ADR-025: Phase 8 page editor — URL photo + banner; E9 opt-in
 - **Date:** 5 Dec 2026
-- **Status:** accepted
+- **Status:** superseded by ADR-042 for photo storage
 - **Context:** Pilots need to keep public pages accurate without engineer help; photo object storage choice is still open; scheduled email must not spam.
-- **Decision:** Ship S11 at `/dashboard/creators/[creatorId]/edit` (session-protected) with tabs Profile / Stats / Past brands / Packages / No-go / Settings. Domain services in `src/modules/creators/` enforce owner + `agency_can_edit` (+ platform admin). APIs match `docs/API_ROUTES.md` §5. Photo is a **URL / path field** until Arsalan picks storage. Stale banner uses `STATS_STALE_AFTER_DAYS` (default 30) for visible stats with a follower count. E9 template + `sendStatsReminder` with at-most-weekly claim per creator+recipient; trigger is `POST /api/creators/[id]/stats-reminder` (platform admin only) — **no cron** until email is solid on Railway.
+- **Decision:** Ship S11 at `/dashboard/creators/[creatorId]/edit` (session-protected) with tabs Profile / Stats / Past brands / Packages / No-go / Settings. Domain services in `src/modules/creators/` enforce owner + `agency_can_edit` (+ platform admin). APIs match `docs/API_ROUTES.md` §5. Photo started as a **URL / path field**; object storage landed in ADR-042. Stale banner uses `STATS_STALE_AFTER_DAYS` (default 30) for visible stats with a follower count. E9 template + `sendStatsReminder` with at-most-weekly claim per creator+recipient; trigger is `POST /api/creators/[id]/stats-reminder` (platform admin only) — **no cron** until email is solid on Railway.
 - **Consequences:** Pilots can edit pages after login. Railway checkpoint 8: default `STATS_STALE_AFTER_DAYS=30` is enough; optional scheduled E9 later. Handle changes remain out of creator self-serve after publish.
 
 ## ADR-026: Phase 9 agency mode — roster invites + shared inbox
@@ -308,3 +308,17 @@ Template:
 - **Decision:** Trust Credentials `authorize()` (allowlist + password). On non-`AuthError` success (and no `?error=` in the returned URL), return `{ ok: true, redirectTo: postLoginPath({ isPlatformAdmin: true, … }) }` without calling `auth()`. Keep the client hard navigate. Show the error alert only when `!ok`.
 - **Consequences:** Successful admin login never paints the invalid-credentials message. CI E2E sets fictional `PLATFORM_ADMIN_EMAILS` + `PLATFORM_ADMIN_PASSWORD` and asserts no error flash.
 
+
+## ADR-041: Gatekeeper failure visibility + current LLM model defaults
+- **Date:** 8 Dec 2026
+- **Status:** accepted
+- **Context:** Live screening always ended in `needs_review` / "Screening unavailable" with no score. Failures (missing keys, retired models, auth errors) were collapsed into a generic string; admins could not see why. Defaults still pinned `gemini-2.0-flash` (retired 1 Jun 2026) and `llama-3.3-70b-versatile` (retired for free/dev 16 Aug 2026).
+- **Decision:** Persist structured `screening_runs.error` JSON `{ code, message, at, providers[] }` (no keys/prompts). Log each provider failure with provider/model/HTTP/kind. Admin brief detail shows a short reason (e.g. `Gemini: 401 …; Groq: key absent`). `/admin` overview shows LLM key present/absent + last failure from the same helper as `/api/health/llm`. Boot warns when both keys are empty. Defaults: `gemini-3.5-flash-lite` and `openai/gpt-oss-120b`. Never cache failed screening outcomes.
+- **Consequences:** With valid Railway keys + current model ids, briefs get real scores; otherwise admins see the exact reason. Arsalan must set `GEMINI_API_KEY` and/or `GROQ_API_KEY` (and may override `GEMINI_MODEL` / `GROQ_MODEL`).
+
+## ADR-042: Cloudflare R2 profile photo upload (paste-URL fallback)
+- **Date:** 8 Dec 2026
+- **Status:** accepted
+- **Context:** ADR-025 deferred photo object storage; paste URL alone is weak for pilots.
+- **Decision:** Optional Cloudflare R2 via S3-compatible signed PUT. Authenticated `POST /api/creators/[id]/photo-upload` returns `{ uploadUrl, publicUrl }` for jpeg/png/webp ≤ ~2MB. Browser may resize/compress with canvas before PUT. Env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `R2_PUBLIC_BASE_URL`. When unset → `503 not_configured` and paste-URL field remains. Store the public R2 URL on `creators.photo_url`.
+- **Consequences:** Arsalan must create an R2 bucket + API token and set the five Railway vars (plus a public base URL / custom domain) before upload works in production. No secrets committed.

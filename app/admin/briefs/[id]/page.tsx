@@ -58,9 +58,19 @@ export default async function AdminBriefDetailPage({
             <li key={run.id} className="rounded border p-3 text-sm">
               <p>
                 Run #{run.runNumber} · score {run.score ?? '—'} · {run.recommendation ?? '—'}
+                {run.provider ? ` · ${run.provider}` : ''}
+                {run.model ? ` / ${run.model}` : ''}
                 {run.promptVersion ? ` · ${run.promptVersion}` : ''}
               </p>
               {run.summary ? <p className="mt-1 text-[var(--dd-color-ink-soft)]">{run.summary}</p> : null}
+              {run.errorReason ? (
+                <p
+                  className="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-amber-950"
+                  data-testid="screening-error-reason"
+                >
+                  Screening failure (admin): {run.errorReason}
+                </p>
+              ) : null}
               <pre className="mt-2 max-h-64 overflow-auto rounded bg-[var(--dd-color-surface)] p-2 text-xs">
                 {JSON.stringify(run.result, null, 2)}
               </pre>
