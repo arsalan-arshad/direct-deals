@@ -3,7 +3,7 @@ import { connection } from 'next/server';
 
 import { getDb } from '@/src/db/client';
 import { getAdminOverview } from '@/src/modules/admin';
-import { getLlmConfigStatus } from '@/src/modules/gatekeeper';
+import { resolveAdminLlmConfigStatus } from '@/src/modules/admin';
 import { getEnv } from '@/src/server/env';
 import { requireAdminPageSession } from '@/src/server/require-admin';
 
@@ -39,11 +39,12 @@ export default async function AdminOverviewPage() {
   }
 
   const env = getEnv();
-  const llm = getLlmConfigStatus({
+  const llm = await resolveAdminLlmConfigStatus({
     geminiApiKey: env.GEMINI_API_KEY,
     groqApiKey: env.GROQ_API_KEY,
     geminiModel: env.GEMINI_MODEL,
     groqModel: env.GROQ_MODEL,
+    db: process.env.DATABASE_URL ? getDb() : null,
   });
 
   const cards = [
@@ -89,10 +90,11 @@ export default async function AdminOverviewPage() {
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
             Last failure: {llm.lastFailureSummary ?? 'unknown'} ·{' '}
             {new Date(llm.lastFailureAt).toLocaleString()}
+            {llm.lastFailureSource === 'database' ? ' · from screening history' : ''}
           </p>
         ) : (
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
-            No LLM failures recorded in this process yet.
+            No LLM failures recorded yet.
           </p>
         )}
       </section>

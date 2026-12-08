@@ -141,7 +141,7 @@ Agency onboarding body: `name`, optional `websiteUrl`, optional `inviteCreatorHa
 | Method | Path | Auth | Description |
 |---|---|---|---|
 | GET | `/api/health` | – | `{ "ok": true }` + DB ping |
-| GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` | Provider health probe (Gatekeeper pattern) |
+| GET | `/api/health/llm` | `Authorization: Bearer $ADMIN_TOKEN` **or** platform-admin session | Provider health probe (Gatekeeper pattern) |
 | POST | `/api/webhooks/resend` | Resend/Svix signature (`svix-id`, `svix-timestamp`, `svix-signature`) + `RESEND_WEBHOOK_SECRET` | Bounces/complaints (`email.bounced`, `email.complained`, optional `suppression.added`) → hashed `email_suppressions`. Empty secret → `503 webhook_not_configured`. Invalid sig → `401 invalid_signature`. |
 | GET | `/admin` | Platform admin session | Unauthenticated → Credentials email+password form (**200**). Signed-in non-admins → styled **HTTP 404**. |
 | GET | `/admin/…` | Platform admin session | Nested admin UI. Unauthenticated → **307** `/admin`. Signed-in non-admins → styled **HTTP 404**. |

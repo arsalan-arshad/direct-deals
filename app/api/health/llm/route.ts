@@ -1,31 +1,36 @@
 import { NextResponse } from 'next/server';
 
-import { createLlmClient, getLlmConfigStatus } from '@/src/modules/gatekeeper';
+import { getDb } from '@/src/db/client';
+import { resolveAdminLlmConfigStatus } from '@/src/modules/admin';
+import { createLlmClient } from '@/src/modules/gatekeeper';
 import { jsonError } from '@/src/server/api-error';
+import { requirePlatformAdmin } from '@/src/server/admin-auth';
 import { getEnv } from '@/src/server/env';
 
 /**
  * GET /api/health/llm — privileged LLM probe (API_ROUTES §7).
- * Requires Authorization: Bearer $ADMIN_TOKEN. Never leaks keys.
+ * Auth: Authorization: Bearer $ADMIN_TOKEN **or** signed-in platform admin session.
+ * Never leaks keys.
  */
 export async function GET(request: Request) {
+  const auth = await requirePlatformAdmin(request);
+  if (!auth.ok) {
+    return jsonError(
+      auth.code === 'forbidden' ? 403 : 401,
+      auth.code,
+      auth.message,
+    );
+  }
+
   const env = getEnv();
-  const adminToken = env.ADMIN_TOKEN.trim();
-  if (!adminToken) {
-    return jsonError(401, 'unauthenticated', 'Admin token not configured.');
-  }
+  const db = process.env.DATABASE_URL ? getDb() : null;
 
-  const header = request.headers.get('authorization') ?? '';
-  const expected = `Bearer ${adminToken}`;
-  if (header !== expected) {
-    return jsonError(401, 'unauthenticated', 'Invalid admin token.');
-  }
-
-  const status = getLlmConfigStatus({
+  const status = await resolveAdminLlmConfigStatus({
     geminiApiKey: env.GEMINI_API_KEY,
     groqApiKey: env.GROQ_API_KEY,
     geminiModel: env.GEMINI_MODEL,
     groqModel: env.GROQ_MODEL,
+    db,
   });
 
   if (!status.anyKeyPresent) {
@@ -35,6 +40,7 @@ export async function GET(request: Request) {
       models: status.models,
       lastFailureAt: status.lastFailureAt,
       lastFailureSummary: status.lastFailureSummary,
+      lastFailureSource: status.lastFailureSource,
       message: 'No LLM API keys configured',
     });
   }
@@ -52,11 +58,12 @@ export async function GET(request: Request) {
     user: '{"task":"health_probe"}',
   });
 
-  const refreshed = getLlmConfigStatus({
+  const refreshed = await resolveAdminLlmConfigStatus({
     geminiApiKey: env.GEMINI_API_KEY,
     groqApiKey: env.GROQ_API_KEY,
     geminiModel: env.GEMINI_MODEL,
     groqModel: env.GROQ_MODEL,
+    db,
   });
 
   return NextResponse.json({
@@ -69,6 +76,7 @@ export async function GET(request: Request) {
     models: refreshed.models,
     lastFailureAt: refreshed.lastFailureAt,
     lastFailureSummary: refreshed.lastFailureSummary,
+    lastFailureSource: refreshed.lastFailureSource,
     error: probe.ok ? null : probe.error,
     providerFailures: probe.ok ? null : (probe.providerFailures ?? null),
   });
