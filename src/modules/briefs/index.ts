@@ -7,6 +7,7 @@ export {
   BUDGET_RANGE_OPTIONS,
   budgetRangeBounds,
   budgetRangeLabel,
+  budgetRangesForCurrency,
   getBudgetRangeOption,
   isBudgetRangeValue,
   type BudgetRangeOption,

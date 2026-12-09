@@ -16,80 +16,138 @@ export type BudgetRangeOption = {
   currency: string | null;
 };
 
+const DEFAULT_CURRENCY = 'AUD';
+
+type BudgetRangeBase = {
+  value: string;
+  /** Amount portion only; currency code is prefixed for display. */
+  amountLabel: string;
+  minMinor: number | null;
+  maxMinor: number | null;
+  /** When false, no currency (prefer not to say). */
+  priced: boolean;
+};
+
 /**
  * Ordered bands + "Prefer not to say".
  * Values match seed examples where possible (`1000-2500`, `prefer_not_to_say`, `500-1000`).
  */
-export const BUDGET_RANGE_OPTIONS: readonly BudgetRangeOption[] = [
+const BUDGET_RANGE_BASE: readonly BudgetRangeBase[] = [
   {
     value: 'under-500',
-    label: 'Under 500',
+    amountLabel: 'Under 500',
     minMinor: 0,
     maxMinor: 49_999,
-    currency: 'AUD',
+    priced: true,
   },
   {
     value: '500-1000',
-    label: '500 – 1,000',
+    amountLabel: '500 – 1,000',
     minMinor: 50_000,
     maxMinor: 100_000,
-    currency: 'AUD',
+    priced: true,
   },
   {
     value: '1000-2500',
-    label: '1,000 – 2,500',
+    amountLabel: '1,000 – 2,500',
     minMinor: 100_000,
     maxMinor: 250_000,
-    currency: 'AUD',
+    priced: true,
   },
   {
     value: '2500-5000',
-    label: '2,500 – 5,000',
+    amountLabel: '2,500 – 5,000',
     minMinor: 250_000,
     maxMinor: 500_000,
-    currency: 'AUD',
+    priced: true,
   },
   {
     value: '5000-plus',
-    label: '5,000+',
+    amountLabel: '5,000+',
     minMinor: 500_000,
     maxMinor: null,
-    currency: 'AUD',
+    priced: true,
   },
   {
     value: 'prefer_not_to_say',
-    label: 'Prefer not to say',
+    amountLabel: 'Prefer not to say',
     minMinor: null,
     maxMinor: null,
-    currency: null,
+    priced: false,
   },
 ] as const;
 
-const byValue = new Map(BUDGET_RANGE_OPTIONS.map((o) => [o.value, o]));
+const byValue = new Map(BUDGET_RANGE_BASE.map((o) => [o.value, o]));
+
+function normaliseCurrency(currency: string | null | undefined): string {
+  const code = currency?.trim().toUpperCase();
+  return code && /^[A-Z]{3}$/.test(code) ? code : DEFAULT_CURRENCY;
+}
+
+function labelFor(base: BudgetRangeBase, currency: string): string {
+  if (!base.priced) return base.amountLabel;
+  return `${currency} ${base.amountLabel}`;
+}
+
+function toOption(base: BudgetRangeBase, currency: string): BudgetRangeOption {
+  return {
+    value: base.value,
+    label: labelFor(base, currency),
+    minMinor: base.minMinor,
+    maxMinor: base.maxMinor,
+    currency: base.priced ? currency : null,
+  };
+}
+
+/** Default options using AUD (legacy callers / tests). */
+export const BUDGET_RANGE_OPTIONS: readonly BudgetRangeOption[] = BUDGET_RANGE_BASE.map(
+  (base) => toOption(base, DEFAULT_CURRENCY),
+);
+
+/** Options labelled with the creator page currency (e.g. "AUD 500 – 1,000"). */
+export function budgetRangesForCurrency(
+  currency: string | null | undefined,
+): BudgetRangeOption[] {
+  const code = normaliseCurrency(currency);
+  return BUDGET_RANGE_BASE.map((base) => toOption(base, code));
+}
 
 export function isBudgetRangeValue(value: string): boolean {
   return byValue.has(value);
 }
 
-export function getBudgetRangeOption(value: string): BudgetRangeOption | undefined {
-  return byValue.get(value);
+export function getBudgetRangeOption(
+  value: string,
+  currency?: string | null,
+): BudgetRangeOption | undefined {
+  const base = byValue.get(value);
+  if (!base) return undefined;
+  return toOption(base, normaliseCurrency(currency));
 }
 
 /** Label for emails / dashboard; falls back to the raw value. */
-export function budgetRangeLabel(value: string): string {
-  return byValue.get(value)?.label ?? value;
+export function budgetRangeLabel(
+  value: string,
+  currency?: string | null,
+): string {
+  const base = byValue.get(value);
+  if (!base) return value;
+  return labelFor(base, normaliseCurrency(currency));
 }
 
-export function budgetRangeBounds(value: string): {
+export function budgetRangeBounds(
+  value: string,
+  currency?: string | null,
+): {
   minMinor: number | null;
   maxMinor: number | null;
   currency: string | null;
 } {
-  const opt = byValue.get(value);
-  if (!opt) return { minMinor: null, maxMinor: null, currency: null };
+  const base = byValue.get(value);
+  if (!base) return { minMinor: null, maxMinor: null, currency: null };
   return {
-    minMinor: opt.minMinor,
-    maxMinor: opt.maxMinor,
-    currency: opt.currency,
+    minMinor: base.minMinor,
+    maxMinor: base.maxMinor,
+    currency: base.priced ? normaliseCurrency(currency) : null,
   };
 }

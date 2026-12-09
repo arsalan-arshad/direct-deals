@@ -17,15 +17,15 @@ import {
   agencyCreators,
   agencyMembers,
   briefs,
-  creatorNoGoCategories,
   creatorStats,
   creators,
   noGoCategories,
   packages,
-  pastBrands,
   screeningRuns,
   users,
 } from '../schema';
+
+import { upsertAlexsampleCreator } from './upsert-alexsample';
 
 loadEnv({ path: '.env.local' });
 loadEnv();
@@ -113,19 +113,6 @@ async function seed() {
       })
       .returning();
 
-    const [alexUser] = await db
-      .insert(users)
-      .values({
-        email: 'alex@example.com',
-        name: 'Alex Sample',
-        isPlatformAdmin: false,
-      })
-      .onConflictDoUpdate({
-        target: users.email,
-        set: { name: 'Alex Sample' },
-      })
-      .returning();
-
     // Fictional agency admin (invite-only sign-in for local agency mode).
     const [samAdmin] = await db
       .insert(users)
@@ -149,157 +136,33 @@ async function seed() {
       })
       .onConflictDoNothing();
 
+    // --- @alexsample (live fictional, polished example copy) ---
+    const { creatorId: alexId } = await upsertAlexsampleCreator(db, {
+      agencyId: sampleAgency.id,
+    });
+
+    const [alexUser] = await db
+      .select()
+      .from(users)
+      .where(eq(users.email, 'alex@example.com'))
+      .limit(1);
+
     // Optional: Alex also on Sample Talent team as member (dual role demo).
-    await db
-      .insert(agencyMembers)
-      .values({
-        agencyId: sampleAgency.id,
-        userId: alexUser.id,
-        role: 'member',
-      })
-      .onConflictDoNothing();
-
-    // --- @alexsample (live fictional) ---
-    const [alex] = await db
-      .insert(creators)
-      .values({
-        handle: 'alexsample',
-        displayName: 'Alex Sample',
-        ownerUserId: alexUser.id,
-        bio: 'Fictional lifestyle creator for local development and tests.',
-        bookMeFor: ['Reels', 'Stories', 'Events'],
-        locationLabel: 'Example City',
-        visibility: 'live',
-        briefsEnabled: true,
-        consentStatus: 'granted',
-        photoUrl: '/brand/logo-mark.svg',
-      })
-      .onConflictDoUpdate({
-        target: creators.handle,
-        set: {
-          displayName: 'Alex Sample',
-          ownerUserId: alexUser.id,
-          bio: 'Fictional lifestyle creator for local development and tests.',
-          bookMeFor: ['Reels', 'Stories', 'Events'],
-          locationLabel: 'Example City',
-          visibility: 'live',
-          briefsEnabled: true,
-          consentStatus: 'granted',
-          photoUrl: '/brand/logo-mark.svg',
-        },
-      })
-      .returning();
-
-    await db
-      .insert(creatorStats)
-      .values([
-        {
-          creatorId: alex.id,
-          platform: 'instagram',
-          followerCount: 12_500,
-          isVisible: true,
-          sourceNote: 'fictional seed — not a real account',
-          statUpdatedAt: new Date(),
-          profileUrl: 'https://instagram.example/alexsample',
-        },
-        {
-          creatorId: alex.id,
-          platform: 'tiktok',
-          followerCount: 8_200,
-          isVisible: true,
-          sourceNote: 'fictional seed — not a real account',
-          statUpdatedAt: new Date(),
-        },
-      ])
-      .onConflictDoNothing();
-
-    // Packages for Alex (idempotent: insert only when none exist)
-    const existingAlexPackages = await db
-      .select({ id: packages.id })
-      .from(packages)
-      .where(eq(packages.creatorId, alex.id));
-    if (existingAlexPackages.length === 0) {
-      await db.insert(packages).values([
-        {
-          creatorId: alex.id,
-          title: '1 Reel + 3 Stories',
-          description: 'Fictional package for seed briefs.',
-          displayMode: 'starting_from',
-          startingFromLabel: 'AUD 1,500',
-          sortOrder: 0,
-        },
-        {
-          creatorId: alex.id,
-          title: 'Event hosting',
-          description: 'Fictional event appearance package.',
-          displayMode: 'request_quote',
-          sortOrder: 1,
-        },
-        {
-          creatorId: alex.id,
-          title: '3-month ambassador',
-          description: 'Fictional longer retainer package.',
-          displayMode: 'request_quote',
-          sortOrder: 2,
-        },
-      ]);
-    }
-
-    // Past brands + public no-go (fictional; hide-empty sections exercise on public page)
-    const existingAlexBrands = await db
-      .select({ id: pastBrands.id })
-      .from(pastBrands)
-      .where(eq(pastBrands.creatorId, alex.id));
-    if (existingAlexBrands.length === 0) {
-      await db.insert(pastBrands).values([
-        {
-          creatorId: alex.id,
-          name: 'Example Tea Co',
-          linkUrl: 'https://tea.example',
-          sortOrder: 0,
-        },
-        {
-          creatorId: alex.id,
-          name: 'Harbour Swim Co',
-          linkUrl: 'https://harbourswim.example',
-          sortOrder: 1,
-        },
-      ]);
-    }
-
-    const alcohol = await db
-      .select({ id: noGoCategories.id })
-      .from(noGoCategories)
-      .where(eq(noGoCategories.slug, 'alcohol'))
-      .limit(1);
-    const gambling = await db
-      .select({ id: noGoCategories.id })
-      .from(noGoCategories)
-      .where(eq(noGoCategories.slug, 'gambling'))
-      .limit(1);
-    const existingAlexNoGo = await db
-      .select({ id: creatorNoGoCategories.id })
-      .from(creatorNoGoCategories)
-      .where(eq(creatorNoGoCategories.creatorId, alex.id));
-    if (existingAlexNoGo.length === 0 && alcohol[0] && gambling[0]) {
-      await db.insert(creatorNoGoCategories).values([
-        {
-          creatorId: alex.id,
-          categoryId: alcohol[0].id,
-          isPublic: true,
-        },
-        {
-          creatorId: alex.id,
-          categoryId: gambling[0].id,
-          isPublic: true,
-        },
-      ]);
+    if (alexUser) {
+      await db
+        .insert(agencyMembers)
+        .values({
+          agencyId: sampleAgency.id,
+          userId: alexUser.id,
+          role: 'member',
+        })
+        .onConflictDoNothing();
     }
 
     const alexPackages = await db
       .select()
       .from(packages)
-      .where(eq(packages.creatorId, alex.id));
+      .where(eq(packages.creatorId, alexId));
     const reelPackage = alexPackages.find((p) => p.title === '1 Reel + 3 Stories');
 
     // --- @jordandemo (demo_private, briefs off) ---
@@ -457,7 +320,7 @@ async function seed() {
       .insert(agencyCreators)
       .values({
         agencyId: sampleAgency.id,
-        creatorId: alex.id,
+        creatorId: alexId,
         status: 'active',
         approvalMode: 'either',
         agencyCanEdit: true,
@@ -472,7 +335,7 @@ async function seed() {
         .insert(briefs)
         .values([
           {
-            creatorId: alex.id,
+            creatorId: alexId,
             packageId: reelPackage.id,
             brandName: 'Example Tea Co',
             brandWebsiteUrl: 'https://tea.example',
@@ -493,7 +356,7 @@ async function seed() {
             submitterIpHash: sha256Hex('seed-ip-1'),
           },
           {
-            creatorId: alex.id,
+            creatorId: alexId,
             packageId: reelPackage.id,
             brandName: 'Example Crypto Drop',
             brandWebsiteUrl: 'https://crypto-drop.example',
@@ -511,7 +374,7 @@ async function seed() {
             submitterIpHash: sha256Hex('seed-ip-2'),
           },
           {
-            creatorId: alex.id,
+            creatorId: alexId,
             brandName: 'Ambiguous Startup',
             brandWebsiteUrl: 'https://ambiguous.example',
             contactName: 'Riley Review',

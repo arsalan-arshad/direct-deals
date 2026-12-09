@@ -15,6 +15,13 @@
       "when": 1796491455374,
       "tag": "0001_self_signup_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796847734913,
+      "tag": "0002_lying_baron_zemo",
+      "breakpoints": true
     }
   ]
 }

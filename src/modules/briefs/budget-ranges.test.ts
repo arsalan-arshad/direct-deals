@@ -4,6 +4,7 @@ import {
   BUDGET_RANGE_OPTIONS,
   budgetRangeBounds,
   budgetRangeLabel,
+  budgetRangesForCurrency,
   isBudgetRangeValue,
 } from './budget-ranges';
 
@@ -31,7 +32,20 @@ describe('budget ranges', () => {
     });
   });
 
-  it('labels known values', () => {
+  it('labels known values with page currency', () => {
     expect(budgetRangeLabel('prefer_not_to_say')).toBe('Prefer not to say');
+    expect(budgetRangeLabel('500-1000')).toBe('AUD 500 – 1,000');
+    expect(budgetRangeLabel('500-1000', 'USD')).toBe('USD 500 – 1,000');
+  });
+
+  it('builds options for the creator page currency', () => {
+    const options = budgetRangesForCurrency('aud');
+    expect(options.find((o) => o.value === '500-1000')?.label).toBe('AUD 500 – 1,000');
+    expect(options.find((o) => o.value === 'prefer_not_to_say')?.label).toBe(
+      'Prefer not to say',
+    );
+    expect(budgetRangesForCurrency('nzd').find((o) => o.value === 'under-500')?.label).toBe(
+      'NZD Under 500',
+    );
   });
 });

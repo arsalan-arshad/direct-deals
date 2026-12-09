@@ -148,8 +148,11 @@ export type PublicCreatorPageView = {
   displayName: string;
   photoUrl: string | null;
   bio: string | null;
+  niche: string | null;
   bookMeFor: string[];
   locationLabel: string | null;
+  /** ISO 4217 page currency for brief budget bands. */
+  currency: string;
   visibility: CreatorPageViewVisibility;
   briefsEnabled: boolean;
   managedBy: PublicManagedByView | null;
@@ -166,8 +169,10 @@ export type PublicCreatorPageSource = {
   displayName: string;
   photoUrl: string | null;
   bio: string | null;
+  niche?: string | null;
   bookMeFor: string[] | null;
   locationLabel: string | null;
+  currency?: string | null;
   visibility: string;
   briefsEnabled: boolean;
   managedBy: PublicManagedByView | null;
@@ -247,14 +252,20 @@ export function mapCreatorPageView(
       linkUrl: b.linkUrl,
     }));
 
+  const currencyRaw = source.currency?.trim().toUpperCase();
+  const currency =
+    currencyRaw && /^[A-Z]{3}$/.test(currencyRaw) ? currencyRaw : 'AUD';
+
   return {
     id: source.id,
     handle: source.handle,
     displayName: source.displayName,
     photoUrl: source.photoUrl,
     bio: source.bio,
+    niche: source.niche?.trim() ? source.niche.trim() : null,
     bookMeFor: source.bookMeFor ?? [],
     locationLabel: source.locationLabel,
+    currency,
     visibility,
     briefsEnabled: source.briefsEnabled,
     managedBy: source.managedBy,

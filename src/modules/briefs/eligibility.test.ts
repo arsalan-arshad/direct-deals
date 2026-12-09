@@ -12,7 +12,28 @@ describe('evaluateBriefEligibility', () => {
         visibility: 'live',
         briefsEnabled: true,
       }),
-    ).toEqual({ ok: true, creatorId: base.creatorId, handle: base.handle });
+    ).toEqual({
+      ok: true,
+      creatorId: base.creatorId,
+      handle: base.handle,
+      currency: 'AUD',
+    });
+  });
+
+  it('normalises page currency when provided', () => {
+    expect(
+      evaluateBriefEligibility({
+        ...base,
+        visibility: 'live',
+        briefsEnabled: true,
+        currency: 'usd',
+      }),
+    ).toEqual({
+      ok: true,
+      creatorId: base.creatorId,
+      handle: base.handle,
+      currency: 'USD',
+    });
   });
 
   it('rejects demo_private even if briefs flag were true', () => {
