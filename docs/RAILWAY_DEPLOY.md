@@ -4,6 +4,31 @@ Deploy and DNS changes happen **only when Arsalan asks**. This page is a checkli
 
 Companion: [RAILWAY_MIGRATE.md](RAILWAY_MIGRATE.md), project-store `railway-env-vars.md`, repo [`.env.example`](../.env.example).
 
+## Env vars (Railway)
+
+See [`.env.example`](../.env.example) for the full list. Notable:
+
+| Var | Purpose |
+|---|---|
+| `DATABASE_URL` | Postgres |
+| `AUTH_SECRET` / `AUTH_URL` | Auth.js (fail closed if missing) |
+| `AUTH_INVITE_ONLY` | Default `false` (open self sign-up) |
+| `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` | Platform admins |
+| `PLATFORM_ADMIN_PASSWORD` | Admin Credentials on `/admin` only (Arsalan sets) |
+| `ADMIN_TOKEN` | Optional bearer for admin/script APIs |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Real email; empty → console |
+| `RESEND_WEBHOOK_SECRET` | Bounce/complaint suppressions |
+| `GEMINI_*` / `GROQ_*` | Screening LLM |
+| `HASH_PEPPER` | Rate-limit / email hashes |
+| `BRIEF_RATE_LIMIT_PER_IP` | Prod: `5` per hour |
+| `BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY` | Default `20` |
+| `LLM_PROVIDER_PAID` | Set `true` only after confirming no-training |
+| `CRON_SECRET` | Bearer for `POST /api/cron/stats-reminders` (Railway cron `0 9 * * 1` UTC; see below) |
+| `R2_*` | Optional Cloudflare R2 photo upload (see ADR-042) |
+| `SCREENING_PROMPT_VERSION` | Optional pin; prefer repo default after prompt bumps |
+
+Never invent or commit secret values. Generate with `openssl rand -base64 32` where noted.
+
 ## Already in place
 
 - `railway.toml`: build → `preDeployCommand = ["pnpm db:migrate"]` → `pnpm start`

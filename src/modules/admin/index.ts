@@ -42,5 +42,6 @@ export {
 
 export {
   getLatestFailedScreeningStatus,
+  getLatestSuccessfulScreeningStatus,
   resolveAdminLlmConfigStatus,
 } from './llm-status';

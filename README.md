@@ -9,12 +9,18 @@
 
 ## What it is
 
+Direct Deals gives every creator (or their agency) a public page at `/@handle`. Brands open that page, pick a package, and send a brief — no brand login. **Gatekeeper** screens the brief (deterministic checks + LLM). The creator or agency Accepts or Declines; Accept shares contacts by email.
+
+Part of a larger creator-tools roadmap. Domain logic lives in `src/modules/*` (no Next.js imports, no Direct Deals branding) so it can move cleanly later.
+
+## How it works
+
 1. Creators (or agencies) sign in with a magic link, complete onboarding, and get a page at `/@handle` (starts as **pending review** until a platform admin approves).
 2. Brands (no login) open the public page and **Send a brief**.
-3. **Gatekeeper** screens the brief (deterministic checks + LLM). Humans still Accept or Decline.
+3. Gatekeeper screens; humans still Accept or Decline.
 4. Accept shares contacts by email; Decline sends a polite auto-email.
 
-Separate launch now; later merges into **CreatorOps** as the brand-deals module. Domain logic lives in `src/modules/*` (no Next.js imports, no Direct Deals branding).
+Try the fictional example: [/@alexsample](https://deals.arsalandev.studio/@alexsample).
 
 ## Roles
 
@@ -24,8 +30,6 @@ Separate launch now; later merges into **CreatorOps** as the brand-deals module.
 | **Creator** | Magic link | Own page editor, briefs inbox, Accept/Decline |
 | **Agency** | Magic link | Roster, shared inbox, optional final approval |
 | **Platform admin** | Email + password on `/admin` (+ allowlist) | `/admin` moderation (404 for signed-in non-admins) |
-
-Admins are emails in `PLATFORM_ADMIN_EMAILS` (alias `ADMIN_EMAILS`). Optional `ADMIN_TOKEN` bearer for scripts.
 
 ## Stack
 
@@ -52,28 +56,7 @@ pnpm dev                     # http://localhost:3000
 
 Useful: `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:e2e` · `pnpm build`
 
-## Env vars (Railway)
-
-See `.env.example` for the full list. Notable:
-
-| Var | Purpose |
-|---|---|
-| `DATABASE_URL` | Postgres |
-| `AUTH_SECRET` / `AUTH_URL` | Auth.js (fail closed if missing) |
-| `AUTH_INVITE_ONLY` | Default `false` (open self sign-up) |
-| `PLATFORM_ADMIN_EMAILS` / `ADMIN_EMAILS` | Platform admins |
-| `PLATFORM_ADMIN_PASSWORD` | Admin Credentials on `/admin` only (Arsalan sets) |
-| `ADMIN_TOKEN` | Optional bearer for admin/script APIs |
-| `RESEND_API_KEY` / `EMAIL_FROM` | Real email; empty → console |
-| `RESEND_WEBHOOK_SECRET` | Bounce/complaint suppressions |
-| `GEMINI_*` / `GROQ_*` | Screening LLM |
-| `HASH_PEPPER` | Rate-limit / email hashes |
-| `BRIEF_RATE_LIMIT_PER_IP` | Prod: `5` per hour |
-| `BRIEF_RATE_LIMIT_PER_CREATOR_PER_DAY` | Default `20` |
-| `LLM_PROVIDER_PAID` | Set `true` only after confirming no-training |
-| `CRON_SECRET` | Bearer for `POST /api/cron/stats-reminders` (Railway cron `0 9 * * 1` UTC; see [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md)) |
-
-Migrations: `pnpm db:migrate` (also Railway `preDeployCommand`). Docs: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md), [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md).
+Env vars for Railway and production: [docs/RAILWAY_DEPLOY.md](docs/RAILWAY_DEPLOY.md) (full list also in [`.env.example`](.env.example)). Migrations: [docs/RAILWAY_MIGRATE.md](docs/RAILWAY_MIGRATE.md).
 
 ## Admin
 
@@ -92,3 +75,7 @@ Migrations: `pnpm db:migrate` (also Railway `preDeployCommand`). Docs: [docs/RAI
 - No PII in logs; brand contacts only after Accept.
 - Gatekeeper advises; humans decide.
 - Never invent secrets, send real outreach, or push straight to `main`.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

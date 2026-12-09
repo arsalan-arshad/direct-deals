@@ -90,10 +90,11 @@ export default async function AdminOverviewPage() {
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
             Last success: {llm.lastSuccessSummary ?? 'ok'} ·{' '}
             {new Date(llm.lastSuccessAt).toLocaleString()}
+            {llm.lastSuccessSource === 'database' ? ' · from screening history' : ''}
           </p>
         ) : (
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">
-            No LLM successes recorded yet in this process.
+            No LLM successes recorded yet.
           </p>
         )}
         {llm.lastFailureAt ? (
@@ -101,6 +102,7 @@ export default async function AdminOverviewPage() {
             Last failure: {llm.lastFailureSummary ?? 'unknown'} ·{' '}
             {new Date(llm.lastFailureAt).toLocaleString()}
             {llm.lastFailureSource === 'database' ? ' · from screening history' : ''}
+            {llm.lastFailureResolved ? ' · resolved (older than last success)' : ''}
           </p>
         ) : (
           <p className="mt-1 text-xs text-[var(--dd-color-ink-soft)]">

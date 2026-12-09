@@ -80,6 +80,9 @@ export function PublicCreatorPage({
               {page.displayName}
             </h1>
             <p className="mt-1 text-sm text-[var(--dd-color-paper)]/80">@{page.handle}</p>
+            {page.niche ? (
+              <p className="mt-2 text-sm text-[var(--dd-color-paper)]/75">{page.niche}</p>
+            ) : null}
             {page.managedBy ? (
               <p className="mt-2 text-sm">
                 {page.managedBy.websiteUrl ? (
@@ -104,7 +107,7 @@ export function PublicCreatorPage({
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[var(--dd-content-max)] flex-1 px-4 py-8 pb-28 sm:px-6 sm:pb-10">
+      <main className="mx-auto w-full max-w-[var(--dd-content-max)] flex-1 px-4 py-8 pb-[calc(5.75rem+env(safe-area-inset-bottom,0px))] sm:px-6 sm:pb-10">
         {page.bio ? (
           <p className="max-w-2xl text-base leading-relaxed text-[var(--dd-color-ink-soft)]">
             {page.bio}
@@ -291,7 +294,10 @@ export function PublicCreatorPage({
         </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--dd-color-border)] bg-[var(--dd-color-surface)]/95 p-3 backdrop-blur sm:hidden">
+      <div
+        data-testid="mobile-sticky-brief-cta"
+        className="fixed inset-x-0 bottom-0 z-20 border-t border-[var(--dd-color-border)] bg-[var(--dd-color-surface)]/95 px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom,0px))] backdrop-blur sm:hidden"
+      >
         {ctaDisabled ? (
           <div>
             <Button type="button" size="lg" className="w-full" disabled>

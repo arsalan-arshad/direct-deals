@@ -5,6 +5,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  char,
   check,
   index,
   pgTable,
@@ -82,6 +83,8 @@ export const creators = pgTable(
     niche: text('niche'),
     bookMeFor: text('book_me_for').array().notNull().default(sql`'{}'::text[]`),
     locationLabel: text('location_label'),
+    /** ISO 4217 page currency for package floors and brief budget bands. */
+    currency: char('currency', { length: 3 }).notNull().default('AUD'),
 
     visibility: pageVisibilityEnum('visibility').notNull().default('draft'),
     briefsEnabled: boolean('briefs_enabled').notNull().default(true),

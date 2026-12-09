@@ -41,8 +41,10 @@ export async function GET(request: Request) {
       lastFailureAt: status.lastFailureAt,
       lastFailureSummary: status.lastFailureSummary,
       lastFailureSource: status.lastFailureSource,
+      lastFailureResolved: status.lastFailureResolved,
       lastSuccessAt: status.lastSuccessAt,
       lastSuccessSummary: status.lastSuccessSummary,
+      lastSuccessSource: status.lastSuccessSource,
       message: 'No LLM API keys configured',
     });
   }
@@ -81,8 +83,10 @@ export async function GET(request: Request) {
     lastFailureAt: refreshed.lastFailureAt,
     lastFailureSummary: refreshed.lastFailureSummary,
     lastFailureSource: refreshed.lastFailureSource,
+    lastFailureResolved: refreshed.lastFailureResolved,
     lastSuccessAt: refreshed.lastSuccessAt,
     lastSuccessSummary: refreshed.lastSuccessSummary,
+    lastSuccessSource: refreshed.lastSuccessSource,
     error: probe.ok ? null : probe.error,
     providerFailures: probe.ok ? null : (probe.providerFailures ?? null),
   });

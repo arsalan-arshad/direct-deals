@@ -194,6 +194,7 @@ Auth.js adapter tables (`user`, `account`, `session`, `verificationToken`) are *
 | `niche` | text | Optional public niche label. |
 | `book_me_for` | text[] | Tags, for example `{"Presenting","Reels","Events"}`. |
 | `location_label` | text | Optional public location, for example "Australia". |
+| `currency` | char(3) | ISO 4217 page currency for brief budget bands (default `AUD`). |
 | `visibility` | `page_visibility` | Default `draft`. Self sign-up creates `pending_review` (404 to visitors until admin approves). |
 | `briefs_enabled` | boolean | Default true for live pages; **must be false** when `visibility = demo_private`. DB check constraint. |
 | `consent_status` | `consent_status` | Default `not_requested`. A page about a real person created by someone else stays `demo_private` until `granted`. |

@@ -6,7 +6,7 @@ import { Suspense } from 'react';
 
 import { BriefForm } from '@/components/briefs/brief-form';
 import { getDb } from '@/src/db/client';
-import { BUDGET_RANGE_OPTIONS } from '@/src/modules/briefs';
+import { budgetRangesForCurrency } from '@/src/modules/briefs';
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
 
 /** DB-backed page: allow blocking render under cacheComponents (Next.js 16). */
@@ -77,7 +77,7 @@ export default async function BriefFormPage({ params, searchParams }: PageProps)
             title: p.title,
             priceLabel: p.priceLabel,
           }))}
-          budgetRanges={[...BUDGET_RANGE_OPTIONS]}
+          budgetRanges={budgetRangesForCurrency(page.currency)}
           initialPackageId={initialPackageId}
         />
       </Suspense>

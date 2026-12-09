@@ -59,7 +59,11 @@ export {
   type LlmProviderFailure,
   type ScreeningErrorDetail,
 } from './llm-errors';
-export { getLlmConfigStatus, mergeLlmConfigStatus } from './llm-status';
+export {
+  getLlmConfigStatus,
+  isFailureOlderThanSuccess,
+  mergeLlmConfigStatus,
+} from './llm-status';
 export type { LlmConfigStatus } from './llm-status';
 
 export type ScreenBriefOptions = ScreenBriefDeps & {

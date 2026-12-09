@@ -1,7 +1,7 @@
 /**
- * Admin-facing LLM status: merge process memory with latest failed screening_runs.
+ * Admin-facing LLM status: merge process memory with screening_runs history.
  */
-import { desc, eq, isNotNull, or } from 'drizzle-orm';
+import { and, desc, eq, isNotNull, isNull, ne, or } from 'drizzle-orm';
 
 import { screeningRuns } from '@/src/db/schema';
 import {
@@ -56,6 +56,44 @@ export async function getLatestFailedScreeningStatus(
   };
 }
 
+/**
+ * Latest successful LLM-backed screening run (survives deploys).
+ * Never returns brief text — only provider/model labels.
+ */
+export async function getLatestSuccessfulScreeningStatus(
+  db: AdminDb,
+): Promise<{ at: string; summary: string } | null> {
+  const rows = await db
+    .select({
+      provider: screeningRuns.provider,
+      model: screeningRuns.model,
+      createdAt: screeningRuns.createdAt,
+    })
+    .from(screeningRuns)
+    .where(
+      and(
+        eq(screeningRuns.schemaValid, true),
+        isNull(screeningRuns.error),
+        ne(screeningRuns.provider, 'none'),
+      ),
+    )
+    .orderBy(desc(screeningRuns.createdAt))
+    .limit(1);
+
+  const row = rows[0];
+  if (!row) return null;
+
+  const provider = row.provider.trim() || 'llm';
+  const summary = row.model?.trim()
+    ? `${provider} (${row.model.trim()})`
+    : provider;
+
+  return {
+    at: row.createdAt.toISOString(),
+    summary,
+  };
+}
+
 export async function resolveAdminLlmConfigStatus(input: {
   geminiApiKey: string;
   groqApiKey: string;
@@ -66,8 +104,11 @@ export async function resolveAdminLlmConfigStatus(input: {
   const base = getLlmConfigStatus(input);
   if (!input.db) return base;
   try {
-    const fromDb = await getLatestFailedScreeningStatus(input.db);
-    return mergeLlmConfigStatus(base, fromDb);
+    const [failure, success] = await Promise.all([
+      getLatestFailedScreeningStatus(input.db),
+      getLatestSuccessfulScreeningStatus(input.db),
+    ]);
+    return mergeLlmConfigStatus(base, { failure, success });
   } catch {
     return base;
   }

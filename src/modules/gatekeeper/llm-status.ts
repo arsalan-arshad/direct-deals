@@ -1,6 +1,6 @@
 /**
  * LLM config status for admin overview / health (no keys exposed).
- * Process-local last failure; callers may merge a DB-backed failure after deploy.
+ * Process-local last failure/success; callers may merge DB-backed values after deploy.
  */
 import { getLastLlmFailure, getLastLlmSuccess } from './llm-errors';
 
@@ -18,8 +18,15 @@ export type LlmConfigStatus = {
   lastFailureSummary: string | null;
   /** Where lastFailure* came from (process memory or screening history). */
   lastFailureSource: 'memory' | 'database' | null;
+  /**
+   * True when the shown failure is older than the last success
+   * (resolved / historical, not the current outage).
+   */
+  lastFailureResolved: boolean;
   lastSuccessAt: string | null;
   lastSuccessSummary: string | null;
+  /** Where lastSuccess* came from. */
+  lastSuccessSource: 'memory' | 'database' | null;
 };
 
 export function getLlmConfigStatus(input: {
@@ -32,6 +39,8 @@ export function getLlmConfigStatus(input: {
   const groq = input.groqApiKey.trim().length > 0 ? 'present' : 'absent';
   const last = getLastLlmFailure();
   const success = getLastLlmSuccess();
+  const lastSuccessAt = success?.at ?? null;
+  const lastFailureAt = last?.at ?? null;
   return {
     providers: { gemini, groq },
     models: {
@@ -39,30 +48,67 @@ export function getLlmConfigStatus(input: {
       groq: input.groqModel,
     },
     anyKeyPresent: gemini === 'present' || groq === 'present',
-    lastFailureAt: last?.at ?? null,
+    lastFailureAt,
     lastFailureSummary: last?.summary ?? null,
     lastFailureSource: last ? 'memory' : null,
-    lastSuccessAt: success?.at ?? null,
+    lastFailureResolved: isFailureOlderThanSuccess(lastFailureAt, lastSuccessAt),
+    lastSuccessAt,
     lastSuccessSummary: success
       ? `${success.provider}${success.model ? ` (${success.model})` : ''}`
       : null,
+    lastSuccessSource: success ? 'memory' : null,
   };
 }
 
+export function isFailureOlderThanSuccess(
+  failureAt: string | null | undefined,
+  successAt: string | null | undefined,
+): boolean {
+  if (!failureAt || !successAt) return false;
+  const failMs = Date.parse(failureAt);
+  const okMs = Date.parse(successAt);
+  if (Number.isNaN(failMs) || Number.isNaN(okMs)) return false;
+  return failMs < okMs;
+}
+
 /**
- * Prefer in-process failure; otherwise use a DB/history failure so status
- * survives deploys (in-memory counter resets).
+ * Prefer in-process failure/success; fill gaps from screening history so status
+ * survives deploys (in-memory counters reset).
  */
 export function mergeLlmConfigStatus(
   base: LlmConfigStatus,
-  dbFailure: { at: string; summary: string } | null | undefined,
+  db: {
+    failure?: { at: string; summary: string } | null;
+    success?: { at: string; summary: string } | null;
+  } | null | undefined,
 ): LlmConfigStatus {
-  if (base.lastFailureAt) return base;
-  if (!dbFailure) return base;
-  return {
-    ...base,
-    lastFailureAt: dbFailure.at,
-    lastFailureSummary: dbFailure.summary,
-    lastFailureSource: 'database',
+  let next: LlmConfigStatus = { ...base };
+
+  if (!base.lastFailureAt && db?.failure) {
+    next = {
+      ...next,
+      lastFailureAt: db.failure.at,
+      lastFailureSummary: db.failure.summary,
+      lastFailureSource: 'database',
+    };
+  }
+
+  if (!base.lastSuccessAt && db?.success) {
+    next = {
+      ...next,
+      lastSuccessAt: db.success.at,
+      lastSuccessSummary: db.success.summary,
+      lastSuccessSource: 'database',
+    };
+  }
+
+  next = {
+    ...next,
+    lastFailureResolved: isFailureOlderThanSuccess(
+      next.lastFailureAt,
+      next.lastSuccessAt,
+    ),
   };
+
+  return next;
 }

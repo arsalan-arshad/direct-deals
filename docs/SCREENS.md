@@ -137,7 +137,7 @@ Same layout as S2, plus:
 └───────────────────────────────────────┘
 ```
 
-- Budget ranges are **configurable labels** stored in app config (for example ordered bands plus "Prefer not to say"). They are data-entry options, nothing more.
+- Budget ranges are **configurable labels** stored in app config (for example ordered bands plus "Prefer not to say"). Labels include the creator page currency (e.g. `AUD 500 – 1,000`). They are data-entry options, nothing more.
 - Required fields marked `*`. Inline validation messages.
 - If the creator page is a demo or has briefs disabled: this route returns 404 or shows the disabled notice. Enforced server-side.
 - Privacy note under the button: "We'll email you updates about this brief. We only share your contact details with {Creator} if they accept."

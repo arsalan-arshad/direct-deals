@@ -26,10 +26,10 @@ Keywords are screening hints only. A keyword match sets `no_go_match = fail` for
 ## 2. Fictional dev data (safe for tests)
 
 - Agency: **"Sample Talent"** (fictional) with admin `sam@sample-talent.example` and member `alex@example.com`
-- Creator: **"Alex Sample"** `@alexsample`, `visibility = live`, fictional stats with clear fictional labels, example packages:
-  - "1 Reel + 3 Stories" (display: Request a quote)
-  - "Event hosting" (display: Request a quote)
-  - "3-month ambassador" (display: Request a quote)
+- Creator: **"Alex Sample"** `@alexsample`, `visibility = live`, polished fictional lifestyle copy (see `alexsample-content.ts`), example packages:
+  - "1 Reel + 3 Stories" (starting from AUD 1,500)
+  - "Half-day event appearance" (starting from AUD 2,800)
+  - "3-month brand retainer" (starting from AUD 4,500 / month)
 - Creator: **"Jordan Demo"** `@jordandemo`, `visibility = demo_private`, briefs disabled, for testing demo behaviour.
 - Briefs: a few fictional briefs from brands on `example` domains with different screening outcomes.
 

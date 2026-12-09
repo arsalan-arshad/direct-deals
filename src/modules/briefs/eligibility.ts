@@ -9,7 +9,7 @@ import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 import { normaliseHandle, validateHandle } from '@/src/modules/creators/handles';
 
 export type BriefEligibility =
-  | { ok: true; creatorId: string; handle: string }
+  | { ok: true; creatorId: string; handle: string; currency: string }
   | { ok: false; code: 'creator_not_found' | 'briefs_disabled' };
 
 /**
@@ -22,6 +22,7 @@ export function evaluateBriefEligibility(input: {
   briefsEnabled: boolean;
   creatorId: string;
   handle: string;
+  currency?: string | null;
 }): BriefEligibility {
   // Demo is never public; brands that know the handle still get briefs_disabled
   // (docs/API_ROUTES.md + DEMO_PAGES), not a soft "page missing" for seeded demos.
@@ -39,7 +40,15 @@ export function evaluateBriefEligibility(input: {
     return { ok: false, code: 'briefs_disabled' };
   }
 
-  return { ok: true, creatorId: input.creatorId, handle: input.handle };
+  const currency =
+    input.currency?.trim().toUpperCase().match(/^[A-Z]{3}$/)?.[0] ?? 'AUD';
+
+  return {
+    ok: true,
+    creatorId: input.creatorId,
+    handle: input.handle,
+    currency,
+  };
 }
 
 /**
@@ -59,6 +68,7 @@ export async function getBriefEligibilityByHandle(
       handle: creators.handle,
       visibility: creators.visibility,
       briefsEnabled: creators.briefsEnabled,
+      currency: creators.currency,
     })
     .from(creators)
     .where(eq(creators.handle, handle))
@@ -72,5 +82,6 @@ export async function getBriefEligibilityByHandle(
     briefsEnabled: creator.briefsEnabled,
     creatorId: creator.id,
     handle: creator.handle,
+    currency: creator.currency,
   });
 }

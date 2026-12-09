@@ -75,7 +75,7 @@ export async function submitBrief(deps: SubmitBriefDeps): Promise<SubmitBriefRes
       ? normaliseHttpUrl(input.productUrl)
       : null;
 
-  const bounds = budgetRangeBounds(input.budgetRange);
+  const bounds = budgetRangeBounds(input.budgetRange, eligibility.currency);
   const rawToken = generateStatusToken();
   const statusTokenHash = hashStatusToken(rawToken);
   const domain = emailDomain(input.contactEmail);
