@@ -30,6 +30,7 @@ Keywords are screening hints only. A keyword match sets `no_go_match = fail` for
   - "1 Reel + 3 Stories" (starting from AUD 1,500)
   - "Half-day event appearance" (starting from AUD 2,800)
   - "3-month brand retainer" (starting from AUD 4,500 / month)
+  - Past brands (delete-then-insert on upsert / migration `0004`): Harbour Swim Co, North Shore Studio
 - Creator: **"Jordan Demo"** `@jordandemo`, `visibility = demo_private`, briefs disabled, for testing demo behaviour.
 - Briefs: a few fictional briefs from brands on `example` domains with different screening outcomes.
 

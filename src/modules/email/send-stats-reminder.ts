@@ -251,7 +251,10 @@ export async function sendStatsReminder(
     if (!sent.ok) {
       await input.db
         .update(outboundEmails)
-        .set({ status: 'failed' })
+        .set({
+          status: 'failed',
+          providerErrorCode: sent.error.slice(0, 200),
+        })
         .where(eq(outboundEmails.id, claim.ledgerId));
       return { ok: false, error: sent.error };
     }
@@ -261,6 +264,7 @@ export async function sendStatsReminder(
       .set({
         status: 'sent',
         providerMessageId: sent.providerMessageId,
+        providerErrorCode: null,
         sentAt: now,
       })
       .where(eq(outboundEmails.id, claim.ledgerId));

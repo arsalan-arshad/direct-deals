@@ -59,7 +59,7 @@ export async function sendIntroAcceptedEmails(
       await markOutboundSent(args.db, brandClaim.ledgerId, sent.providerMessageId);
       brandSent = true;
     } else {
-      await markOutboundFailed(args.db, brandClaim.ledgerId);
+      await markOutboundFailed(args.db, brandClaim.ledgerId, sent.error);
     }
   }
 
@@ -93,7 +93,7 @@ export async function sendIntroAcceptedEmails(
       await markOutboundSent(args.db, claim.ledgerId, sent.providerMessageId);
       creatorSent += 1;
     } else {
-      await markOutboundFailed(args.db, claim.ledgerId);
+      await markOutboundFailed(args.db, claim.ledgerId, sent.error);
     }
   }
 

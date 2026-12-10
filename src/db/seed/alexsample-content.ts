@@ -59,6 +59,7 @@ export const ALEXSAMPLE_PACKAGES = [
   },
 ] as const;
 
+/** Canonical past brands for @alexsample. Upserts delete-then-insert this list. */
 export const ALEXSAMPLE_PAST_BRANDS = [
   {
     name: 'Harbour Swim Co',
@@ -66,14 +67,9 @@ export const ALEXSAMPLE_PAST_BRANDS = [
     sortOrder: 0,
   },
   {
-    name: 'Example Tea Co',
-    linkUrl: 'https://tea.example',
-    sortOrder: 1,
-  },
-  {
     name: 'North Shore Studio',
     linkUrl: 'https://northshore.example',
-    sortOrder: 2,
+    sortOrder: 1,
   },
 ] as const;
 

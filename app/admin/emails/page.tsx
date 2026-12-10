@@ -40,6 +40,9 @@ export default async function AdminEmailsPage() {
               {' '}
               · hash {r.recipientHash.slice(0, 12)}…
               {r.briefId ? ` · brief ${r.briefId.slice(0, 8)}` : ''}
+              {r.status === 'failed' && r.providerErrorCode
+                ? ` · ${r.providerErrorCode}`
+                : ''}
               {' · '}
               {r.createdAt.toISOString()}
             </span>

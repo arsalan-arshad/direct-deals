@@ -163,32 +163,18 @@ export async function upsertAlexsampleCreator(
       );
   }
 
-  const existingBrands = await db
-    .select({ id: pastBrands.id, name: pastBrands.name, sortOrder: pastBrands.sortOrder })
-    .from(pastBrands)
-    .where(eq(pastBrands.creatorId, alex.id));
-
-  for (const brand of ALEXSAMPLE_PAST_BRANDS) {
-    const match =
-      existingBrands.find((row) => row.name === brand.name) ??
-      existingBrands.find((row) => row.sortOrder === brand.sortOrder);
-    if (match) {
-      await db
-        .update(pastBrands)
-        .set({
-          name: brand.name,
-          linkUrl: brand.linkUrl,
-          sortOrder: brand.sortOrder,
-        })
-        .where(eq(pastBrands.id, match.id));
-    } else {
-      await db.insert(pastBrands).values({
+  // Delete-then-insert so re-runs stay idempotent and never duplicate rows
+  // (UPDATE … OR sort_order / name matching in 0003 caused Harbour Swim Co ×2).
+  await db.delete(pastBrands).where(eq(pastBrands.creatorId, alex.id));
+  if (ALEXSAMPLE_PAST_BRANDS.length > 0) {
+    await db.insert(pastBrands).values(
+      ALEXSAMPLE_PAST_BRANDS.map((brand) => ({
         creatorId: alex.id,
         name: brand.name,
         linkUrl: brand.linkUrl,
         sortOrder: brand.sortOrder,
-      });
-    }
+      })),
+    );
   }
 
   const noGoRows = await db

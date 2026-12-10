@@ -372,6 +372,7 @@ One row per Gatekeeper run (initial, and one re-screen after clarifications).
 | `recipient_hash` | text | SHA-256 of lower-cased recipient. |
 | `status` | `email_status` | |
 | `provider_message_id` | text | Resend id. |
+| `provider_error_code` | text | Nullable. Machine code when `status = failed` (e.g. `resend_http_422_validation_error`). Never a recipient address. |
 | `created_at`, `sent_at` | timestamptz | |
 
 Unique: `(brief_id, email_type, recipient_hash)` where `brief_id` is not null. Claim with `INSERT … ON CONFLICT DO NOTHING RETURNING` before sending (Gatekeeper pattern).

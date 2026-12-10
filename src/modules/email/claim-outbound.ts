@@ -98,9 +98,13 @@ export async function markOutboundSent(
 export async function markOutboundFailed(
   db: CreatorsDb,
   ledgerId: string,
+  providerErrorCode?: string | null,
 ): Promise<void> {
   await db
     .update(outboundEmails)
-    .set({ status: 'failed' })
+    .set({
+      status: 'failed',
+      providerErrorCode: providerErrorCode?.slice(0, 200) || null,
+    })
     .where(eq(outboundEmails.id, ledgerId));
 }
