@@ -4,13 +4,14 @@
  */
 import { eq } from 'drizzle-orm';
 
+import { isMissingSchemaObjectError } from '@/src/db/pg-errors';
 import { creators } from '@/src/db/schema';
 import type { CreatorsDb } from '@/src/modules/creators/load-page-source';
 import { normaliseHandle, validateHandle } from '@/src/modules/creators/handles';
 
 export type BriefEligibility =
   | { ok: true; creatorId: string; handle: string; currency: string }
-  | { ok: false; code: 'creator_not_found' | 'briefs_disabled' };
+  | { ok: false; code: 'creator_not_found' | 'briefs_disabled' | 'unavailable' };
 
 /**
  * Reject unpublished / pending pages as not found (no existence leak).
@@ -53,6 +54,7 @@ export function evaluateBriefEligibility(input: {
 
 /**
  * Load creator by handle and evaluate brief eligibility.
+ * Missing schema (e.g. creators.currency) → unavailable (never throw).
  */
 export async function getBriefEligibilityByHandle(
   db: CreatorsDb,
@@ -62,26 +64,36 @@ export async function getBriefEligibilityByHandle(
   if (!validated.ok) return { ok: false, code: 'creator_not_found' };
   const handle = normaliseHandle(validated.handle);
 
-  const rows = await db
-    .select({
-      id: creators.id,
-      handle: creators.handle,
-      visibility: creators.visibility,
-      briefsEnabled: creators.briefsEnabled,
-      currency: creators.currency,
-    })
-    .from(creators)
-    .where(eq(creators.handle, handle))
-    .limit(1);
+  try {
+    const rows = await db
+      .select({
+        id: creators.id,
+        handle: creators.handle,
+        visibility: creators.visibility,
+        briefsEnabled: creators.briefsEnabled,
+        currency: creators.currency,
+      })
+      .from(creators)
+      .where(eq(creators.handle, handle))
+      .limit(1);
 
-  const creator = rows[0];
-  if (!creator) return { ok: false, code: 'creator_not_found' };
+    const creator = rows[0];
+    if (!creator) return { ok: false, code: 'creator_not_found' };
 
-  return evaluateBriefEligibility({
-    visibility: creator.visibility,
-    briefsEnabled: creator.briefsEnabled,
-    creatorId: creator.id,
-    handle: creator.handle,
-    currency: creator.currency,
-  });
+    return evaluateBriefEligibility({
+      visibility: creator.visibility,
+      briefsEnabled: creator.briefsEnabled,
+      creatorId: creator.id,
+      handle: creator.handle,
+      currency: creator.currency,
+    });
+  } catch (error) {
+    if (isMissingSchemaObjectError(error)) {
+      console.warn('[briefs] eligibility_schema_unavailable', {
+        code: 'schema_unavailable',
+      });
+      return { ok: false, code: 'unavailable' };
+    }
+    throw error;
+  }
 }

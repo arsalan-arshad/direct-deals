@@ -13,15 +13,21 @@ import {
 
 export type { CreatorsDb } from './load-page-source';
 
+export type GetPublicCreatorPageResult =
+  | { ok: true; page: PublicCreatorPageView }
+  | { ok: false; code: 'not_found' | 'unavailable' };
+
 /**
- * Returns the public page view for a live/unlisted creator, or null
- * (unknown handle, invalid handle, draft, or demo_private).
+ * Returns the public page view for a live/unlisted creator, or a result code
+ * (unknown handle, invalid handle, draft, demo_private, or schema unavailable).
  */
 export async function getPublicCreatorPageByHandle(
   db: CreatorsDb,
   handleRaw: string,
-): Promise<PublicCreatorPageView | null> {
+): Promise<GetPublicCreatorPageResult> {
   const source = await loadCreatorPageSourceByHandle(db, handleRaw);
-  if (!source) return null;
-  return buildPublicCreatorPageView(source);
+  if (!source.ok) return source;
+  const page = buildPublicCreatorPageView(source.data);
+  if (!page) return { ok: false, code: 'not_found' };
+  return { ok: true, page };
 }

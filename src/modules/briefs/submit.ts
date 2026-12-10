@@ -24,7 +24,10 @@ export type SubmitBriefResult =
       contactName: string;
       contactEmail: string;
     }
-  | { ok: false; code: 'creator_not_found' | 'briefs_disabled' | 'invalid_package' };
+  | {
+      ok: false;
+      code: 'creator_not_found' | 'briefs_disabled' | 'invalid_package' | 'unavailable';
+    };
 
 export type SubmitBriefDeps = {
   db: CreatorsDb;

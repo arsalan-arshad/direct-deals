@@ -62,12 +62,16 @@ export async function POST(request: Request) {
     return jsonError(503, 'screening_unavailable', 'Database is not configured.');
   }
 
-  let page;
+  let pageResult;
   try {
-    page = await getPublicCreatorPageByHandle(db, parsed.data.creatorHandle);
+    pageResult = await getPublicCreatorPageByHandle(db, parsed.data.creatorHandle);
   } catch {
     return jsonError(503, 'screening_unavailable', 'Brief eligibility check unavailable.');
   }
+  if (!pageResult.ok && pageResult.code === 'unavailable') {
+    return jsonError(503, 'screening_unavailable', 'Brief eligibility check unavailable.');
+  }
+  const page = pageResult.ok ? pageResult.page : null;
 
   const rawIp = getRequestIp(request);
   const ipHash = rawIp
@@ -129,6 +133,9 @@ export async function POST(request: Request) {
         'creator_not_found',
         'This creator page is not available.',
       );
+    }
+    if (result.code === 'unavailable') {
+      return jsonError(503, 'screening_unavailable', 'Brief eligibility check unavailable.');
     }
     if (result.code === 'invalid_package') {
       return jsonError(400, 'validation_error', 'Selected package is not available.');

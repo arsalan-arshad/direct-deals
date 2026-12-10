@@ -32,8 +32,9 @@ export async function getDemoPageBySlugAndToken(
 ): Promise<DemoPageResult | null> {
   if (!rawToken || rawToken.trim().length === 0) return null;
 
-  const source = await loadCreatorPageSourceByHandle(db, slugRaw);
-  if (!source) return null;
+  const loaded = await loadCreatorPageSourceByHandle(db, slugRaw);
+  if (!loaded.ok) return null;
+  const source = loaded.data;
   if (source.visibility !== 'demo_private') return null;
   if (!demoTokenMatches(rawToken, source.demoTokenHash)) return null;
 
