@@ -9,7 +9,16 @@ How Direct Deals applies Drizzle migrations on Railway. Companion: project-store
 | Local Docker / VM Postgres | `pnpm db:migrate` | `pnpm db:seed` (fictional + private Book Erin demo) |
 | Railway `web` (production) | **Yes** — `preDeployCommand` in [`railway.toml`](../railway.toml) | **Not** `pnpm db:seed` — never Book Erin / official-looking demos. Optional: `pnpm db:seed:alexsample` (fictional live `@alexsample` only) after Arsalan’s explicit approval |
 
-`preDeployCommand = ["pnpm db:migrate"]` runs once per deploy before `pnpm start`, using the service `DATABASE_URL`. Railway’s config-as-code field is **`preDeployCommand`** — the old `releaseCommand` key is ignored and will not migrate the database.
+`preDeployCommand = ["pnpm db:migrate"]` must run once per deploy before `pnpm start`, using the service `DATABASE_URL`. Railway’s config-as-code field is **`preDeployCommand`** — the old `releaseCommand` key is ignored and will not migrate the database.
+
+**Verify both places:** `railway.toml` **and** the live `web` service instance (`preDeployCommand` must be non-null in the Railway GraphQL `serviceInstances` payload). After #34, CaC mapped the field in deploy meta while the service instance still had `preDeployCommand: null`, so migrate never ran and `creators.currency` was missing in production. If the instance is null, set it:
+
+```bash
+# GraphQL mutation serviceInstanceUpdate with input.preDeployCommand = ["pnpm db:migrate"]
+# Or: railway ssh --service web -- pnpm db:migrate  (one-shot; still fix the instance)
+```
+
+`GET /api/health` returns **503** `schema_unavailable` when `creators.currency` is missing — treat that as a failed migrate, not a healthy deploy.
 
 ## Prefer private `DATABASE_URL`
 

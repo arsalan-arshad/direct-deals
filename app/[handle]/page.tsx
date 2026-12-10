@@ -3,6 +3,7 @@ import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 
 import { PublicCreatorPage } from '@/components/creator-page/public-creator-page';
+import { SchemaUnavailableNotice } from '@/components/creator-page/schema-unavailable';
 import { getDb } from '@/src/db/client';
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
 
@@ -23,9 +24,11 @@ async function loadPage(handle: string) {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { handle } = await params;
-  const page = await loadPage(handle);
-  // Layout also gates; keep metadata aligned (call notFound before streaming when possible).
-  if (!page) notFound();
+  const result = await loadPage(handle);
+  if (!result.ok) {
+    return { title: 'Not found', robots: { index: false, follow: false } };
+  }
+  const page = result.page;
 
   const title = `${page.displayName} (@${page.handle})`;
   const description =
@@ -54,9 +57,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CreatorPublicPage({ params }: PageProps) {
   const { handle } = await params;
-  const page = await loadPage(handle);
-  if (!page) notFound();
+  const result = await loadPage(handle);
+  if (!result.ok) {
+    if (result.code === 'unavailable') {
+      return <SchemaUnavailableNotice />;
+    }
+    notFound();
+  }
 
+  const page = result.page;
   return (
     <PublicCreatorPage
       page={page}

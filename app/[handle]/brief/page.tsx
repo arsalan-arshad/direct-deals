@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 
 import { BriefForm } from '@/components/briefs/brief-form';
+import { SchemaUnavailableNotice } from '@/components/creator-page/schema-unavailable';
 import { getDb } from '@/src/db/client';
 import { budgetRangesForCurrency } from '@/src/modules/briefs';
 import { getPublicCreatorPageByHandle } from '@/src/modules/creators';
@@ -23,12 +24,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!process.env.DATABASE_URL) {
     return { title: 'Send a brief', robots: { index: false, follow: false } };
   }
-  const page = await getPublicCreatorPageByHandle(getDb(), handle);
-  if (!page || !page.briefsEnabled) {
+  const result = await getPublicCreatorPageByHandle(getDb(), handle);
+  if (!result.ok || !result.page.briefsEnabled) {
     return { title: 'Not found', robots: { index: false, follow: false } };
   }
   return {
-    title: `Send a brief to ${page.displayName}`,
+    title: `Send a brief to ${result.page.displayName}`,
     robots: { index: false, follow: false },
   };
 }
@@ -39,8 +40,15 @@ export default async function BriefFormPage({ params, searchParams }: PageProps)
   await connection();
   if (!process.env.DATABASE_URL) notFound();
 
-  const page = await getPublicCreatorPageByHandle(getDb(), handle);
-  if (!page || !page.briefsEnabled) notFound();
+  const result = await getPublicCreatorPageByHandle(getDb(), handle);
+  if (!result.ok) {
+    if (result.code === 'unavailable') {
+      return <SchemaUnavailableNotice title="Brief form temporarily unavailable" />;
+    }
+    notFound();
+  }
+  const page = result.page;
+  if (!page.briefsEnabled) notFound();
 
   const initialPackageId =
     packageId && page.packages.some((p) => p.id === packageId) ? packageId : null;

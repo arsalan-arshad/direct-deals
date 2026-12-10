@@ -5,6 +5,7 @@
 import { and, asc, eq } from 'drizzle-orm';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 
+import { isMissingSchemaObjectError } from '@/src/db/pg-errors';
 import type * as schema from '@/src/db/schema';
 import {
   agencies,
@@ -28,18 +29,40 @@ export type CreatorPageSourceRow = PublicCreatorPageSource & {
   consentStatus: string;
 };
 
+export type LoadCreatorPageSourceResult =
+  | { ok: true; data: CreatorPageSourceRow }
+  | { ok: false; code: 'not_found' | 'unavailable' };
+
 /**
  * Load creator page source by handle (any visibility).
- * Returns null for invalid/unknown handles.
+ * Missing / invalid handle → not_found.
+ * Unapplied migrations (e.g. creators.currency) → unavailable (never throw).
  */
 export async function loadCreatorPageSourceByHandle(
   db: CreatorsDb,
   handleRaw: string,
-): Promise<CreatorPageSourceRow | null> {
+): Promise<LoadCreatorPageSourceResult> {
   const validated = validateHandle(handleRaw);
-  if (!validated.ok) return null;
+  if (!validated.ok) return { ok: false, code: 'not_found' };
   const handle = normaliseHandle(validated.handle);
 
+  try {
+    return await loadCreatorPageSource(db, handle);
+  } catch (error) {
+    if (isMissingSchemaObjectError(error)) {
+      console.warn('[creators] page_source_schema_unavailable', {
+        code: 'schema_unavailable',
+      });
+      return { ok: false, code: 'unavailable' };
+    }
+    throw error;
+  }
+}
+
+async function loadCreatorPageSource(
+  db: CreatorsDb,
+  handle: string,
+): Promise<LoadCreatorPageSourceResult> {
   const creatorRows = await db
     .select({
       id: creators.id,
@@ -62,7 +85,7 @@ export async function loadCreatorPageSourceByHandle(
     .limit(1);
 
   const creator = creatorRows[0];
-  if (!creator) return null;
+  if (!creator) return { ok: false, code: 'not_found' };
 
   const [statsRows, brandRows, packageRows, noGoRows, agencyRows] = await Promise.all([
     db
@@ -136,33 +159,36 @@ export async function loadCreatorPageSourceByHandle(
       : null;
 
   return {
-    id: creator.id,
-    handle: creator.handle,
-    displayName: creator.displayName,
-    photoUrl: creator.photoUrl,
-    bio: creator.bio,
-    niche: creator.niche,
-    bookMeFor: creator.bookMeFor,
-    locationLabel: creator.locationLabel,
-    currency: creator.currency,
-    visibility: creator.visibility,
-    briefsEnabled: creator.briefsEnabled,
-    demoTokenHash: creator.demoTokenHash,
-    demoLabel: creator.demoLabel,
-    consentStatus: creator.consentStatus,
-    managedBy,
-    stats: statsRows.map((s) => ({
-      platform: s.platform as PlatformId,
-      followerCount: s.followerCount,
-      isVisible: s.isVisible,
-      profileUrl: s.profileUrl,
-      statUpdatedAt: s.statUpdatedAt,
-    })),
-    pastBrands: brandRows,
-    packages: packageRows.map((p) => ({
-      ...p,
-      displayMode: p.displayMode as 'starting_from' | 'request_quote',
-    })),
-    noGoLabels,
+    ok: true,
+    data: {
+      id: creator.id,
+      handle: creator.handle,
+      displayName: creator.displayName,
+      photoUrl: creator.photoUrl,
+      bio: creator.bio,
+      niche: creator.niche,
+      bookMeFor: creator.bookMeFor,
+      locationLabel: creator.locationLabel,
+      currency: creator.currency,
+      visibility: creator.visibility,
+      briefsEnabled: creator.briefsEnabled,
+      demoTokenHash: creator.demoTokenHash,
+      demoLabel: creator.demoLabel,
+      consentStatus: creator.consentStatus,
+      managedBy,
+      stats: statsRows.map((s) => ({
+        platform: s.platform as PlatformId,
+        followerCount: s.followerCount,
+        isVisible: s.isVisible,
+        profileUrl: s.profileUrl,
+        statUpdatedAt: s.statUpdatedAt,
+      })),
+      pastBrands: brandRows,
+      packages: packageRows.map((p) => ({
+        ...p,
+        displayMode: p.displayMode as 'starting_from' | 'request_quote',
+      })),
+      noGoLabels,
+    },
   };
 }

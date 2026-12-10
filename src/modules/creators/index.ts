@@ -109,11 +109,16 @@ export {
   type PublicStatView,
 } from './public-page';
 
-export { getPublicCreatorPageByHandle, type CreatorsDb } from './get-public-page';
+export {
+  getPublicCreatorPageByHandle,
+  type CreatorsDb,
+  type GetPublicCreatorPageResult,
+} from './get-public-page';
 
 export {
   loadCreatorPageSourceByHandle,
   type CreatorPageSourceRow,
+  type LoadCreatorPageSourceResult,
 } from './load-page-source';
 
 export {
