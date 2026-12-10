@@ -81,7 +81,10 @@ export async function sendWelcomeEmail(
   if (!sent.ok) {
     await input.db
       .update(outboundEmails)
-      .set({ status: 'failed' })
+      .set({
+        status: 'failed',
+        providerErrorCode: sent.error.slice(0, 200),
+      })
       .where(eq(outboundEmails.id, claimed[0].id));
     return { ok: false, error: sent.error };
   }
@@ -91,6 +94,7 @@ export async function sendWelcomeEmail(
     .set({
       status: 'sent',
       providerMessageId: sent.providerMessageId,
+      providerErrorCode: null,
       sentAt: new Date(),
     })
     .where(eq(outboundEmails.id, claimed[0].id));

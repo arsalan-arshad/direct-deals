@@ -43,7 +43,7 @@ export async function sendBrandDeclined(
   });
 
   if (!sent.ok) {
-    await markOutboundFailed(args.db, claim.ledgerId);
+    await markOutboundFailed(args.db, claim.ledgerId, sent.error);
     return { ok: false, error: sent.error };
   }
 

@@ -20,4 +20,18 @@ describe('currency migrations', () => {
     expect(sql).toMatch(/3-month brand retainer/);
     expect(sql).not.toMatch(/ADD COLUMN/i);
   });
+
+  it('0004 dedupes past brands via delete+insert and adds provider_error_code', () => {
+    const sql = readFileSync(
+      join(root, '0004_past_brands_email_error.sql'),
+      'utf8',
+    );
+    expect(sql).toMatch(
+      /ADD COLUMN IF NOT EXISTS\s+"provider_error_code"/i,
+    );
+    expect(sql).toMatch(/DELETE FROM "past_brands"/i);
+    expect(sql).toMatch(/Harbour Swim Co/);
+    expect(sql).toMatch(/North Shore Studio/);
+    expect(sql).not.toMatch(/Example Tea Co/);
+  });
 });

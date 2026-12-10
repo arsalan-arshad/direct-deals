@@ -32,7 +32,8 @@ Sender: `Direct Deals <noreply@deals.arsalandev.studio>` (verify the domain or s
 
 - **Idempotent:** claim `(brief_id, email_type, recipient_hash)` in `outbound_emails` before sending. Creator-scoped types (`page_approved`, `page_rejected`, invites, welcome, stats_reminder) claim on `(creator_id, email_type, recipient_hash)` with `brief_id` null. Double-click Approve/Reject must not double-send; suspend clears prior `page_approved` ledger rows so a later re-approve can send again.
 - **Suppressions:** never send to addresses in `email_suppressions` (except auth magic links, which follow Auth.js behaviour). Populate via `POST /api/webhooks/resend` (Resend bounce/complaint events); store **peppered email hashes** only. Requires `RESEND_WEBHOOK_SECRET` from the Resend webhook details page (`whsec_…`) — do not invent.
-- **No PII in logs.** Log email type, brief id, provider message id, and masked recipient (`maskEmail`) only.
+- **No PII in logs.** Log email type, brief id, provider message id, and masked recipient (`maskEmail`) only. On send failure, store `outbound_emails.provider_error_code` (Resend HTTP status + error `name`, e.g. `resend_http_422_validation_error`) — never the recipient address. Admin `/admin/emails` shows that code on failed rows.
+- **Test recipients:** do not use `@example.com` / `@test.com` against Resend — they return **422** `validation_error`. Prefer `delivered@resend.dev` or a real address you control.
 - **Brand-safe wording:** brands never see Gatekeeper scores, checks, no-go matches or internal notes.
 - **Demo pages:** no email is ever sent about a demo page's mock briefs (demo pages cannot receive briefs).
 - **Dev/agents:** never send real email to real people. Use console logging or Resend test addresses. Any real outreach is Arsalan's decision.

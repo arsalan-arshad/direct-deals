@@ -81,7 +81,7 @@ async function sendOne(input: {
   });
 
   if (!sent.ok) {
-    await markOutboundFailed(input.db, claim.ledgerId);
+    await markOutboundFailed(input.db, claim.ledgerId, sent.error);
     return 'failed';
   }
 

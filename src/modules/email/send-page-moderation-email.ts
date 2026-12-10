@@ -164,7 +164,10 @@ export async function sendPageApprovedEmail(input: {
   if (!sent.ok) {
     await input.db
       .update(outboundEmails)
-      .set({ status: 'failed' })
+      .set({
+        status: 'failed',
+        providerErrorCode: sent.error.slice(0, 200),
+      })
       .where(eq(outboundEmails.id, claim.ledgerId));
     return { sent: false, skipped: false, reason: sent.error };
   }
@@ -174,6 +177,7 @@ export async function sendPageApprovedEmail(input: {
     .set({
       status: 'sent',
       providerMessageId: sent.providerMessageId,
+      providerErrorCode: null,
       sentAt: new Date(),
     })
     .where(eq(outboundEmails.id, claim.ledgerId));
@@ -221,7 +225,10 @@ export async function sendPageRejectedEmail(input: {
   if (!sent.ok) {
     await input.db
       .update(outboundEmails)
-      .set({ status: 'failed' })
+      .set({
+        status: 'failed',
+        providerErrorCode: sent.error.slice(0, 200),
+      })
       .where(eq(outboundEmails.id, claim.ledgerId));
     return { sent: false, skipped: false, reason: sent.error };
   }
@@ -231,6 +238,7 @@ export async function sendPageRejectedEmail(input: {
     .set({
       status: 'sent',
       providerMessageId: sent.providerMessageId,
+      providerErrorCode: null,
       sentAt: new Date(),
     })
     .where(eq(outboundEmails.id, claim.ledgerId));

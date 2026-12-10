@@ -19,6 +19,7 @@ export async function listAdminEmailLog(
     recipientHash: string;
     briefId: string | null;
     creatorId: string | null;
+    providerErrorCode: string | null;
     createdAt: Date;
     sentAt: Date | null;
   }>
@@ -31,6 +32,7 @@ export async function listAdminEmailLog(
       recipientHash: outboundEmails.recipientHash,
       briefId: outboundEmails.briefId,
       creatorId: outboundEmails.creatorId,
+      providerErrorCode: outboundEmails.providerErrorCode,
       createdAt: outboundEmails.createdAt,
       sentAt: outboundEmails.sentAt,
     })

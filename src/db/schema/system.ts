@@ -29,6 +29,8 @@ export const outboundEmails = pgTable(
     recipientHash: text('recipient_hash').notNull(),
     status: emailStatusEnum('status').notNull().default('queued'),
     providerMessageId: text('provider_message_id'),
+    /** Machine code from mailer (e.g. resend_http_422_validation_error). Never a recipient address. */
+    providerErrorCode: text('provider_error_code'),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     sentAt: timestamp('sent_at', { withTimezone: true }),
   },
